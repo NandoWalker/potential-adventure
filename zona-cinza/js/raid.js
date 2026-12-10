@@ -52,7 +52,7 @@ const RAID = {
     for (let i = 0; i < n0; i++) this.spawnFoe(null, 520);
     for (const ns of Wd.nests) for (let i = 0; i < (this.cond === 'ninho' ? 4 : 2); i++) this.spawnFoe(chance(.5) ? 'psi' : 'gray', 420, ns);
     if (mapId === 'vostok' && chance(.6)) this.spawnFoe('elder', 650);
-    ZN.start(this);
+    ZN.start(this); ZB.start(this);
     GAME.mode = 'raid'; GAME.paused = false;
     $('#bhud').classList.add('hidden'); $('#hud').classList.remove('hidden'); $('#summary').classList.add('hidden');
     AU.setAmb(night ? 'night' : 'raid');
@@ -65,7 +65,8 @@ const RAID = {
     c.grid = newGrid(K.g[0], K.g[1]); c.searched = false;
     for (const [k, q] of c.fixed || []) addMany(c.grid, k, q, true);
     ZN.bodyGear(this, c);
-    for (let i = 0; i < n; i++) gridAdd(c.grid, rollItem(wpick(tab)));
+    const pad = ZB.padlock(this, c);
+    for (let i = 0; i < n + (pad ? 1 : 0); i++) gridAdd(c.grid, rollItem(wpick(tab)));
     for (const e of c.grid.items) e.it.hidden = true;
   },
   spawnFoe(type, minD = 500, near = null) {
@@ -85,12 +86,12 @@ const RAID = {
   noise(x, y, r) { this.noises.push({ x, y, r }); },
   weapon() { return S.eq[this.P.wslot] || null; },
   targets() { return this.fauna.length ? this.foes.concat(this.fauna) : this.foes; }, // cinzentos e animais
-  hasLight(any) { if (findCarry(it => it.k === 'flashlight')) return true; if (any) return ['prim', 'sec'].some(s => GUN.has(S.eq[s], 'light')); return !!(this.ws && this.ws.light); },
+  hasLight(any) { if (ZB.powered(ZB.light())) return true; if (any) return ['prim', 'sec'].some(s => GUN.has(S.eq[s], 'light')); return !!(this.ws && this.ws.light); },
   visCone() {
     const P = this.P, ws = this.ws;
     const wc = this.wx ? this.wx.cone : 1;
-    if (this.night) return P.light ? (ws && ws.light ? [430 * Math.max(.7, wc), .34] : [340 * Math.max(.7, wc), .42]) : [0, 0];
-    return [(ws && ws.scope && P.ads ? 780 : 620) * wc, P.ads ? (ws ? ws.cone : .5) : .78];
+    if (this.night) return P.light && !(this.flick > 0) ? (ws && ws.light ? [430 * Math.max(.7, wc), .34] : [340 * Math.max(.7, wc), .42]) : [0, 0];
+    return [(ws && ws.scope && P.ads ? 780 : 620) * wc * ZB.coneMul(), P.ads ? (ws ? ws.cone : .5) : .78];
   },
   blood(x, y, n, cols = GRAY_BLOOD, a = 0) { for (let i = 0; i < n; i++) { const an = a + rnd(-1, 1), s = rnd(20, 90); this.parts.push({ x, y, z: 8, vx: Math.cos(an) * s, vy: Math.sin(an) * s * .6, vz: rnd(20, 70), t: rnd(.4, .8), col: pick(cols), s: 1 + (Math.random() < .3) }); } },
   decal(x, y, r, col, a = .7) { this.decals.push({ x, y, r, col, a, rx: rnd(.7, 1.3) }); if (this.decals.length > 160) this.decals.shift(); },
@@ -149,7 +150,7 @@ const RAID = {
         const snd = gt === G.FWOOD ? 'stepwood' : gt === G.ICE ? 'stephard' : ZN.snowy(Wd, P.x, P.y) ? 'stepsnow' : [G.ROAD, G.FCONC, G.FTILE, G.FLINO, G.GRAVEL, G.RAIL].includes(gt) ? 'stephard' : 'step';
         AU.play(snd, P.crouch ? .2 : P.sprint ? .8 : .45);
         if (wade) for (let i = 0; i < 5; i++) this.parts.push({ x: P.x + rnd(-6, 6), y: P.y + rnd(-1, 2), z: 1, vx: rnd(-20, 20), vy: rnd(-8, 8), vz: rnd(10, 30), t: rnd(.2, .4), col: '#9ab8c8', s: 1 });
-        this.noise(P.x, P.y, (P.sprint ? 300 : P.crouch ? 55 : 150) * (1 - skl('furt') * .02) * (hasPerk('sombra') ? .7 : 1) * [1, 1.15, 1.3, 1.4][band] * (wade ? 1.4 : 1) * (this.wx ? this.wx.step : 1));
+        this.noise(P.x, P.y, (P.sprint ? 300 : P.crouch ? 55 : 150) * (1 - skl('furt') * .02) * (hasPerk('sombra') ? .7 : 1) * [1, 1.15, 1.3, 1.4][band] * (wade ? 1.4 : 1) * (this.wx ? this.wx.step : 1) * ZB.fx().noise);
       }
     }
     const sw = SV.sway() + (P.psi > 0 ? .09 * Math.min(1, P.psi) : 0);
@@ -184,7 +185,7 @@ const RAID = {
         else if (M.click || M.down) this.swing(false);
       }
     }
-    if (!ui && kp('KeyL')) { if (this.hasLight()) { P.light = !P.light; AU.play('click'); } else toast('Você não tem lanterna (de mão ou presa à arma).'); }
+    if (!ui && kp('KeyL')) { if (this.hasLight()) { P.light = !P.light; AU.play('click'); } else toast(ZB.lightWhy()); }
     if (P.light && !this.hasLight()) P.light = false;
     if (!ui && kp('KeyM')) this.toggleMap(); else if (kp('KeyM') && isOpen('#mapov')) $('#mapov').classList.add('hidden');
     if (kp('KeyO')) this.showExits = 6;
@@ -198,7 +199,7 @@ const RAID = {
     if (inEx && inEx.pay && !inEx.paid) this.near = { k: 'pay', ex: inEx };
     if (!ui && this.near) {
       const n = this.near; let h;
-      if (n.k === 'c') h = n.c.lock && !hasKey(n.c.lock) && !n.c.unlocked ? `🔒 ${n.c.name} · precisa de ${keyName(n.c.lock)}` : n.c.carc && !n.c.skinned ? `<b>E</b> Esfolar: ${n.c.name}${ZN.blade() ? '' : ' <span class="bad">(precisa de faca)</span>'}` : `<b>E</b> ${n.c.searched ? 'Abrir' : n.c.stash ? 'Desenterrar' : 'Vasculhar'}: ${n.c.name}`;
+      if (n.k === 'c') h = n.c.lock && !hasKey(n.c.lock) && !n.c.unlocked ? ZB.hintC(n.c) : n.c.carc && !n.c.skinned ? `<b>E</b> Esfolar: ${n.c.name}${ZN.blade() ? '' : ' <span class="bad">(precisa de faca)</span>'}` : `<b>E</b> ${n.c.searched ? 'Abrir' : n.c.stash ? 'Desenterrar' : 'Vasculhar'}: ${n.c.name}`;
       else if (n.k === 'door') h = ZN.doorHint(n.L);
       else if (n.k === 'g') h = `<b>E</b> Pegar ${I[n.g.it.k].n}${n.g.it.n > 1 ? ' x' + n.g.it.n : ''} · <b>Tab</b> ver o chão`;
       else if (n.k === 'fire') h = `<b>E</b> ${n.f.kind === 'fogueira' ? 'Fogueira' : 'Fogareiro'}: cozinhar · ${Math.ceil(n.f.t)} s`;
@@ -243,7 +244,7 @@ const RAID = {
     if ((this.waveT -= dt) <= 0) { this.waveT = rnd(110, 170) * (this.night ? .75 : 1) / SV.dv('foes'); if (this.foes.length < 26) { const nb = ZN.waveSpot(this); for (let i = 0, n = rint(2, 3); i < n; i++) this.spawnFoe(null, 560, nb); } }
     // ---- inimigos ----
     if ((this.flowT -= dt) <= 0) { this.flowT = .3; this.computeFlow(); }
-    ZN.update(this, dt);
+    ZN.update(this, dt); ZB.tick(this, dt);
     for (const nz of this.noises) for (const e of this.foes) if (e.st !== 'chase' && dist(e.x, e.y, nz.x, nz.y) < nz.r * FOES[e.type].hear * (this.wx ? this.wx.hear : 1)) { e.st = 'search'; e.tgt = { x: nz.x + rnd(-30, 30), y: nz.y + rnd(-30, 30) }; e.searchT = 10; }
     this.noises.length = 0;
     for (const e of this.foes) this.updFoe(e, dt);
@@ -289,7 +290,7 @@ const RAID = {
     if (losP && ((this.night && e.charge > 0 && d < 320) || (this.muzzle > .02 && d < 230))) v = true;
     e.va += ((v ? 1 : 0) - e.va) * Math.min(1, dt * 10);
     // o inimigo vê o jogador?
-    const sight = F.sight * (this.night ? (P.light ? 1 : .55) : 1) * (P.crouch ? .72 : 1) * (this.wx ? this.wx.sight : 1);
+    const sight = F.sight * ZB.fx().sight * (this.night ? (P.light ? 1 : .55) : 1) * (P.crouch ? .72 : 1) * (this.wx ? this.wx.sight : 1);
     const sees = losP && d < sight && (d < 70 || e.st === 'chase' || Math.abs(angDiff(e.face, ang)) < (e.st === 'idle' ? 1.1 : 2.2));
     if (sees) { if (e.st !== 'chase') { e.st = 'chase'; AU.play('grayalert', this.vol(e.x, e.y, 700) * .8, this.pan(e.x)); for (const o of this.foes) if (o !== e && o.st !== 'chase' && dist(o.x, o.y, e.x, e.y) < 220) { o.st = 'search'; o.tgt = { x: P.x, y: P.y }; o.searchT = 10; } } e.seen = 0; e.last = { x: P.x, y: P.y }; }
     else e.seen += dt;
@@ -345,7 +346,7 @@ const RAID = {
     const P = this.P; if (this.done || this.dying) return;
     if (kind === 'psi') {
       if (P.buffs.psiImm > 0) { toast('A mente resistiu (imunidade).', 'good'); return; }
-      let m = 1 - (S.eq.mask ? I[S.eq.mask.k].psi || 0 : 0); if (hasPerk('mente')) m *= .75; dmg *= m; P.psi = 2.6; AU.play('psihit');
+      let m = 1 - (S.eq.mask ? I[S.eq.mask.k].psi || 0 : 0); if (hasPerk('mente')) m *= .75; dmg *= m * ZB.fx().psi; P.psi = 2.6; AU.play('psihit');
     } else {
       const r = Math.random(); let blocked = false;
       if (r < .15 && S.eq.helm && S.eq.helm.dur > 0) { const a = I[S.eq.helm.k].ar; S.eq.helm.dur = Math.max(0, S.eq.helm.dur - dmg * .5); dmg *= 1 - a.cls * .15; blocked = true; }
@@ -353,7 +354,7 @@ const RAID = {
       SV.injure(kind, dmg, blocked);
       AU.play('hurt'); this.blood(P.x, P.y - 10, 6, ['#6a1d16', '#4a140f']);
     }
-    S.hp -= dmg; P.hurt = .3; this.shake = Math.min(8, this.shake + 4); this.red = Math.min(1, this.red + .5); this.lastHit = msg;
+    ZB.onHurt(dmg, kind); S.hp -= dmg; P.hurt = .3; this.shake = Math.min(8, this.shake + 4); this.red = Math.min(1, this.red + .5); this.lastHit = msg;
     if (P.use) { P.use = null; toast('Interrompido.'); }
     if (S.hp <= 0) this.die(msg);
   },
@@ -523,7 +524,7 @@ const RAID = {
   // ---------- interação ----------
   interact(n) {
     if (n.k === 'c') {
-      const c = n.c; if (c.lock && !c.unlocked && !hasKey(c.lock)) { AU.play('deny'); toast(`Trancado. Precisa de: ${keyName(c.lock)}.`, 'bad'); return; }
+      const c = n.c; if (c.lock && !c.unlocked && !hasKey(c.lock)) { ZB.pickStart(this, { c }); return; }
       if (c.carc && !c.skinned) { ZN.skinStart(this, c); return; }
       if (c.lock && !c.unlocked) { c.unlocked = true; AU.play('door'); toast(`Destrancado com ${keyName(c.lock)}.${ZN.useKey(c.lock)}`); }
       if (c.stash) ZN.openStash(this, c);
@@ -568,7 +569,7 @@ const RAID = {
   },
   die(msg) { if (this.dying || this.done) return; this.dying = 1.6; this.deathMsg = msg; AU.play('death'); INV.hide(); closePanel(); hint(null); },
   finish(kind, msg) {
-    if (this.done) return; this.done = true; INV.hide(); closePanel(); hint(null); $('#mapov').classList.add('hidden'); ZN.end();
+    if (this.done) return; this.done = true; INV.hide(); closePanel(); hint(null); $('#mapov').classList.add('hidden'); ZN.end(); ZB.end(this);
     for (const s of ['prim', 'sec']) if (S.eq[s]) delete S.eq[s].jam; for (const g of carryGrids()) for (const e of g.items) delete e.it.jam;
     let firV = 0, firN = 0; const walk = g => { for (const e of g.items) { delete e.it.hidden; if (e.it.fir) { firV += itemValue(e.it); firN++; } if (e.it.g) walk(e.it.g); } };
     for (const g of carryGrids()) walk(g); for (const s in S.eq) if (S.eq[s] && S.eq[s].fir) { firV += itemValue(S.eq[s]); firN++; }
@@ -628,7 +629,7 @@ const RAID = {
     const bar = (s, v) => { $(`#h-vit .${s} i`).style.width = clamp(v * 100, 0, 100) + '%'; };
     bar('hp', S.hp / mh); bar('st', P.stam / maxStam());
     $('#h-vit .hp span').textContent = `Vida ${Math.ceil(S.hp)}`;
-    const sh = SV.chipsHTML(true) + (P.crouch ? '<span>Agachado</span>' : '') + (P.light ? '<span>Lanterna</span>' : '');
+    const sh = SV.chipsHTML(true) + (P.crouch ? '<span>Agachado</span>' : '') + (P.light ? `<span>Lanterna${this.flick > 0 ? ' (falhando)' : ''}</span>` : '');
     if (this.chipsH !== sh) { this.chipsH = sh; $('#h-status').innerHTML = sh; }
     const ck = `${SV.stamp()} · ${Math.round(ZN.airNow(this.Wd.inside(P.x, P.y) >= 0))} °C · ${this.wx.n}${this.cond ? ' · ' + CONDS[this.cond].n : ''}`; if ($('#h-clock').textContent !== ck) $('#h-clock').textContent = ck;
     ZN.hud(this);
@@ -676,6 +677,7 @@ const RAID = {
     // efeitos no mundo
     const g = bx; g.setTransform(1, 0, 0, 1, ox, oy);
     for (const p of this.proj) if (p.k === 'gren') { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(p.x - 2, p.y - 1, 4, 2); g.fillStyle = '#3f4a33'; g.fillRect(p.x - 2, p.y - 3 - p.z, 4, 4); if ((p.t * 6 | 0) % 2) { g.fillStyle = '#ff5a3a'; g.fillRect(p.x, p.y - 4 - p.z, 1, 1); } }
+    ZB.drawWorld(this, g);
     for (const p of this.parts) if (!p.glow) { g.fillStyle = p.col; g.fillRect(Math.round(p.x), Math.round(p.y - (p.z || 0)), p.s, p.s); if (p.z === 0 && GRAY_BLOOD.includes(p.col) && Math.random() < .02) this.decal(p.x, p.y, 1.5, p.col, .6); }
     g.setTransform(1, 0, 0, 1, 0, 0);
     // luz e visão
@@ -687,7 +689,7 @@ const RAID = {
     const cone = (len, half, a0) => { const gr = lx.createRadialGradient(px, py, 0, px, py, len); gr.addColorStop(0, `rgba(0,0,0,${a0})`); gr.addColorStop(.75, `rgba(0,0,0,${a0 * .9})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = gr; lx.beginPath(); lx.moveTo(px, py); lx.arc(px, py, len, P.aim - half, P.aim + half); lx.closePath(); lx.fill(); };
     const [cl, ch] = this.visCone();
     if (!night) { cone(cl + 20, ch, 1); cone(cl + 20, ch + .12, .5); lightHole(px, py, 100, 1, .5); }
-    else { lightHole(px, py, 90, .75, .3); if (P.light) { cone(cl + 10, ch, 1); cone(cl + 10, ch + .13, .5); } }
+    else { lightHole(px, py, 90, .75, .3); if (P.light && !(this.flick > 0)) { cone(cl + 10, ch, 1); cone(cl + 10, ch + .13, .5); } }
     if (this.muzzle > 0) lightHole(px, py, 200, .9 * Math.min(1, this.muzzle / .07));
     for (const f of this.fires) { const fl = .85 + Math.sin(this.t * 13 + f.x) * .08 + Math.sin(this.t * 31) * .05, big = f.kind === 'fogueira'; lightHole(f.x + ox, f.y - 4 + oy, (big ? 130 : 60) * fl, (night ? .95 : .5) * clamp(f.t / 10, .3, 1), .1); }
     for (const f of this.fx) if (f.k === 'boom') lightHole(f.x + ox, f.y + oy, 260, f.t / .45);
@@ -707,6 +709,7 @@ const RAID = {
     for (const p of this.proj) if (p.k === 'psi') { glow(p.x + ox, p.y + oy, 18, 'rgba(180,140,255,A)', .7); g.fillStyle = '#efe4ff'; g.fillRect(p.x - 1, p.y - 1, 3, 3); }
     for (const p of this.parts) if (p.glow) { g.fillStyle = p.col; g.globalAlpha = clamp(p.t * 3, 0, 1); g.fillRect(Math.round(p.x), Math.round(p.y - (p.z || 0)), p.s, p.s); g.globalAlpha = 1; }
     for (const e of this.foes) if (e.charge > 0 && (e.va > .1 || night)) { const losP = dist(e.x, e.y, P.x, P.y) < 360 && Wd.los(e.x, e.y - 14, P.x, P.y - 8); if (losP) glow(e.x + ox, e.y - 17 + oy, 16, 'rgba(190,150,255,A)', .5 + Math.sin(this.t * 30) * .15); }
+    ZB.drawGlow(this, g, ox, oy);
     if (night) for (const n of Wd.nests) if (dist(n.x, n.y, P.x, P.y) < 500) glow(n.x + ox, n.y - 8 + oy, 40, 'rgba(160,120,240,A)', .12 + Math.sin(this.t * 2) * .04);
     g.globalCompositeOperation = 'source-over'; g.setTransform(1, 0, 0, 1, 0, 0);
     // zonas de extração
@@ -722,6 +725,7 @@ const RAID = {
     if (S.hp < maxHp() * .3) vg('rgba(120,0,0,A)', .35 + Math.sin(this.t * 6) * .1);
     if (P.psi > 0) vg('rgba(120,70,200,A)', Math.min(.6, P.psi * .3));
     if (S.heat < 35) vg('rgba(200,225,245,A)', (35 - S.heat) / 35 * .45 + Math.sin(this.t * 9) * .03);
+    ZB.drawVignette(this, vg);
     if (S.fat > 85) { const c = (this.t % 9) / 9; if (c > .9) { bx.fillStyle = `rgba(0,0,0,${Math.sin((c - .9) / .1 * Math.PI) * .75})`; bx.fillRect(0, 0, VW, VH); } }
     if (this.dying) { bx.fillStyle = `rgba(0,0,0,${clamp(1 - this.dying / 1.6, 0, 1) * .9})`; bx.fillRect(0, 0, VW, VH); }
     blit();
@@ -735,6 +739,7 @@ const RAID = {
         ctx.save(); ctx.translate(hx, hy); ctx.rotate(a); ctx.fillStyle = 'rgba(140,230,120,.8)'; ctx.beginPath(); ctx.moveTo(10 * DPR, 0); ctx.lineTo(-6 * DPR, -6 * DPR); ctx.lineTo(-6 * DPR, 6 * DPR); ctx.fill(); ctx.restore();
         label(`${ex.n} ${Math.round(dist(P.x, P.y, cx, cy) / T * 1.5)} m`, hx, hy - 10 * DPR, '#bde39a', 10);
       }
+      ZB.drawOverlay(this, ox, oy);
       // mira
       const it = this.weapon(), wp = it && I[it.k].wp;
       if (wp) {

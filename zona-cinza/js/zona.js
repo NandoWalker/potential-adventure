@@ -251,7 +251,7 @@ const ZN = {
   },
   doorHint(L) {
     const f = findCarry(it => I[it.k].key === L.lock);
-    return f ? `<b>E</b> Destrancar: ${L.name} · ${I[f.it.k].n} (${f.it.ch ?? I[f.it.k].ch} uso(s))` : `🔒 ${L.name} · precisa de ${keyName(L.lock)}`;
+    return f ? `<b>E</b> Destrancar: ${L.name} · ${I[f.it.k].n} (${f.it.ch ?? I[f.it.k].ch} uso(s))` : ZB.hint(L.name, L.lock, 'porta');
   },
   useKey(lock) { // gasta um uso da chave e diz quantos restam
     const f = findCarry(it => I[it.k].key === lock); if (!f) return '';
@@ -259,7 +259,7 @@ const ZN = {
     return left > 0 ? ` A chave ainda serve ${left} vez(es).` : ' A chave entortou na fechadura: não serve mais.';
   },
   unlock(R, L) {
-    if (!hasKey(L.lock)) { AU.play('deny'); toast(`Trancada. Precisa de: ${keyName(L.lock)}.`, 'bad'); return; }
+    if (!hasKey(L.lock)) { ZB.pickStart(R, { L }); return; }
     const Wd = R.Wd, k = Wd.idx(L.tx, L.ty), msg = this.useKey(L.lock);
     L.open = true; Wd.wk[k] = 2; Wd.solid[k] = 0; Wd.buildSegs(); Wd.chunks.delete(Math.floor(L.tx / CH) + ',' + Math.floor(L.ty / CH));
     AU.play('door'); toast(`Destrancado: ${L.name}.${msg}`); gainXP(30, 'busca');
@@ -287,12 +287,12 @@ const ZN = {
   // ---------- tempestade psíquica ----------
   updStorm(R, dt) {
     const s = R.storm; if (!s) return; s.next -= dt;
-    if (s.st === 'calm' && s.next <= 45) { s.st = 'warn'; AU.play('radio', 1); AU.play('siren', .7); toast('<b>Rádio:</b> “…tempestade psíquica chegando! Procurem um teto, já!”', 'bad'); }
+    if (s.st === 'calm' && s.next <= ZB.stormWarn()) { s.st = 'warn'; if (ZB.radio()) { AU.play('radio', 1); toast('<b>Rádio:</b> “…tempestade psíquica chegando! Procurem um teto, já!”', 'bad'); } else toast('A sirene do cordão tocou ao longe: tempestade psíquica em cima da hora! Procure um teto.', 'bad'); AU.play('siren', .7); }
     if (s.st === 'warn' && s.next <= 0) { s.st = 'wave'; s.t = 16; s.hurtT = 0; AU.play('storm', 1); R.shake = Math.min(10, R.shake + 8); }
     if (s.st !== 'wave') return;
     s.t -= dt; const P = R.P, inside = R.Wd.inside(P.x, P.y) >= 0;
     if (!inside && !(P.buffs.psiImm > 0) && !R.done && !R.dying) {
-      let m = 1 - (S.eq.mask ? I[S.eq.mask.k].psi || 0 : 0); if (hasPerk('mente')) m *= .75;
+      let m = 1 - (S.eq.mask ? I[S.eq.mask.k].psi || 0 : 0); if (hasPerk('mente')) m *= .75; m *= ZB.fx().psi;
       S.hp -= 4 * m * dt; P.psi = Math.max(P.psi, 1.6); R.red = Math.min(1, R.red + dt * .6 * m); R.lastHit = 'A tempestade psíquica pegou você ao ar livre.';
       if ((s.hurtT -= dt) <= 0) { s.hurtT = 1.3; AU.play('psihit', .55); }
     } else P.psi = Math.max(P.psi, .35);
@@ -308,7 +308,8 @@ const ZN = {
       for (let j = 0; j < 10; j++) R.parts.push({ x: x + rnd(-6, 6), y: y - rnd(0, 18), z: 0, vx: rnd(-15, 15), vy: rnd(-30, -5), vz: 0, t: rnd(.4, .9), col: '#c9b4ff', s: 1, glow: 1 });
     }
     for (let i = 0, k = rint(2, 3); i < k; i++) R.spawnFoe(null, 520, this.waveSpot(R));
-    toast('A onda passou. Cristais psíquicos caíram pela zona, e alguma coisa acordou.', 'xp');
+    const mv = ZB.afterStorm(R);
+    toast(`A onda passou. Cristais psíquicos caíram pela zona${mv ? ', as distorções mudaram de lugar' : ''} e alguma coisa acordou.`, 'xp');
   },
   hud(R) {
     const al = $('#h-alert'); if (!al) return; const s = R.storm;

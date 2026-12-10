@@ -61,6 +61,20 @@ function stSpr(id, lv) {
     case 'tiro': s = sprC(44, 24, b => { b('#6b4c33', 0, 8, 44, 4); b('#3a2a1e', 2, 12, 3, 12); b('#3a2a1e', 39, 12, 3, 12); b('#3f4a33', 4, 2, 12, 6); b('#c9a34a', 6, 3, 8, 1); b('#2a2b2d', 22, 4, 10, 4); b('#b3261e', 34, 3, 6, 5); }); break;
     case 'estoque': { const n = 2 + lv * 2, w = n * 15; s = sprC(w, 32, (b, x) => { for (let i = 0; i < n; i++) { const p = prop('locker', i % 4); x.drawImage(p.c, 1 + i * 15, 33 - p.c.height); } }); break; }
     case 'alvo': s = sprC(20, 40, b => { b('#4a3626', 9, 26, 2, 14); b('#c9bf9a', 2, 7, 16, 21); b('#c9bf9a', 6, 0, 8, 8); b('#2a2b2d', 5, 12, 10, 10); b('#c9bf9a', 7, 14, 6, 6); b('#b3261e', 9, 16, 2, 2); }); break;
+    case 'lab': s = sprC(60, 40, b => {
+      b('#3a3f42', 0, 14, 60, 4); b('#5f676b', 0, 14, 60, 1); b('#2a2e30', 2, 18, 4, 22); b('#2a2e30', 54, 18, 4, 22); b('#4a5054', 6, 22, 20, 16); b('#5a6266', 7, 23, 8, 6); b('#5a6266', 16, 23, 8, 6);
+      b('#2a2b2d', 8, 2, 5, 12); b('#6c7377', 9, 0, 3, 4); b('#1a1b1d', 6, 11, 10, 3); // microscópio
+      b('rgba(190,210,220,.7)', 20, 4, 8, 10); b('#c79bff', 21, 8, 6, 5); b('#e8f0f0', 21, 5, 2, 3); // pote com amostra
+      b('rgba(190,210,220,.7)', 31, 7, 4, 7); b('#5ab06a', 31, 10, 4, 4); b('rgba(190,210,220,.7)', 36, 9, 4, 5); b('#d9b13a', 36, 11, 4, 3);
+      if (lv >= 2) { b('#2a2b2d', 42, 0, 14, 14); b('#1a2a1e', 43, 1, 12, 9); b('#7ee08a', 44, 3, 6, 1); b('#7ee08a', 44, 6, 9, 1); b('#3e4446', 46, 10, 6, 4); b('#6c7377', 30, 26, 20, 10); b('#8f969b', 31, 27, 18, 2); b('#c79bff', 38, 30, 4, 4); }
+    }); break;
+    case 'descont': s = sprC(40, 54, b => {
+      b('#4a5054', 2, 4, 36, 48); b('#5f676b', 2, 4, 36, 3); b('#2a2e30', 2, 48, 36, 4); b('#3a3f42', 6, 10, 28, 30);
+      x0(b); b('#d9b13a', 2, 40, 36, 3); for (let i = 0; i < 6; i++) b('#1a1b1d', 4 + i * 6, 40, 3, 3);
+      b('#6c7377', 30, 0, 4, 6); b('#8a3a2a', 0, 18, 3, 12); b('#5bd15b', 33, 44, 2, 2);
+      if (lv >= 2) { b('#2f4a63', 36, 22, 4, 26); b('#3f5f7a', 36, 22, 1, 26); b('#d1452b', 8, 44, 2, 2); }
+      function x0(b) { b('rgba(150,190,200,.5)', 12, 14, 16, 16); b('rgba(220,240,240,.5)', 13, 15, 4, 6); b('#2a2e30', 11, 13, 18, 1); b('#2a2e30', 11, 30, 18, 1); b('#2a2e30', 11, 13, 1, 18); b('#2a2e30', 28, 13, 1, 18); }
+    }); break;
     case 'escada': s = sprC(64, 58, b => {
       b('#25261f', 0, 0, 64, 58); b('#8fa0a8', 10, 0, 44, 6); b('#6f7c82', 10, 6, 44, 3);
       for (let i = 0; i < 8; i++) { const y = 10 + i * 6; b(shade('#5a5c55', -.4 + i * .05), 8, y, 48, 5); b(shade('#6a6c64', -.4 + i * .05), 8, y, 48, 1); }
@@ -96,8 +110,9 @@ const HO = {
       if (ex.length) h += `<div class="req">${ex.join('')}</div>`;
       h += `<div class="row"><button class="pri" data-act="build:${id}" ${this.reqOK(nx) ? '' : 'disabled'}>${lv ? 'Melhorar' : 'Construir'}</button></div>`;
     } else h += '<p class="good">Nível máximo.</p>';
-    if (lv && ['bancada', 'medico', 'cozinha'].includes(id)) h += this.craftHTML(id, lv);
-    h += this.stationExtra(id, lv);
+    if (id === 'lab') h += this.stationExtra(id, lv); // no laboratório, estudo e pesquisa vêm antes das receitas que eles liberam
+    if (lv && ['bancada', 'medico', 'cozinha', 'lab'].includes(id)) h += this.craftHTML(id, lv);
+    if (id !== 'lab') h += this.stationExtra(id, lv);
     if (id === 'estoque') h += '<div class="row"><button data-act="stash">Abrir o depósito</button></div>';
     if (id === 'bancada') h += `<h3>Armeiro</h3><p class="mut">Monte miras, silenciadores, coronhas, acessórios táticos e pentes; veja os números da arma e conserte${lv ? ' sem perder estado máximo' : ' (construa a bancada para consertar sem perda)'}.</p><div class="row"><button class="pri" data-act="gsopen">Abrir o armeiro</button></div>`;
     if (id === 'tiro' && lv) h += '<p>Entre no estande, equipe uma arma e atire nos alvos. Cada acerto treina Pontaria. A munição gasta é real.</p>';
@@ -112,8 +127,8 @@ const HO = {
       h += `<div class="card" style="margin-bottom:10px"><h4>${icon(R0.out[0])} ${I[R0.out[0]].n} x${R0.out[1]}</h4>` + (left > 0 ? `<div class="mut">Pronto em ${SV.dur(left)} (às ${SV.hhmm(cr.end)})</div><div class="prog"><i style="width:${100 * (1 - left / tot)}%"></i></div>` : `<div class="row"><button class="pri" data-act="collect:${id}">Coletar</button></div>`) + '</div>';
     }
     h += '<div class="cards">' + RECIPES.map((r, i) => [r, i]).filter(([r]) => r.st === id).map(([r, i]) => {
-      const locked = r.lv > lv, ok = !locked && !cr && r.in.every(([k, n]) => haveCount(k) >= n);
-      return `<div class="card ${locked ? 'lock' : ''}"><h4>${icon(r.out[0])} ${I[r.out[0]].n} x${r.out[1]}</h4>${reqChips(r.in)}<div class="mut">${SV.dur(this.craftTime(r))}${locked ? ` · requer nível ${r.lv}` : ''}</div><div class="row"><button ${ok ? '' : 'disabled'} data-act="craft:${i}">Produzir</button></div></div>`;
+      const nopq = r.pq && !ZB.done(r.pq), locked = r.lv > lv || nopq, ok = !locked && !cr && r.in.every(([k, n]) => haveCount(k) >= n) && (id !== 'lab' || BASE.powered());
+      return `<div class="card ${locked ? 'lock' : ''}"><h4>${icon(r.out[0])} ${I[r.out[0]].n} x${r.out[1]}</h4>${reqChips(r.in)}<div class="mut">${SV.dur(this.craftTime(r))}${r.lv > lv ? ` · requer nível ${r.lv}` : ''}${nopq ? ` · pesquisa: ${PESQ[r.pq].n}` : ''}</div><div class="row"><button ${ok ? '' : 'disabled'} data-act="craft:${i}">Produzir</button></div></div>`;
     }).join('') + '</div>';
     return h;
   },
@@ -145,8 +160,8 @@ const HO = {
     const T0 = TRADERS[tr], d = I[it.k];
     if (it.k === 'usd') return Math.round(it.n * d.p * .95);
     const v = itemValue(it);
-    const mul = d.cat === 'alienígena' && T0.buyAlien ? T0.buyAlien : T0.buyMul;
-    return Math.max(1, Math.round(v * mul * (hasPerk('negociante') ? 1.08 : 1) * (1 + S.rep[tr] * .1)));
+    const mul = (d.cat === 'alienígena' || d.cat === 'fragmento') && T0.buyAlien ? T0.buyAlien : T0.buyMul;
+    return Math.max(1, Math.round(v * mul * ZB.sellMul(tr, it) * (hasPerk('negociante') ? 1.08 : 1) * (1 + S.rep[tr] * .1)));
   },
   tradeOther(tr) {
     const T0 = TRADERS[tr], ll = traderLL(tr), g = newGrid(8, 60), pm = (hasPerk('negociante') ? .92 : 1) * (1 - S.rep[tr] * .05);
@@ -174,7 +189,9 @@ const HO = {
     if (it.k === 'rub' || d.nosell) { toast('Isso não se vende.', 'bad'); return false; }
     if (it.k === 'usd' && T0.buys) { toast(`${T0.n} não troca dólares. Fale com o Tolik.`, 'bad'); return false; }
     if (T0.buys && !T0.buys.includes(d.cat)) { toast(`${T0.n} não compra ${d.cat}.`, 'bad'); return false; }
+    if (it.ct && tr === 'volkov') { toast('Volkov: "Isso está contaminado. Leve para a câmara antes."', 'bad'); return false; }
     if (it.g && !isEmptyItem(it)) { toast('Esvazie o contêiner antes de vender.', 'bad'); return false; }
+    if (it === S.eq.belt) return false;
     const p = this.sellPrice(tr, it); INV.detach(f); earn(p); S.stats.earned += p; S.rep[tr] = Math.min(1, S.rep[tr] + p / 4e6);
     AU.play('coins'); toast(`Vendido: ${d.n} por ${fmt(p)} ₽`); saveTimer = 1; return true;
   },
@@ -220,7 +237,7 @@ Object.assign(ACT, {
     AU.play('craft'); toast(`${MODS[id].n}: nível ${lv + 1} pronto.`, 'good'); gainXP(60 * (lv + 1), 'abrigo'); save(); HO.openStation(id); HO.hud();
   },
   craft(i) {
-    const r = RECIPES[i]; if (S.crafts[r.st] || r.lv > (S.mods[r.st] || 0) || !r.in.every(([k, n]) => haveCount(k) >= n)) return;
+    const r = RECIPES[i]; if (S.crafts[r.st] || r.lv > (S.mods[r.st] || 0) || !r.in.every(([k, n]) => haveCount(k) >= n) || (r.pq && !ZB.done(r.pq)) || (r.st === 'lab' && !BASE.powered())) return;
     for (const [k, n] of r.in) takeItems(k, n);
     S.crafts[r.st] = { r: i, end: S.clock + HO.craftTime(r) }; AU.play('craft'); save(); HO.openStation(r.st);
   },

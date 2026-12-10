@@ -37,21 +37,22 @@ const SV = {
   },
   insulation() { let s = 0; for (const k of CLOTH_SLOTS) s += this.clothIns(k); return s * (1 - .6 * S.wet / 100); },
   wp(slot) { const it = S.eq[slot]; return it && I[it.k].cl && it.dur > 0 ? I[it.k].cl.wp : 0; },
-  feel(air, fire, moving, sprint) { return air + this.insulation() + fire + (S.warm > 0 ? 4 : 0) + (sprint ? 5 : moving ? 2 : 0) - S.wet * .06; },
+  feel(air, fire, moving, sprint) { return air + this.insulation() + ZB.fx().warm + fire + (S.warm > 0 ? 4 : 0) + (sprint ? 5 : moving ? 2 : 0) - S.wet * .06; },
   bodyTemp() { return 33 + S.heat * .037; },
 
   // ---------- ferimentos ----------
   painful() { const w = S.w; return w.pk <= 0 && (w.pain > 0 || w.fa || w.fl || w.sprain); },
   sway() {
-    const w = S.w; let s = 0;
-    if (w.fa) s += w.pk > 0 ? .03 : .07; if (this.painful()) s += .03;
+    const w = S.w; let s = 0, pain = 0;
+    if (w.fa) pain += w.pk > 0 ? .03 : .07; if (this.painful()) pain += .03;
+    s += pain * (1 - skl('sangue') * .02) + ZB.swayAdd(); // Sangue Frio segura o tremor da dor; o estresse alto treme a mira
     if (S.heat < 35) s += S.heat < 12 ? .09 : .05; if (S.fat > 85) s += .04; else if (S.fat > 60) s += .015;
-    return s;
+    return s * ZB.fx().sway;
   },
-  spreadMul() { let m = 1; if (S.w.fa) m *= S.w.pk > 0 ? 1.25 : 1.6; if (S.heat < 35) m *= 1.25; if (S.fat > 85) m *= 1.15; return m; },
+  spreadMul() { let m = ZB.spreadMul(); if (S.w.fa) m *= S.w.pk > 0 ? 1.25 : 1.6; if (S.heat < 35) m *= 1.25; if (S.fat > 85) m *= 1.15; return m; },
   reloadMul() { let m = 1; if (S.w.fa) m *= 1.4; if (S.heat < 35) m *= 1.2; return m; },
   meleeMul() { return S.w.fa ? 1.3 : 1; },
-  speedMul() { const w = S.w; let m = 1; if (w.fl) m *= w.pk > 0 ? .85 : .65; if (w.sprain) m *= .85; if (S.heat < 12) m *= .85; return m; },
+  speedMul() { const w = S.w; let m = 1; if (w.fl) m *= w.pk > 0 ? .85 : .65; if (w.sprain) m *= .85; if (S.heat < 12) m *= .85; return m * ZB.fx().spd; },
   canSprint() { const w = S.w; return !(w.fl && w.pk <= 0) && !w.sprain; },
   injure(kind, dmg, blocked) {
     const w = S.w, m = this.dv('inj'), cut = kind === 'melee', boom = kind === 'boom', said = [];
@@ -69,12 +70,14 @@ const SV = {
   // o remédio tem o que tratar agora?
   medNeed(d) {
     const m = d.med, w = S.w;
-    if (m.stim || m.psiImm || m.regen || m.pk) return true;
+    if (m.ct || m.ctBlock) return GAME.mode === 'raid';
+    if (m.stim || m.psiImm || m.regen || m.pk || m.str) return true;
     if ((m.hbleed && w.hb) || (m.bleed && (w.lb || w.hb)) || (m.frac && (w.fa || w.fl)) || (m.sprain && w.sprain) || (m.antib && w.inf)) return true;
     return !!(m.hp && S.hp < maxHp() - .5);
   },
   medWhy(d) {
     const m = d.med;
+    if (m.ct || m.ctBlock) return 'Só faz sentido na zona: no abrigo o corpo já está limpo.';
     if (m.antib) return 'Você não tem infecção.'; if (m.frac && !m.hp) return 'Você não tem fratura.'; if (m.hbleed && !m.hp) return 'Você não tem sangramento forte.';
     return 'Nada para tratar: vida cheia e sem ferimentos.';
   },
@@ -88,6 +91,9 @@ const SV = {
     if (m.pk) { w.pk = m.pk; w.pain = 0; ok.push('A dor passou por um tempo.'); }
     if (m.antib && w.inf) { w.inf = 0; ok.push('A infecção vai ceder.'); }
     if (m.fat) S.fat = clamp(S.fat + m.fat, 0, 100);
+    if (m.ct) { S.ct = clamp((S.ct || 0) + m.ct, 0, 100); ok.push(m.ct <= -50 ? 'A contaminação baixou muito.' : 'A contaminação baixou um pouco.'); }
+    if (m.ctBlock) ok.push('Absorção de contaminação reduzida por 3 min.');
+    if (m.str) { S.str = clamp((S.str || 0) + m.str, 0, 100); ok.push('Você se acalmou.'); }
     if (m.dirty && !w.inf && chance(m.dirty * (1 - skl('medic') * .04))) w.inf = 1;
     if (bad.length) toast(bad.join(' '), 'bad'); else if (ok.length) toast(ok.join(' '), 'good');
   },
@@ -96,14 +102,15 @@ const SV = {
     S.en = clamp(S.en + (f.en || 0) * (f.en > 0 ? y : 1), 0, 100); S.hy = clamp(S.hy + (f.hy || 0), 0, 100);
     if (f.warm) S.warm = Math.max(S.warm, f.warm * y);
     if (f.fat) S.fat = clamp(S.fat + f.fat, 0, 100);
+    if (f.str) S.str = clamp((S.str || 0) + f.str, 0, 100);
     if (cooked) gainSk('sobrev', 1);
   },
   sew(it) {
     const d = I[it.k]; let worst = null, wr = 1;
     for (const s of CLOTH_SLOTS) { const c = S.eq[s]; if (!c) continue; const r = c.dur / I[c.k].cl.dur; if (r < wr) { wr = r; worst = c; } }
     if (!worst || wr > .97) { toast('Nenhuma roupa vestida precisa de remendo.'); return false; }
-    const cl = I[worst.k].cl; worst.dur = Math.min(cl.dur, worst.dur + cl.dur * d.sew / 100 * (1 + skl('artes') * .02));
-    toast(`${I[worst.k].n} remendado: ${Math.round(100 * worst.dur / cl.dur)}%.`, 'good'); AU.play('craft', .5); return true;
+    const cl = I[worst.k].cl; worst.dur = Math.min(cl.dur, worst.dur + cl.dur * d.sew / 100 * (1 + skl('costura') * .03));
+    gainSk('costura', 5); toast(`${I[worst.k].n} remendado: ${Math.round(100 * worst.dur / cl.dur)}%.`, 'good'); AU.play('craft', .5); return true;
   },
 
   // ---------- peso ----------
@@ -120,7 +127,7 @@ const SV = {
     BASE.sim();
   },
   // toda incursão começa alimentado, hidratado, descansado, aquecido e seco
-  restore() { S.en = 100; S.hy = 100; S.fat = 0; S.heat = 100; S.wet = 0; S.warm = 0; },
+  restore() { S.en = 100; S.hy = 100; S.fat = 0; S.heat = 100; S.wet = 0; S.warm = 0; S.ct = 0; S.str = 0; },
   // a Irina trata os ferimentos na volta; devolve o que foi tratado
   treat() {
     const w = S.w, L = [];
@@ -145,10 +152,10 @@ const SV = {
 
   // ---------- tique na zona ----------
   raidTick(dt, P, ctx) {
-    const w = S.w, fm = this.dv('food') * (1 - skl('metab') * .02) * (RAID.meal && S.clock - RAID.clock0 < 30 ? .5 : 1);
+    const w = S.w, fx = ZB.fx(), fm = this.dv('food') * (1 - skl('metab') * .02) * (RAID.meal && S.clock - RAID.clock0 < 30 ? .5 : 1);
     S.clock += dt * RAID_TIME_MUL / 60;
-    S.en = Math.max(0, S.en - dt * .05 * fm * (S.heat < 60 ? 1.3 : 1));
-    S.hy = Math.max(0, S.hy - dt * .07 * fm * (P.sprint ? 1.6 : 1) * (w.inf >= 30 ? 1.5 : 1));
+    S.en = Math.max(0, S.en - dt * .05 * fm * fx.food * (S.heat < 60 ? 1.3 : 1));
+    S.hy = Math.max(0, S.hy - dt * .07 * fm * fx.thirst * (P.sprint ? 1.6 : 1) * (w.inf >= 30 ? 1.5 : 1));
     if (S.en <= 0 || S.hy <= 0) S.hp -= .25 * dt;
     // ferimentos
     if (w.hb) S.hp -= 1.3 * dt;
@@ -158,7 +165,7 @@ const SV = {
     // frio
     const wx = RAID.wx || WX.limpo, out = !ctx.inside, airNow = this.air(S.clock, ctx.inside) + wx.dt - (out ? wx.wind : 0);
     const fire = ctx.fireHeat || 0, feel = this.feel(airNow, fire, P.moving, P.sprint), d = feel - 14;
-    const k = d < 0 ? this.dv('cold') * (1 - skl('sobrev') * .03) : 1.4, h0 = S.heat;
+    const k = d < 0 ? this.dv('cold') * (1 - skl('sobrev') * .03) * fx.cold : 1.4, h0 = S.heat;
     S.heat = clamp(S.heat + d * .01 * k * dt, 0, 100); this.lastFeel = feel;
     if (S.heat < 60) gainSk('sobrev', .06 * dt); if (fire > 0) gainSk('sobrev', .03 * dt);
     if (h0 >= 35 && S.heat < 35) toast('Você está tremendo de frio: a mira treme. Procure fogo ou roupa seca.', 'bad');
@@ -197,6 +204,7 @@ const SV = {
     if (S.en < 10) L.push(['p:st_food', 'Faminto', 'r', 'Sem energia: perde vida.']); else if (S.en < 30) L.push(['p:st_food', 'Fome', 'y', 'Coma algo.']);
     if (S.hy < 10) L.push(['p:st_water', 'Desidratado', 'r', 'Sem água: perde vida.']); else if (S.hy < 30) L.push(['p:st_water', 'Sede', 'y', 'Beba algo.']);
     if (S.fat > 85) L.push(['p:st_sleep', 'Exausto', 'o', 'Fôlego bem menor e lento para voltar. Durma.']); else if (S.fat > 60) L.push(['p:st_sleep', 'Cansado', 'y', 'Fôlego volta mais devagar. Café ajuda; dormir resolve.']);
+    L.push(...ZB.states(raid));
     const b = this.band(carryWeight() / carryCap()); if (b) L.push(['p:st_weight', this.BAND[b][0], this.BAND[b][1], ['', 'Mais barulho e fôlego gasto.', 'Não corre, anda mais devagar.', 'Muito lento e vasculha devagar.'][b]]);
     if (P) {
       if (P.psi > 0) L.push(['st_stun', 'Mente atordoada', 'p', '']);
@@ -221,7 +229,7 @@ const SV = {
         + '<p class="mut" style="font-size:12px;margin:4px 0">Fome, sede, cansaço e frio só contam na zona: toda incursão começa cheia.</p>';
     }
     let h = row('Vida', `${Math.ceil(S.hp)} / ${maxHp()}`, S.hp < maxHp() * .3 ? 'bad' : '') + row('Energia', Math.round(S.en), S.en < 30 ? 'am' : '') + row('Água', Math.round(S.hy), S.hy < 30 ? 'am' : '') + row('Cansaço', Math.round(S.fat) + '%', S.fat > 60 ? 'am' : '');
-    h += row('Corpo', tC.toFixed(1).replace('.', ',') + ' °C', S.heat < 35 ? 'bad' : S.heat < 60 ? 'am' : '') + row(raid ? 'Ar · sensação' : HO.lv === 'sup' ? 'Ar livre' : 'Abrigo', raid ? `${Math.round(air)} · ${Math.round(feel)} °C` : `${Math.round(BASE.temp())} °C`) + row('Isolamento da roupa', '+' + ins.toFixed(1).replace('.', ',') + ' °C') + row('Roupa molhada', Math.round(S.wet) + '%', S.wet > 25 ? 'am' : '');
+    h += row('Corpo', tC.toFixed(1).replace('.', ',') + ' °C', S.heat < 35 ? 'bad' : S.heat < 60 ? 'am' : '') + row(raid ? 'Ar · sensação' : HO.lv === 'sup' ? 'Ar livre' : 'Abrigo', raid ? `${Math.round(air)} · ${Math.round(feel)} °C` : `${Math.round(BASE.temp())} °C`) + row('Isolamento da roupa', '+' + ins.toFixed(1).replace('.', ',') + ' °C') + row('Roupa molhada', Math.round(S.wet) + '%', S.wet > 25 ? 'am' : '') + ZB.condRows(row);
     const W = this.states(raid).filter(s => ['st_bleed', 'p:st_frac', 'p:st_sprain', 'p:st_pain', 'p:st_fever', 'p:st_pk'].includes(s[0]));
     h += W.length ? `<div class="cond-w">${W.map(([ic, t, c, d]) => `<div class="${c}"><img src="${INV.iconURL(ic)}" class="pix"><b>${t}</b><span>${d}</span></div>`).join('')}</div>` : '<p class="mut" style="font-size:12px;margin:4px 0">Sem ferimentos.</p>';
     return h;

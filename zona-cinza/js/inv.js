@@ -7,11 +7,14 @@ function mkItem(k, n = 1, fir = false) {
   const it = { u: uid(), k, n: Math.min(n, d.st), r: 0, fir };
   if (d.wp) { it.dur = 100; it.dmax = 100; it.att = {}; for (const s in d.wp.def || {}) it.att[s] = mkItem(d.wp.def[s]); if (d.wp.internal) it.rd = ''; else if (d.wp.mags) it.mag = mkItem(d.wp.mags[0]); }
   if (d.mg) it.rd = '';
+  if (d.dev) it.bat = mkItem('pilha'); if (d.bat) it.e = 100;
   if (d.ar) it.dur = d.ar.dur; if (d.cl) it.dur = d.cl.dur; if (d.ch) it.ch = d.ch; if (d.med && d.med.res) it.res = d.med.hp; if (d.grid) it.g = newGrid(d.grid[0], d.grid[1]); if (d.pk && d.pk.safe) it.sg = newGrid(d.pk.safe, 1);
   return it;
 }
-const sameQ = (a, b) => (a.q || 'n') === (b.q || 'n') && (!a.q || !!a.qk) === (!b.q || !!b.qk);
-function reUid(it) { it.u = uid(); if (it.mag) reUid(it.mag); if (it.att) for (const s in it.att) if (it.att[s]) reUid(it.att[s]); if (it.g) for (const e of it.g.items) reUid(e.it); if (it.sg) for (const e of it.sg.items) reUid(e.it); }
+const sameQ = (a, b) => (a.q || 'n') === (b.q || 'n') && (!a.q || !!a.qk) === (!b.q || !!b.qk) && !a.ct === !b.ct;
+// contêiner cheio não entra em outro contêiner — exceto a caixa blindada, que só guarda itens soltos
+const nestBad = it => !!(it.g && !isEmptyItem(it) && !I[it.k].lead);
+function reUid(it) { it.u = uid(); if (it.mag) reUid(it.mag); if (it.bat) reUid(it.bat); if (it.att) for (const s in it.att) if (it.att[s]) reUid(it.att[s]); if (it.g) for (const e of it.g.items) reUid(e.it); if (it.sg) for (const e of it.sg.items) reUid(e.it); }
 const dims = it => { const d = I[it.k]; return it.r ? [d.h, d.w] : [d.w, d.h]; };
 function fits(g, x, y, w, h, ignore) {
   if (x < 0 || y < 0 || x + w > g.w || y + h > g.h) return false;
@@ -47,7 +50,7 @@ const isEmptyItem = it => !it.g || !it.g.items.length;
 const rdCal = it => { const d = I[it.k]; return d.mg ? d.mg.cal : d.wp ? d.wp.cal : null; };
 function itemWeight(it) {
   let w = (I[it.k].wt || 0) * (I[it.k].st > 1 ? it.n : 1); if (it.g) for (const e of it.g.items) w += itemWeight(e.it); if (it.sg) for (const e of it.sg.items) w += itemWeight(e.it);
-  if (it.rd) w += it.rd.length * (I[AMMO_FOR(rdCal(it))].wt || 0); if (it.mag) w += itemWeight(it.mag); if (it.att) for (const s in it.att) if (it.att[s]) w += itemWeight(it.att[s]);
+  if (it.rd) w += it.rd.length * (I[AMMO_FOR(rdCal(it))].wt || 0); if (it.mag) w += itemWeight(it.mag); if (it.bat) w += itemWeight(it.bat); if (it.att) for (const s in it.att) if (it.att[s]) w += itemWeight(it.att[s]);
   return w;
 }
 function itemValue(it) {
@@ -55,10 +58,10 @@ function itemValue(it) {
   if (d.am) v *= it.q && !it.qk ? .85 : { n: 1, a: .8, v: .5, u: .5 }[it.q || 'n'];
   if (d.wp) v *= .35 + .65 * (it.dur ?? 100) / 100;
   if (it.rd) v += it.rd.length * I[AMMO_FOR(rdCal(it))].p * .85; if (it.mag) v += itemValue(it.mag); if (it.att) for (const s in it.att) if (it.att[s]) v += itemValue(it.att[s]);
-  if (d.ar) v *= .4 + .6 * it.dur / d.ar.dur; if (d.cl) v *= .3 + .7 * it.dur / d.cl.dur; if (d.ch && it.ch != null) v *= .3 + .7 * it.ch / d.ch; if (d.med && d.med.res) v *= .3 + .7 * it.res / d.med.hp; return v; }
+  if (d.ar) v *= .4 + .6 * it.dur / d.ar.dur; if (d.cl) v *= .3 + .7 * it.dur / d.cl.dur; if (d.ch && it.ch != null) v *= .3 + .7 * it.ch / d.ch; if (d.bat) v *= .25 + .75 * (it.e ?? 100) / 100; if (it.bat) v += itemValue(it.bat); if (d.med && d.med.res) v *= .3 + .7 * it.res / d.med.hp; return v; }
 
 // ---------- jogador ----------
-const SLOTS = [['hat', 'Gorro'], ['helm', 'Capacete'], ['mask', 'Máscara'], ['coat', 'Casaco'], ['armor', 'Colete'], ['rig', 'Colete de carga'], ['gloves', 'Luvas'], ['boots', 'Botas'], ['pack', 'Mochila'], ['prim', 'Arma principal'], ['sec', 'Pistola'], ['melee', 'Corpo a corpo']];
+const SLOTS = [['hat', 'Gorro'], ['helm', 'Capacete'], ['mask', 'Máscara'], ['coat', 'Casaco'], ['armor', 'Colete'], ['rig', 'Colete de carga'], ['gloves', 'Luvas'], ['boots', 'Botas'], ['pack', 'Mochila'], ['belt', 'Cinto de fragmentos'], ['prim', 'Arma principal'], ['sec', 'Pistola'], ['melee', 'Corpo a corpo']];
 // mochila: grade (do item), bolsos seguros (it.sg, 1x1 cada), atalhos (S.eq.q0…q5, teclas 4–9) e carga extra
 const NOPACK = { t: '', lv: 0, safe: 0, quick: 1, cap: 0 }, QUICK_MAX = 6, QUICK_CATS = ['médico', 'provisão', 'granada'];
 const packDef = () => (S.eq.pack && I[S.eq.pack.k].pk) || NOPACK;
@@ -118,6 +121,10 @@ const INV = {
     if (d.am && GUN.qTag(it)) html += `<s class="aq q-${it.qk ? it.q : 'x'}">${GUN.qTag(it)}</s>`;
     if (d.ar || d.cl || d.wp) { const r = it.dur / (d.ar || d.cl ? (d.ar || d.cl).dur : 100); html += `<i class="bar"><i style="width:${100 * r}%;${r < .3 ? 'background:var(--red)' : ''}"></i></i>`; }
     if (d.ch) html += `<b class="n">${it.ch ?? d.ch}/${d.ch}</b>`;
+    if (d.bat) html += `<b class="n${(it.e ?? 100) < 15 ? ' lo' : ''}">${Math.round(it.e ?? 100)}%</b>`;
+    if (d.dev) html += it.bat ? `<b class="n${(it.bat.e ?? 100) < 15 ? ' lo' : ''}">${Math.round(it.bat.e ?? 100)}%</b>` : '<b class="n lo">sem pilha</b>';
+    if (it.k === 'frag_x') html += '<s class="aq q-x">?</s>';
+    if (it.ct) html += '<s class="ctg" title="contaminado">cont.</s>';
     if (d.med && d.med.res) html += `<b class="n">${Math.round(it.res)}</b>`;
     if (it.fir) html += '<s class="fir">✓</s>';
     if (it.price) html += `<b class="pr">${fmt(it.price)} ₽</b>`;
@@ -164,8 +171,8 @@ const INV = {
     const ch = document.createElement('h3'); ch.textContent = 'Condição'; eq.appendChild(ch); const cd = document.createElement('div'); cd.className = 'cond'; cd.innerHTML = SV.condHTML(); eq.appendChild(cd);
     // contêineres carregados
     const cw = $('#inv-carry'); cw.innerHTML = '';
-    for (const [s, l] of [['rig', 'Colete de carga'], ['pack', 'Mochila']]) {
-      const it = S.eq[s]; const hh = document.createElement('h3'); hh.textContent = it ? `${l}: ${I[it.k].n}` : `${l}: vazio`; cw.appendChild(hh);
+    for (const [s, l] of [['rig', 'Colete de carga'], ['pack', 'Mochila'], ['belt', 'Cinto']]) {
+      const it = S.eq[s]; if (s === 'belt' && !it) continue; const hh = document.createElement('h3'); hh.innerHTML = it ? `${l}: ${esc(I[it.k].n)}${s === 'belt' ? ' <small>fragmentos presos aqui agem sobre você</small>' : ''}` : `${l}: vazio`; cw.appendChild(hh);
       if (it && it.g) cw.appendChild(this.gridEl(s, it.g));
     }
     { const p = packDef(), sgr = safeGrid(), hh = document.createElement('h3'); hh.innerHTML = `Bolsos seguros <small>${p.safe ? 'voltam com você se morrer' : S.eq.pack ? 'esta mochila não tem' : 'sem mochila'}</small>`; cw.appendChild(hh);
@@ -189,7 +196,9 @@ const INV = {
   detach(f) { if (f.slot) { S.eq[f.slot] = null; } else gridRemove(f.g, f.it); },
   canHold(gid, it) { // regra: não colocar contêiner cheio dentro de outro contêiner, nem dentro de si mesmo
     if (gid.startsWith('c:') && gid.slice(2) === it.u) return false;
-    if (['rig', 'pack', 'pouch', 'pockets'].includes(gid) || gid.startsWith('c:')) { if (it.g && !isEmptyItem(it)) return false; if (it.g && S.eq[gid] === it) return false; }
+    if (['rig', 'pack', 'pouch', 'pockets'].includes(gid) || gid.startsWith('c:')) { if (nestBad(it)) return false; if (it.g && S.eq[gid] === it) return false; }
+    if (gid === 'belt' && !I[it.k].frag) return false;
+    if (gid.startsWith('c:')) { const h = this.findIt(gid.slice(2)); if (h && I[h.it.k].lead && (it.g || !['alienígena', 'fragmento'].includes(I[it.k].cat))) return false; if (h && I[h.it.k].slot === 'belt' && !I[it.k].frag) return false; }
     if (gid === 'other' && this.other && (this.other.noPut || this.other.onSell)) return false;
     return true;
   },
@@ -227,7 +236,7 @@ const INV = {
   },
   place(it, pref) { // coloca em qualquer grade disponível
     const order = pref ? [pref, ...carryGrids(), ...(GAME.mode === 'base' ? [S.stash] : [])] : [...carryGrids(), ...(GAME.mode === 'base' ? [S.stash] : [])];
-    for (const g of order) { if (it.g && !isEmptyItem(it) && g !== S.stash && !(this.other && g === this.other.grid)) continue; const s = findSpot(g, it); if (s) { it.r = s.r; g.items.push({ it, x: s.x, y: s.y }); return true; } }
+    for (const g of order) { if (nestBad(it) && g !== S.stash && !(this.other && g === this.other.grid)) continue; const s = findSpot(g, it); if (s) { it.r = s.r; g.items.push({ it, x: s.x, y: s.y }); return true; } }
     return false;
   },
   quick(f) { // shift+clique: transfere entre jogador, depósito e o outro painel
@@ -247,12 +256,12 @@ const INV = {
   },
   toGrid(f, g) {
     const it = f.it; if (!g) return false;
-    if (g !== S.stash && !(this.other && g === this.other.grid) && it.g && !isEmptyItem(it)) return false;
+    if (g !== S.stash && !(this.other && g === this.other.grid) && nestBad(it)) return false;
     const n0 = it.n; this.detach(f); const left = gridAdd(g, it); if (!left) return true;
     it.n = left; if (f.slot) S.eq[f.slot] = it; else f.g.items.push(f.e); return left !== n0;
   },
   toCarry(f) {
-    const it = f.it; if (it.g && !isEmptyItem(it)) return false;
+    const it = f.it; if (nestBad(it)) return false;
     const n0 = it.n; this.detach(f);
     for (const g of carryGrids()) if (!gridAdd(g, it)) return true;
     if (f.slot) S.eq[f.slot] = it; else f.g.items.push(f.e);
@@ -314,6 +323,9 @@ const INV = {
     if ((d.med || d.fd) && f.gid !== 'other') A.push(['use', d.fd ? 'Consumir' : 'Usar']);
     if (d.fire && f.gid !== 'other' && GAME.mode === 'raid') A.push(['use', d.fire.kind === 'fogueira' ? 'Acender fogueira' : 'Acender fogareiro']);
     if (d.sew && f.gid !== 'other') A.push(['use', 'Remendar roupa']);
+    if (d.smoke && f.gid !== 'other' && GAME.mode === 'raid') A.push(['use', 'Fumar']);
+    if (d.dev && it.bat && f.gid !== 'other') A.push(['batout', 'Tirar a pilha']);
+    if (d.dev && f.gid !== 'other') { const b = ZB.bestCell(it); if (b) A.push(['batin', `Pôr pilha (${Math.round(b.e ?? 100)}%)`]); }
     if (d.slot && !f.slot && this.slotAccepts(d.slot, it)) A.push(['equip', 'Equipar']);
     if (f.slot && (f.slot !== 'pack' || GAME.mode === 'base')) A.push(['unequip', 'Desequipar']);
     if (it.g && !f.slot) A.push(['openc', 'Abrir']);
@@ -327,6 +339,7 @@ const INV = {
       if (d.am && it.q && !it.qk) A.push(['aexam', 'Examinar a munição']);
     }
     if (d.st > 1 && it.n > 1) A.push(['split', 'Dividir']);
+    if (f.gid !== 'other' && !f.slot && ZB.disOut(it)) A.push(['dis', 'Desmontar']);
     if (this.other && this.other.onSell && f.gid !== 'other' && !d.nosell) A.push(['sell', `Vender (${fmt(this.other.price(it))} ₽)`]);
     if (f.gid === 'other') A.push(['take', 'Pegar']);
     if (GAME.mode === 'base' && f.gid !== 'other' && f.gid !== 'stash' && !this.other) A.push(['tostash', 'Mandar ao depósito']);
@@ -360,6 +373,9 @@ const INV = {
       case 'drop': dropToGround(f); break;
       case 'trash': modal(`<h2>Descartar</h2><p>Descartar ${d.n}? O item some de vez.</p>`, [['Cancelar'], ['Descartar', () => { this.detach(f); this.render(); if (typeof onInvChange === 'function') onInvChange(); }, 'pri']]); return;
       case 'info': this.inspect(it); return;
+      case 'batout': ZB.batOut(it); break;
+      case 'batin': ZB.batIn(it); break;
+      case 'dis': ZB.dismantle(f); return;
     }
     this.render(); if (typeof onInvChange === 'function') onInvChange();
   },
@@ -386,6 +402,7 @@ const INV = {
     if (d.fire) L.push(`${d.fire.kind === 'fogueira' ? 'Fogueira' : 'Fogareiro'}: dura ${Math.round(d.fire.t / 60)} min, aquece num raio de ${Math.round(d.fire.r / T * 1.5)} m`);
     if (d.ch) L.push(`Usos restantes ${it.ch ?? d.ch}/${d.ch}`);
     if (it.k === 'bilhete') L.push(ZN.noteText(it));
+    L.push(...ZB.inspect(it));
     if (d.med) { const m = d.med; if (m.hbleed) L.push('Contém sangramento forte'); if (m.frac) L.push('Imobiliza fratura'); if (m.sprain) L.push('Enfaixa torção'); if (m.pk) L.push(`Tira a dor por ${Math.round(m.pk / 60)} min`); if (m.antib) L.push('Cura infecção'); if (m.fat) L.push(`Cansaço ${m.fat}`); if (m.dirty) L.push(`Risco de infecção ${Math.round(m.dirty * 100)}%`); }
     L.push(`Peso ${itemWeight(it).toFixed(2)} kg · valor ~${fmt(itemValue(it))} ₽`);
     if (it.fir) L.push('✓ Encontrado na zona');
@@ -395,7 +412,7 @@ const INV = {
     const t = $('#inv-tip'); if (!el || this.drag) { t.classList.add('hidden'); return; }
     const f = this.findIt(el.dataset.u); if (!f) return;
     const it = f.it, d = I[it.k];
-    t.innerHTML = it.hidden ? 'Ainda não vasculhado…' : `<b>${esc(d.n)}</b><br><span class="mut">${esc(d.cat)} · ${itemWeight(it).toFixed(1)} kg · ~${fmt(itemValue(it))} ₽</span>${d.wp ? `<br>${CAL[d.wp.cal].n} · ${d.wp.internal || it.mag ? GUN.rounds(it) + '/' + GUN.cap(it) : 'sem pente'} · estado ${Math.round(it.dur ?? 100)}/${Math.round(it.dmax ?? 100)}` : ''}${d.mg ? `<br>${CAL[d.mg.cal].n} · ${(it.rd || '').length}/${d.mg.cap}` : ''}${d.am ? `<br>${GUN.qText(it)}` : ''}${it.fir ? '<br>✓ encontrado na zona' : ''}${it.price ? `<br><span class="am">Preço: ${fmt(it.price)} ₽</span>` : ''}`;
+    t.innerHTML = it.hidden ? 'Ainda não vasculhado…' : `<b>${esc(d.n)}</b><br><span class="mut">${esc(d.cat)} · ${itemWeight(it).toFixed(1)} kg · ~${fmt(itemValue(it))} ₽</span>${d.wp ? `<br>${CAL[d.wp.cal].n} · ${d.wp.internal || it.mag ? GUN.rounds(it) + '/' + GUN.cap(it) : 'sem pente'} · estado ${Math.round(it.dur ?? 100)}/${Math.round(it.dmax ?? 100)}` : ''}${d.mg ? `<br>${CAL[d.mg.cal].n} · ${(it.rd || '').length}/${d.mg.cap}` : ''}${d.am ? `<br>${GUN.qText(it)}` : ''}${it.fir ? '<br>✓ encontrado na zona' : ''}${it.ct ? '<br><span class="ctx">contaminado</span>' : ''}${d.dev ? `<br>${it.bat ? 'pilha ' + Math.round(it.bat.e ?? 100) + '%' : 'sem pilha'}` : ''}${it.price ? `<br><span class="am">Preço: ${fmt(it.price)} ₽</span>` : ''}`;
     t.style.left = Math.min(e.clientX + 14, innerWidth - 240) + 'px'; t.style.top = Math.min(e.clientY + 14, innerHeight - 90) + 'px'; t.classList.remove('hidden');
   },
 };

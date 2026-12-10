@@ -6,9 +6,9 @@ let S = null;
 
 // ---------- salvamento ----------
 function newSave() {
-  const s = { v: 6, yr0: 0, wseed: rint(1, 999999), created: Date.now(), t: Date.now(), level: 1, xp: 0, perks: {}, sk: {}, hp: 100, en: 90, hy: 90,
+  const s = { v: 7, ct: 0, str: 0, yr0: 0, wseed: rint(1, 999999), created: Date.now(), t: Date.now(), level: 1, xp: 0, perks: {}, sk: {}, hp: 100, en: 90, hy: 90,
     clock: CLOCK_START, fat: 10, heat: 100, wet: 0, warm: 0, w: newWounds(), diff: { ...DIFF.stalker, preset: 'stalker' },
-    eq: { hat: null, helm: null, mask: null, coat: null, armor: null, rig: null, gloves: null, boots: null, pack: null, prim: null, sec: null, melee: null, q0: null, q1: null, q2: null, q3: null, q4: null, q5: null },
+    eq: { hat: null, helm: null, mask: null, coat: null, armor: null, rig: null, gloves: null, boots: null, pack: null, belt: null, prim: null, sec: null, melee: null, q0: null, q1: null, q2: null, q3: null, q4: null, q5: null },
     pockets: newGrid(4, 1), stash: newGrid(10, 30), mods: { estoque: 1 }, crafts: {}, water: { t: CLOCK_START, n: 0 },
     rep: { volkov: 0, irina: 0, tolik: 0 }, quests: {}, stats: { raids: 0, surv: 0, deaths: 0, mia: 0, kills: 0, elders: 0, earned: 0 }, intro: false };
   return fixSave(s);
@@ -61,13 +61,22 @@ function fixSave(s) {
   if (s.yr0 == null) s.yr0 = Math.floor((s.clock || 0) / 1440) * 1440;
   if (!s.wseed) s.wseed = rint(1, 999999);
   if ((s.v || 1) < 6) { s.v = 6; s.migrated = (s.migrated || 0) | 16; }
+  // v7: pilhas, contaminação, fragmentos, estresse, arrombamento e laboratório (Etapa 4B)
+  if (!('belt' in s.eq)) s.eq.belt = null; if (s.ct == null) s.ct = 0; if (s.str == null) s.str = 0;
+  s.lab = Object.assign({ pts: 0, known: {}, done: {}, job: null }, s.lab || {}); s.desc = s.desc || { a: 0 };
+  if ((s.v || 1) < 7) {
+    const dev = it => { const d = I[it.k]; if (!d) return; if (d.dev && !('bat' in it)) it.bat = mkItem('pilha'); if (it.g) for (const e of it.g.items) dev(e.it); };
+    for (const g of [s.stash, s.pockets, s.trunk, s.bau]) if (g) for (const e of g.items) dev(e.it); for (const k in s.eq) if (s.eq[k]) dev(s.eq[k]);
+    for (const [k, n] of [['pilha', 3], ['gazua', 1], ['cistamina', 2]]) addMany(s.stash, k, n);
+    s.v = 7; s.migrated = (s.migrated || 0) | 32;
+  }
   for (let i = 0; i < QUICK_MAX; i++) if (!(('q' + i) in s.eq)) s.eq['q' + i] = null;
   for (const k in MODS) if (!(k in s.mods)) s.mods[k] = 0;
   for (const k in TRADERS) if (!(k in s.rep)) s.rep[k] = 0;
   BASE.fix(s);
   // novos ids para evitar colisão com o contador desta sessão
   const walk = g => { for (const e of g.items) { reUid(e.it); delete e.it.hidden; delete e.it.price; } };
-  walk(s.stash); walk(s.pockets); walk(s.trunk); walk(s.bau); for (const k in s.eq) if (s.eq[k]) reUid(s.eq[k]);
+  walk(s.stash); walk(s.pockets); walk(s.trunk); walk(s.bau); for (const k in s.eq) if (s.eq[k]) reUid(s.eq[k]); if (s.lab.job && s.lab.job.it) reUid(s.lab.job.it);
   return s;
 }
 function starterKit() {
@@ -76,7 +85,7 @@ function starterKit() {
   S.eq.melee = mkItem('pipe'); S.eq.pack = mkItem('sacola'); S.eq.q0 = mkItem('bandage', 2);
   const m2 = mkItem('mag_pm'); m2.rd = 'N'.repeat(8); gridAdd(S.pockets, m2); gridAdd(S.pockets, mkItem('bandage', 1)); gridAdd(S.pockets, mkItem('a918', 24));
   addMany(S.eq.pack.g, 'water', 1); addMany(S.eq.pack.g, 'tushonka', 1);
-  for (const [k, n] of [['rub', 15000], ['a918', 60], ['mag_pm', 1], ['bandage', 3], ['ai2', 1], ['water', 3], ['tushonka', 2], ['kasha', 2], ['tea', 2], ['coffee', 1], ['hardhat', 1], ['firewood', 4], ['nails', 4], ['tabuas', 4], ['pa', 1], ['tape', 1], ['cloth', 2], ['matches', 2], ['knife', 1], ['primus', 1], ['tourniquet', 1], ['splint', 1], ['pills', 1]]) addMany(S.stash, k, n);
+  for (const [k, n] of [['rub', 15000], ['a918', 60], ['mag_pm', 1], ['bandage', 3], ['ai2', 1], ['water', 3], ['tushonka', 2], ['kasha', 2], ['tea', 2], ['coffee', 1], ['hardhat', 1], ['firewood', 4], ['nails', 4], ['tabuas', 4], ['pa', 1], ['tape', 1], ['cloth', 2], ['matches', 2], ['knife', 1], ['primus', 1], ['tourniquet', 1], ['splint', 1], ['pills', 1], ['pilha', 3], ['cistamina', 1]]) addMany(S.stash, k, n);
 }
 function save() { if (!S || GAME.mode === 'raid') return; S.t = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
 function saveForRaid() { S.t = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
@@ -86,9 +95,9 @@ function loadSave() { try { const j = localStorage.getItem(SAVE_KEY); return j ?
 // ---------- personagem ----------
 const hasPerk = k => !!(S && S.perks[k]);
 const skl = k => S.sk[k].lv;
-const maxHp = () => 100 + (hasPerk('coracao') ? 20 : 0);
-const carryCap = () => Math.round((32 + skl('vigor') * .8 + (hasPerk('mula') ? 12 : 0) + packDef().cap + SV.capMod()) * 10) / 10;
-const maxStam = () => 100 * (1 + skl('resist') * .02) * (hasPerk('pulmao') ? 1.3 : 1) * (S.fat > 85 ? .8 : 1) * (GAME.mode === 'raid' && RAID.rested ? 1.1 : 1);
+const maxHp = () => 100 + (hasPerk('coracao') ? 20 : 0) + ZB.fx().hp;
+const carryCap = () => Math.round((32 + skl('vigor') * .8 + (hasPerk('mula') ? 12 : 0) + packDef().cap + ZB.fx().cap + SV.capMod()) * 10) / 10;
+const maxStam = () => 100 * (1 + skl('resist') * .02) * (hasPerk('pulmao') ? 1.3 : 1) * (S.fat > 85 ? .8 : 1) * (GAME.mode === 'raid' && RAID.rested ? 1.1 : 1) * ZB.fx().stam;
 const perkPts = () => S.level - 1 - Object.keys(S.perks).length;
 const skNeed = lv => 40 + lv * 30;
 function gainSk(k, a) {
@@ -123,7 +132,8 @@ function takeItems(k, n, fir) { for (const g of [S.stash, ...carryGrids()]) { n 
 function useItem(it, f) {
   const d = I[it.k], raid = GAME.mode === 'raid';
   if (d.fire) { if (raid) SV.lightFire(it); else toast('No abrigo, cozinhe na cozinha. Na zona, isto acende fogo.'); return; }
-  if (d.sew) { if (raid) RAID.startUse(it, { t: 6, name: 'Remendando', fn: () => { if (locateItem(it) && SV.sew(it)) { it.ch = (it.ch ?? d.ch) - 1; if (it.ch <= 0) removeOne(it); onInvChange(); } } }); else if (SV.sew(it)) { it.ch = (it.ch ?? d.ch) - 1; if (it.ch <= 0) removeOne(it); if (INV.open) INV.render(); onInvChange(); } return; }
+  if (d.sew) { if (raid) RAID.startUse(it, { t: 6, name: 'Remendando', fn: () => { if (locateItem(it) && SV.sew(it)) { ZB.sewCharge(it); onInvChange(); } } }); else if (SV.sew(it)) { ZB.sewCharge(it); if (INV.open) INV.render(); onInvChange(); } return; }
+  if (d.smoke) { if (!raid) { toast('No abrigo não há estresse: guarde as papirosas para a zona ou para o escambo.'); return; } RAID.startUse(it, { t: 4, name: 'Fumando', fn: () => { if (!locateItem(it)) return; removeOne(it); S.str = Math.max(0, (S.str || 0) - d.smoke); toast('Uma tragada funda. Mais calmo.', 'good'); onInvChange(); } }); return; }
   if (!d.med && !d.fd) return;
   if (d.fd && !raid) { // no abrigo não há fome nem sede: só a refeição quente conta, como preparo para a incursão
     if (!d.fd.warm) { toast('No abrigo você não passa fome nem sede. Leve para a zona, ou coma algo quente antes de sair.'); return; }
@@ -146,7 +156,7 @@ function applyItem(it) {
       if (m.res) { const used = Math.min(it.res, Math.max(0, need) / mult); S.hp = Math.min(mh, S.hp + used * mult); it.res -= used; consume = it.res <= .5; }
       else S.hp = Math.min(mh, S.hp + m.hp * mult);
     }
-    if (raid) { const B = RAID.P.buffs; if (m.regen) B.regen = Math.max(B.regen || 0, m.regen); if (m.stim) B.stim = Math.max(B.stim || 0, m.stim); if (m.psiImm) B.psiImm = Math.max(B.psiImm || 0, m.psiImm); }
+    if (raid) { const B = RAID.P.buffs; if (m.regen) B.regen = Math.max(B.regen || 0, m.regen); if (m.stim) B.stim = Math.max(B.stim || 0, m.stim); if (m.psiImm) B.psiImm = Math.max(B.psiImm || 0, m.psiImm); if (m.ctBlock) B.ctBlock = Math.max(B.ctBlock || 0, m.ctBlock); }
     gainSk('medic', 4); AU.play('heal');
   }
   if (d.fd) {
@@ -287,9 +297,15 @@ const HOWTO = `<h2>Como jogar</h2><ul>
 <li><b>Peso:</b> leve, pesado, sobrecarregado e crítico. A mochila dá carga extra; comer e beber bem dá +4 kg; Vigor sobe a carga.</li>
 <li><b>Estações:</b> o ano tem 28 dias, 7 por estação, começando no outono. No inverno faz de −5 a −20 °C, mais frio à noite e com vento: com roupa de inverno (peles) dá para a incursão inteira; sem ela, o frio morde em 10–15 min. Neve marca pegadas (as suas e as dos bichos; Grays seguem rastro fresco) e os rios congelam.</li>
 <li><b>Tempo:</b> cada incursão tem o seu: chuva molha e abafa passos, neblina encurta a visão sua e a dos Grays, vento esfria e cobre ruído, nevasca faz tudo isso junto. A previsão de 7 janelas aparece no UAZ.</li>
-<li><b>Condições (UAZ):</b> ninho ativo, comboio abatido ou tempestade psíquica são anunciados antes de sair: mais saque (+1 item por contêiner) e XP, sem kit de saqueador. Na tempestade, uma sirene avisa 45 s antes de cada onda: fique sob um teto. Depois da onda caem cristais psíquicos.</li>
+<li><b>Condições (UAZ):</b> ninho ativo, comboio abatido ou tempestade psíquica são anunciados antes de sair: mais saque (+1 item por contêiner) e XP, sem kit de saqueador. Na tempestade, o rádio portátil (ligado, com pilha) avisa 75 s antes de cada onda; sem ele, só a sirene, 25 s antes: fique sob um teto. Depois da onda caem cristais psíquicos.</li>
 <li><b>Caça:</b> lobos e cães atacam em bando, o javali investe (pode fraturar), o cervo foge. Com faca, facão ou machadinha, <kbd>E</kbd> na carcaça esfola: carne (cozinhe), gordura e pele. Peles viram roupa de inverno na bancada ou vão para a venda.</li>
 <li><b>Bilhetes e chaves:</b> bilhetes achados na zona apontam esconderijos enterrados; com o bilhete na bagagem o esconderijo aparece no lugar e no mapa. Chaves têm usos contados e abrem portas trancadas, armários e cofres. Pontos quentes (losangos no mapa) têm saque melhor e guarda; corpos de soldados e stalkers trazem o que usavam.</li>
+<li><b>Pilhas:</b> lanterna, dosímetro, detector e rádio portátil gastam pilha (a lanterna, só acesa). Arraste a pilha sobre o aparelho para trocar. Molhado, o aparelho falha: a lanterna pisca, o detector erra. A pilha recarregável recarrega no abrigo com o gerador ligado.</li>
+<li><b>Contaminação (na zona):</b> perto de colmeias e distorções, e carregando fragmentos ou material alienígena fora da caixa blindada, o corpo se contamina. Alta: nariz sangra, vultos e perda de vida. Máscara reduz; cistamina e injeção descontaminante tratam; zera na volta. O dosímetro mostra o número.</li>
+<li><b>Fragmentos:</b> invisíveis, perto das distorções psíquicas (o ar treme). Só um detector os acha: bipa mais rápido perto e revela a cerca de 2 m. Presos no cinto, dão um bônus e uma penalidade; o efeito só se sabe estudando no laboratório. Fora da caixa blindada, voltam contaminados (valem menos; a câmara do abrigo limpa sozinha).</li>
+<li><b>Estresse (na zona):</b> sobe no escuro sem luz, ferido, vendo Grays, em distorções e na tempestade. Alto: mira treme, sons falsos e visão escura. Fogo, papirosa (menu: Fumar) e samogon acalmam. Sangue Frio ajuda. Zera na volta.</li>
+<li><b>Arrombar e desmontar:</b> sem chave, <kbd>E</kbd> arromba com gazua (silencioso, parado, pode quebrar) ou com pé de cabra (rápido e barulhento; cofre não). Cadeados guardam saque melhor. Botão direito → Desmontar vira armas, roupas e aparelhos em peças (Sucateiro rende mais).</li>
+<li><b>Laboratório:</b> atrás da porta blindada do bunker (corte a solda com o gerador ligado). Estuda fragmentos, analisa amostras e pesquisa receitas: injeções, caixa blindada, detectores melhores e cintos com mais encaixes.</li>
 <li><b>Ícones</b> no canto só aparecem quando algo está fora do normal. Detalhes em Tab → Condição.</li></ul>`;
 
 function startNewGame(diff) {
@@ -307,6 +323,7 @@ Object.assign(ACT, {
       if (m & 4) h += `<h2>Atualização: o abrigo</h2><p>O Posto 7 agora tem dois níveis: o bunker embaixo e o pátio com a garagem em cima (escada no salão). Salas fechadas precisam de trabalho: entulho (tábuas, pregos e pá) ou porta emperrada (parafusos e pé de cabra). As salas dos módulos que você já tinha foram abertas.</p><p>O gerador gasta diesel (cerca de 1 galão a cada 10 h com tudo ligado); sem diesel, a luz cai, a produção para e o bunker esfria. O fogão a lenha aquece sem eletricidade. Abrigo frio: sem cura e mais cansaço.</p><p>A incursão sai do UAZ, na garagem: escolha destino, horário, seguro (Volkov) ou um kit de saqueador. Refugiados chegam pelo rádio e por missões e trazem saque para o baú.</p><p>No depósito: pá de sapador, 2 tábuas e 1 galão de diesel.</p>`;
       if (m & 8) h += `<h2>Atualização: mochilas e preparo</h2><p>Fome, sede, cansaço e frio agora só existem na zona: toda incursão começa alimentado e descansado, e na volta a Irina trata os ferimentos. Comida quente antes de sair e uma noite no beliche com o bunker aquecido dão bônus na incursão. O UAZ não gasta mais diesel.</p><p>A mochila agora define a grade, os <b>bolsos seguros</b> (voltam com você se morrer), os <b>atalhos</b> (teclas 4 a 9: remédio, comida, granada) e a carga extra. Há três estilos: Saqueador (espaço), Combate (carga; o colete pesa metade) e Tática (atalhos). O antigo bolso seguro saiu: o conteúdo foi para o depósito${S.migBonus ? ', e a maleta virou uma Mochila de expedição' : ''}. Comida, remédios e materiais agora empilham; o depósito foi reorganizado.</p>`;
       if (m & 16) h += `<h2>Atualização: o mundo</h2><p>O ano agora tem estações de 7 dias, começando no outono de hoje. O inverno é duro: neve, rios congelados e −5 a −20 °C. Cada incursão tem o seu tempo (chuva, neblina, vento, nevasca), e o UAZ mostra a previsão e as condições especiais: ninho ativo, comboio abatido e tempestade psíquica.</p><p>Na zona há lobos, cães, javalis e cervos para caçar e esfolar, bilhetes que levam a esconderijos, portas e cofres trancados que pedem chave (as chaves agora têm usos), pontos quentes e corpos com equipamento. A bancada faz roupas de pele.</p>`;
+      if (m & 32) h += `<h2>Atualização: a zona cinza</h2><p>Lanternas, dosímetros, detectores e rádios agora gastam <b>pilha</b>. Há <b>contaminação</b> perto das colmeias e das distorções psíquicas, <b>fragmentos</b> invisíveis que só o detector acha (presos no cinto, dão bônus e penalidade), <b>estresse</b>, <b>arrombamento</b> (gazua ou pé de cabra) e <b>desmontagem</b> de itens. O <b>laboratório</b> do bunker pode ser aberto: estuda fragmentos e pesquisa receitas. Cinco habilidades novas: Sangue Frio, Remendo, Sucateiro, Eletrônica e Arrombamento.</p><p>Foram deixados no depósito: 3 pilhas, 1 estojo de gazuas e 2 cistaminas. Suas lanternas ganharam pilha nova.</p>`;
       delete S.migBonus; modal(h);
     }
   },

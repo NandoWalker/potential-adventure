@@ -11,18 +11,18 @@ const ROOMS = {
   com: { n: 'Alojamento dos comerciantes', r: [28, 1, 37, 11] },
   cor: { n: 'Corredor', r: [1, 13, 46, 16] },
   enf: { n: 'Enfermaria', r: [39, 1, 46, 11], door: [42, 12], kind: 'porta', req: [['bolts', 2], ['cloth', 2]], tool: 'crowbar', h: 2 },
-  lab: { n: 'Laboratório', r: [1, 18, 6, 28], door: [3, 17], kind: 'lacre' },
+  lab: { n: 'Laboratório', r: [1, 18, 6, 28], door: [3, 17], kind: 'lacre', req: [['scrap', 2], ['wires', 2], ['bolts', 2]], tool: 'crowbar', h: 4, pw: 1 },
   maq: { n: 'Casa de máquinas', r: [8, 18, 16, 28], door: [12, 17], kind: 'porta', req: [['bolts', 2], ['tape', 1]], tool: 'crowbar', h: 2 },
   ofi: { n: 'Oficina', r: [18, 18, 25, 28], door: [21, 17], kind: 'ent', req: [['tabuas', 2], ['nails', 2]], tool: 'pa', h: 3 },
   ref: { n: 'Refeitório', r: [27, 18, 33, 28], door: [30, 17], kind: 'ent', req: [['tabuas', 2], ['nails', 2]], tool: 'pa', h: 3 },
   est: { n: 'Estufa', r: [35, 18, 39, 28], door: [37, 17], kind: 'ent', req: [['tabuas', 3], ['nails', 3], ['wires', 1]], tool: 'pa', h: 4 },
   tiro: { n: 'Galeria de tiro', r: [41, 18, 46, 28], door: [43, 17], kind: 'ent', req: [['tabuas', 4], ['nails', 3]], tool: 'pa', h: 5 },
 };
-const MOD_ROOM = { gerador: 'maq', ventilacao: 'maq', agua: 'maq', bancada: 'ofi', medico: 'enf', cozinha: 'ref', destilaria: 'ref', horta: 'est', tiro: 'tiro', beliche: 'dorm', radio: 'hall', estoque: 'hall' };
+const MOD_ROOM = { lab: 'lab', descont: 'lab', gerador: 'maq', ventilacao: 'maq', agua: 'maq', bancada: 'ofi', medico: 'enf', cozinha: 'ref', destilaria: 'ref', horta: 'est', tiro: 'tiro', beliche: 'dorm', radio: 'hall', estoque: 'hall' };
 const ST_AT = {
   radio: [13 * T + 8, 2 * T + 30], estoque: [23 * T + 16, 2 * T + 30], beliche: [3 * T, 2 * T + 30], medico: [42 * T + 16, 2 * T + 30],
   gerador: [11 * T, 19 * T + 30], ventilacao: [15 * T, 19 * T + 30], agua: [9 * T + 16, 25 * T + 28], bancada: [21 * T + 16, 19 * T + 30],
-  cozinha: [29 * T + 8, 19 * T + 30], destilaria: [32 * T + 8, 19 * T + 30], horta: [37 * T + 16, 20 * T + 30], tiro: [43 * T + 16, 19 * T + 24],
+  lab: [3 * T + 20, 19 * T + 28], descont: [3 * T + 16, 25 * T + 26], cozinha: [29 * T + 8, 19 * T + 30], destilaria: [32 * T + 8, 19 * T + 30], horta: [37 * T + 16, 20 * T + 30], tiro: [43 * T + 16, 19 * T + 24],
 };
 const LADDER = [19 * T, 2 * T + 28], LADDER_AT = [19 * T, 3 * T + 20], STOVE = [16 * T, 7 * T + 26], BAU = [25 * T + 8, 7 * T + 22], COLCH = [7 * T, 3 * T + 6], BSPAWN = [19 * T, 4 * T + 12];
 const RANGE = { x0: 41 * T, x1: 47 * T, y0: 18 * T, y1: 23 * T }, TARGETS = [[42 * T + 8, 27 * T + 20], [44 * T, 27 * T + 20], [45 * T + 24, 27 * T + 20]];
@@ -99,7 +99,7 @@ const BASE = {
   say(msg, cls = '') { if (GAME.mode === 'base') toast(msg, cls); else this.news.push([msg, cls]); },
   tankMax() { return [0, 2, 3, 4][S.mods.gerador || 0]; },
   powered() { return !!(S.mods.gerador && S.bs.on && S.bs.fuel > 0); },
-  users() { const m = S.mods; let n = 2; if (m.radio) n++; if (m.ventilacao) n++; if ((m.agua || 0) >= 2) n++; if (m.horta) n++; if ((m.bancada || 0) >= 2) n++; if ((m.medico || 0) >= 2) n++; return n; },
+  users() { const m = S.mods; let n = 2; if (m.radio) n++; if (m.lab) n++; if (m.descont) n++; if (m.ventilacao) n++; if ((m.agua || 0) >= 2) n++; if (m.horta) n++; if ((m.bancada || 0) >= 2) n++; if ((m.medico || 0) >= 2) n++; return n; },
   rate() { return (.4 + .6 * Math.min(1, this.users() / 8)) / 600 * ((S.mods.gerador || 0) >= 3 ? .85 : 1); }, // galões por minuto
   temp() { return GAME.mode === 'base' && HO.lv === 'sup' ? SV.air() : S.bs ? S.bs.bt : 18; },
   nRefs() { return S.refs.length + S.arrive.length + (S.radio.call ? 1 : 0); },
@@ -488,7 +488,7 @@ Object.assign(HO, {
     switch (s.k) {
       case 'st': return `<b>E</b> ${MODS[s.id].n}${S.mods[s.id] ? ' · nível ' + S.mods[s.id] : ' · construir'}`;
       case 'room': return `<b>E</b> ${ROOMS[s.id].n}: ${ROOMS[s.id].kind === 'porta' ? 'forçar a porta emperrada' : 'desentulhar'}`;
-      case 'lab': return 'Porta blindada do exército, lacrada';
+      case 'lab': return `<b>E</b> Laboratório: cortar a solda da porta blindada${BASE.powered() ? '' : ' (precisa do gerador ligado)'}`;
       case 'ladder': return '<b>E</b> Subir para a superfície'; case 'hatch': return '<b>E</b> Descer ao bunker';
       case 'uaz': return '<b>E</b> UAZ-469 · sair para a zona';
       case 'stove': return `<b>E</b> Fogão a lenha · ${S.bs.stove > 0 ? 'aceso, ' + SV.dur(S.bs.stove) : 'apagado'}`;
@@ -508,7 +508,7 @@ Object.assign(HO, {
       case 'st': this.openStation(s.id); break;
       case 'tr': if (s.e.pose === 'sleep') toast(`${TRADERS[s.id].n} acorda resmungando.`); this.openTrader(s.id); break;
       case 'room': this.roomPanel(s.id); break;
-      case 'lab': toast('Porta blindada do exército, soldada por fora. Não há como abrir por enquanto.'); break;
+      case 'lab': this.roomPanel(s.id); break;
       case 'ladder': this.climb('sup'); break;
       case 'hatch': this.climb('sub'); break;
       case 'stove': this.stovePanel(); break;
@@ -539,21 +539,21 @@ Object.assign(HO, {
   // ---------- salas bloqueadas ----------
   hasTool(k) { return haveCount(k) > 0 || (S.eq.melee && S.eq.melee.k === k); },
   roomPanel(id) {
-    const R = ROOMS[id], tool = R.tool, okT = this.hasTool(tool), ok = okT && R.req.every(([k, n]) => haveCount(k) >= n);
+    const R = ROOMS[id], tool = R.tool, okT = this.hasTool(tool), okP = !R.pw || BASE.powered(), ok = okT && okP && R.req.every(([k, n]) => haveCount(k) >= n);
     const mods = Object.keys(MOD_ROOM).filter(m => MOD_ROOM[m] === id).map(m => MODS[m].n).join(', ');
-    const h = `<p>${R.kind === 'porta' ? 'A porta de aço está emperrada: a ferrugem comeu as dobradiças e o batente cedeu.' : 'O teto cedeu aqui. Concreto, ferragem e terra até a porta.'}</p>
+    const h = `<p>${R.kind === 'lacre' ? 'Porta blindada do exército, soldada por fora. Com o gerador ligado, um disco de corte improvisado vence a solda; o pé de cabra termina o serviço.' : R.kind === 'porta' ? 'A porta de aço está emperrada: a ferrugem comeu as dobradiças e o batente cedeu.' : 'O teto cedeu aqui. Concreto, ferragem e terra até a porta.'}</p>${R.pw ? `<div class="req"><span class="${okP ? 'ok' : 'no'}">Gerador ligado</span></div>` : ''}
       <p class="mut">Lá dentro: ${mods}.</p><h3>Para abrir</h3>${reqChips(R.req)}
       <div class="req"><span class="${okT ? 'ok' : 'no'}">${icon(tool)}${I[tool].n} (ferramenta, não gasta)</span></div>
       <p>Trabalho: <b>${R.h} h</b> do relógio.</p>
-      <div class="row"><button class="pri" data-act="room:${id}" ${ok ? '' : 'disabled'}>${R.kind === 'porta' ? 'Forçar a porta' : 'Desentulhar'}</button></div>`;
+      <div class="row"><button class="pri" data-act="room:${id}" ${ok ? '' : 'disabled'}>${R.kind === 'lacre' ? 'Cortar a solda' : R.kind === 'porta' ? 'Forçar a porta' : 'Desentulhar'}</button></div>`;
     panel(R.n, h, null, 'room:' + id);
   },
   openRoom(id) {
-    const R = ROOMS[id]; if (roomOpen(id) || !this.hasTool(R.tool) || !R.req.every(([k, n]) => haveCount(k) >= n)) return;
-    this.doAct(R.kind === 'porta' ? 'Forçando a porta' : 'Desentulhando', 3.2, R.kind === 'porta' ? 'pry' : 'dig', () => {
+    const R = ROOMS[id]; if (roomOpen(id) || !this.hasTool(R.tool) || (R.pw && !BASE.powered()) || !R.req.every(([k, n]) => haveCount(k) >= n)) return;
+    this.doAct(R.kind === 'lacre' ? 'Cortando a solda' : R.kind === 'porta' ? 'Forçando a porta' : 'Desentulhando', 3.2, R.kind === 'ent' ? 'dig' : 'pry', () => {
       for (const [k, n] of R.req) takeItems(k, n);
       S.rooms[id] = 1; SV.advance(R.h * 60, { work: true }); SV.fade = 1.4;
-      this.rebuild('sub'); NPC.needSnap = true; gainSk('vigor', R.h * 3); gainXP(120 * R.h, 'abrigo'); AU.play('door');
+      this.rebuild('sub'); NPC.needSnap = true; gainSk('vigor', R.h * 3); if (R.kind !== 'ent') gainSk('arromb', R.h * 3); gainXP(120 * R.h, 'abrigo'); AU.play('door');
       toast(`${R.n} aberta. Você trabalhou ${R.h} h. ${SV.stamp()}.`, 'good'); save(); this.hud();
     }, { aim: Math.atan2(doorSpot(id)[1] - this.P.y + (ROOMS[id].door[1] === 12 ? -20 : 20), doorSpot(id)[0] - this.P.x) });
   },

@@ -154,7 +154,7 @@ const I = {
   potato: { n: 'Batatas cruas', ic: 'potato', w: 1, h: 1, p: 600, wt: .5, cat: 'provisão', fd: { en: 10, time: 2 }, cook: 'potato_b' },
   stew: { n: 'Ensopado', ic: 'meat', w: 1, h: 1, p: 6000, wt: .5, cat: 'provisão', fd: { en: 90, hy: 10, warm: 180, time: 3 } },
   racao: { n: 'Ração de campanha', ic: 'p:tushonka', w: 1, h: 2, p: 9000, wt: .8, cat: 'provisão', fd: { en: 100, hy: 30, warm: 120, time: 3.5 }, tint: 'hue-rotate(80deg)', d: 'Vem com aquecedor químico.' },
-  samogon: { n: 'Samogon', ic: 'p:samogon', w: 1, h: 2, p: 5000, wt: .7, cat: 'provisão', fd: { hy: -10, en: 5, warm: 60, time: 2, psiImm: 45 }, d: 'Destilado caseiro. Dizem que os Grays não leem mente bêbada (45 s).' },
+  samogon: { n: 'Samogon', ic: 'p:samogon', w: 1, h: 2, p: 5000, wt: .7, cat: 'provisão', fd: { hy: -10, en: 5, warm: 60, time: 2, psiImm: 45, str: -35 }, d: 'Destilado caseiro. Dizem que os Grays não leem mente bêbada (45 s). Acalma (estresse -35).' },
   // ---- materiais e escambo ----
   scrap: { n: 'Sucata de metal', ic: 'ingot', w: 2, h: 1, p: 2500, wt: 1.2, cat: 'material' },
   firewood: { n: 'Lenha', ic: 'log', w: 2, h: 1, p: 1200, wt: 1.5, cat: 'material', fire: { kind: 'fogueira', t: 240, r: 150 }, d: 'Na zona, acende uma fogueira (precisa de fósforos): aquece bem, seca a roupa e cozinha, mas ilumina e faz barulho.' },
@@ -174,7 +174,7 @@ const I = {
   fuel: { n: 'Galão de diesel', ic: 'p:fuel', w: 2, h: 2, p: 8000, wt: 9, cat: 'material', d: 'Um galão. O gerador gasta cerca de 1 a cada 10 h com tudo ligado. Abasteça andando até ele.' },
   filter: { n: 'Filtro de gás', ic: 'p:filter', w: 1, h: 1, p: 5000, wt: .3, cat: 'material' },
   matches: { n: 'Fósforos', ic: 'p:matches', w: 1, h: 1, p: 400, wt: .05, cat: 'escambo', ch: 10, d: 'Acendem fogueira e fogareiro. 10 palitos por caixa.' },
-  cig: { n: 'Papirosas', ic: 'p:cig', w: 1, h: 1, p: 1300, wt: .05, cat: 'escambo' },
+  cig: { n: 'Papirosas', ic: 'p:cig', w: 1, h: 1, p: 1300, wt: .05, cat: 'escambo', smoke: 25, d: 'Moeda do cordão. Na zona, fumar uma acalma (estresse -25).' },
   watch: { n: 'Relógio de bolso', ic: 'p:watch', w: 1, h: 1, p: 14000, wt: .1, cat: 'escambo' },
   chain: { n: 'Corrente de ouro', ic: 'p:chain', w: 1, h: 1, p: 21000, wt: .05, cat: 'escambo' },
   photo: { n: 'Fotografia antiga', ic: 'p:photo', w: 1, h: 1, p: 900, wt: .02, cat: 'escambo' },
@@ -182,7 +182,7 @@ const I = {
   docs: { n: 'Documentos do soviete', ic: 'p:notes', w: 1, h: 1, p: 18000, wt: .1, cat: 'missão', d: 'Relatórios do conselho da aldeia sobre a noite da luz cinza.' },
   labdocs: { n: 'Relatório do instituto', ic: 'p:notes', w: 1, h: 1, p: 45000, wt: .1, cat: 'missão', tint: 'hue-rotate(180deg)' },
   blueprint: { n: 'Planta técnica', ic: 'blueprint', w: 2, h: 2, p: 16000, wt: .2, cat: 'material' },
-  flashlight: { n: 'Lanterna', ic: 'p:flashlight', w: 1, h: 1, p: 4500, wt: .3, cat: 'equipamento', d: 'Com ela no inventário, a tecla L acende a luz.' },
+  flashlight: { n: 'Lanterna', ic: 'p:flashlight', w: 1, h: 1, p: 4500, wt: .3, cat: 'equipamento', dev: { drain: .1, n: 'lanterna', light: 1 }, d: 'Com ela na bagagem e com pilha, a tecla L acende a luz. Gasta a pilha só acesa; molhada, pode piscar.' },
   // ---- alienígena ----
   gtissue: { n: 'Tecido cinzento', ic: 'p:gtissue', w: 1, h: 1, p: 9000, wt: .2, cat: 'alienígena', d: 'Pele fina e fria. A Dra. Irina paga bem por amostras.' },
   implant: { n: 'Implante cinzento', ic: 'p:implant', w: 1, h: 1, p: 52000, wt: .05, cat: 'alienígena', d: 'Retirado da nuca de um Gray. Pulsa devagar.' },
@@ -212,12 +212,38 @@ const I = {
   key_cmd: { n: 'Chave do armário do comandante', ic: 'p:key', w: 1, h: 1, p: 24000, wt: .02, cat: 'chave', key: 'cmd', ch: 3, tint: 'hue-rotate(200deg)', d: 'Abre o armário do comandante no posto militar de Lesnoye. 3 usos.' },
   key_fab: { n: 'Chave do depósito da fábrica', ic: 'p:key', w: 1, h: 1, p: 36000, wt: .02, cat: 'chave', key: 'fab', ch: 3, tint: 'hue-rotate(260deg) saturate(1.5)', d: 'Abre o depósito trancado da fábrica nº 3, em Vostok-12. 3 usos.' },
   key_dir: { n: 'Chave do apartamento do diretor', ic: 'p:key', w: 1, h: 1, p: 30000, wt: .02, cat: 'chave', key: 'dir', ch: 3, tint: 'hue-rotate(310deg)', d: 'Abre o cofre do diretor da fábrica, num dos prédios de Vostok-12. 3 usos.' },
+  // ---- etapa 4B: aparelhos, pilhas, arrombamento, fragmentos e laboratório ----
+  pilha: { n: 'Pilha', ic: 'p:pilha', w: 1, h: 1, p: 700, wt: .1, cat: 'equipamento', bat: 1, d: 'Alimenta lanterna, dosímetro, detector e rádio. Arraste sobre o aparelho para trocar.' },
+  pilha_r: { n: 'Pilha recarregável', ic: 'p:pilha_r', w: 1, h: 1, p: 3200, wt: .12, cat: 'equipamento', bat: 2, d: 'Como a pilha comum, mas recarrega sozinha no abrigo (depósito, porta-malas, baú ou na sua bagagem) enquanto o gerador estiver ligado.' },
+  dosimetro: { n: 'Dosímetro de campo', ic: 'p:dosimetro', w: 1, h: 2, p: 14000, wt: .45, cat: 'equipamento', dev: { drain: .01, n: 'dosímetro' }, d: 'Com ele na bagagem e com pilha, você vê a contaminação no corpo e ouve os estalos perto de ninhos e distorções.' },
+  detector: { n: 'Detector de distorções', ic: 'p:detector', w: 2, h: 1, p: 26000, wt: .7, cat: 'equipamento', dev: { drain: .04, n: 'detector', det: 1 }, d: 'Bipa mais rápido perto de fragmentos escondidos e os revela a cerca de 2 m. Precisa de pilha.' },
+  detector2: { n: 'Detector com bússola', ic: 'p:detector', w: 2, h: 1, p: 52000, wt: .75, cat: 'equipamento', dev: { drain: .045, n: 'detector', det: 2 }, tint: 'hue-rotate(70deg)', d: 'Detector melhorado no laboratório: uma seta aponta o fragmento mais próximo e ele aparece a cerca de 3 m.' },
+  detector3: { n: 'Detector com visor', ic: 'p:detector', w: 2, h: 1, p: 98000, wt: .8, cat: 'equipamento', dev: { drain: .05, n: 'detector', det: 3 }, tint: 'hue-rotate(200deg) saturate(1.5)', d: 'O melhor detector: o visor marca os fragmentos num raio de 6 m e eles aparecem a cerca de 4 m.' },
+  radio_p: { n: 'Rádio portátil', ic: 'p:radio_p', w: 1, h: 2, p: 12000, wt: .6, cat: 'equipamento', dev: { drain: .015, n: 'rádio' }, d: 'Ligado e com pilha, pega os avisos do cordão: a tempestade psíquica é anunciada bem antes. Sem rádio, só a sirene, em cima da hora.' },
+  gazua: { n: 'Gazuas', ic: 'p:gazua', w: 1, h: 1, p: 3500, wt: .05, cat: 'equipamento', ch: 4, d: 'Abrem cadeados, portas e cofres sem chave, em silêncio, devagar e parado. Podem quebrar (4 gazuas no estojo).' },
+  mola: { n: 'Molas', ic: 'p:mola', w: 1, h: 1, p: 800, wt: .05, cat: 'material', d: 'Sai ao desmontar armas, pentes e relógios.' },
+  caixa_pb: { n: 'Caixa blindada', ic: 'p:caixa_pb', w: 2, h: 2, p: 24000, wt: 2.4, cat: 'equipamento', grid: [2, 2], lead: 1, d: 'Forrada de chumbo. Fragmentos e material alienígena guardados nela não contaminam você e voltam limpos. Cabe cheia na mochila.' },
+  cinto1: { n: 'Cinto de fragmentos', ic: 'p:cinto', w: 2, h: 1, p: 9000, wt: .3, cat: 'equipamento', slot: 'belt', grid: [1, 1], d: 'Vestido, os fragmentos presos nele agem sobre você: um bônus e uma penalidade cada. 1 encaixe.' },
+  cinto2: { n: 'Cinto de fragmentos (2)', ic: 'p:cinto', w: 2, h: 1, p: 26000, wt: .4, cat: 'equipamento', slot: 'belt', grid: [2, 1], tint: 'hue-rotate(40deg)', d: 'Cinto reforçado no laboratório. 2 encaixes.' },
+  cinto3: { n: 'Cinto de fragmentos (3)', ic: 'p:cinto', w: 2, h: 1, p: 60000, wt: .5, cat: 'equipamento', slot: 'belt', grid: [3, 1], tint: 'hue-rotate(250deg) saturate(1.4)', d: 'Cinto com placas de liga alienígena. 3 encaixes.' },
+  cistamina: { n: 'Cistamina', ic: 'p:cistamina', w: 1, h: 1, p: 4200, wt: .05, cat: 'médico', med: { time: 2, ct: -15, ctBlock: 180 }, d: 'Comprimidos radioprotetores do exército. Tiram um pouco da contaminação e cortam 60% da absorção por 3 min.' },
+  inj_desc: { n: 'Injeção descontaminante', ic: 'p:injecao', w: 1, h: 1, p: 16000, wt: .05, cat: 'médico', med: { time: 3, ct: -60 }, d: 'Receita do laboratório. Limpa a maior parte da contaminação do corpo.' },
+  inj_psi: { n: 'Injeção antipsíquica', ic: 'p:injecao', w: 1, h: 1, p: 18000, wt: .05, cat: 'médico', med: { time: 3, psiImm: 120, str: -40 }, tint: 'hue-rotate(120deg)', d: 'Receita do laboratório. Imunidade psíquica por 2 min e acalma (estresse -40).' },
+  frag_x: { n: 'Fragmento desconhecido', ic: 'p:frag0', w: 1, h: 1, p: 22000, wt: .15, cat: 'fragmento', frag: 1, d: 'Pedra fria que pesa mais do que devia. Ninguém sabe o que faz até ser estudada no laboratório. Presa no cinto, age mesmo sem você saber como.' },
+  fr_veu: { n: 'Véu', ic: 'p:frag1', w: 1, h: 1, p: 58000, wt: .15, cat: 'fragmento', frag: { b: 'Os cinzentos só te enxergam de mais perto (visão deles -30%).', p: 'Fôlego máximo -15%.' } },
+  fr_lastro: { n: 'Lastro', ic: 'p:frag2', w: 1, h: 1, p: 52000, wt: .15, cat: 'fragmento', frag: { b: '+8 kg de carga.', p: 'Perde calor 25% mais rápido.' } },
+  fr_tepida: { n: 'Pedra tépida', ic: 'p:frag3', w: 1, h: 1, p: 48000, wt: .15, cat: 'fragmento', frag: { b: '+6 °C de sensação térmica.', p: 'Sede 40% maior.' } },
+  fr_sutura: { n: 'Sutura', ic: 'p:frag1', w: 1, h: 1, p: 70000, wt: .15, cat: 'fragmento', frag: { b: 'Regenera vida devagar (0,2/s).', p: 'Contamina o corpo (+0,03/s).' }, tint: 'hue-rotate(110deg)' },
+  fr_eco: { n: 'Eco mudo', ic: 'p:frag2', w: 1, h: 1, p: 62000, wt: .15, cat: 'fragmento', frag: { b: 'Passos 30% mais silenciosos.', p: 'Estresse sobe 30% mais rápido.' }, tint: 'hue-rotate(160deg)' },
+  fr_ancora: { n: 'Âncora', ic: 'p:frag3', w: 1, h: 1, p: 66000, wt: .15, cat: 'fragmento', frag: { b: 'A mira treme 40% menos.', p: 'Anda 8% mais devagar.' }, tint: 'hue-rotate(220deg)' },
+  fr_redoma: { n: 'Redoma', ic: 'p:frag0', w: 1, h: 1, p: 80000, wt: .15, cat: 'fragmento', frag: { b: 'Dano psíquico -35%.', p: 'Vida máxima -10.' }, tint: 'hue-rotate(60deg) saturate(1.6)' },
+  fr_pulso: { n: 'Pulso', ic: 'p:frag2', w: 1, h: 1, p: 56000, wt: .15, cat: 'fragmento', frag: { b: 'Fôlego +25%.', p: 'Fome 30% maior.' }, tint: 'hue-rotate(300deg)' },
 };
 for (const k in I) { I[k].id = k; I[k].st = I[k].st || 1; }
 // pilhas: consumíveis e materiais empilham; armas, roupas, proteção, mochilas e pentes não
 const STACKS = {
-  10: ['nails', 'bolts', 'tape', 'wires', 'cloth', 'matches', 'cig', 'tube', 'watch', 'chain', 'photo', 'dogtag'],
-  5: ['carne', 'carne_a', 'gordura', 'scrap', 'gunparts', 'kerosene', 'circuit', 'filter', 'bandage', 'impband', 'tourniquet', 'pills', 'antib', 'coffee', 'tea', 'tea_c', 'kasha', 'kasha_c', 'tush_c', 'potato_b', 'tushonka', 'bread', 'condmilk', 'potato', 'stew', 'gtissue', 'implant', 'alloy'],
+  10: ['nails', 'bolts', 'tape', 'wires', 'cloth', 'matches', 'cig', 'tube', 'watch', 'chain', 'photo', 'dogtag', 'mola'],
+  5: ['carne', 'carne_a', 'gordura', 'scrap', 'gunparts', 'kerosene', 'circuit', 'filter', 'bandage', 'impband', 'tourniquet', 'pills', 'antib', 'coffee', 'tea', 'tea_c', 'kasha', 'kasha_c', 'tush_c', 'potato_b', 'tushonka', 'bread', 'condmilk', 'potato', 'stew', 'gtissue', 'implant', 'alloy', 'cistamina', 'inj_desc', 'inj_psi'],
   3: ['water', 'firewood', 'tabuas', 'lemon', 'racao', 'samogon', 'splint', 'psicrystal', 'battery'],
 };
 for (const n in STACKS) for (const k of STACKS[n]) { const d = I[k]; if (d && !d.grid && !d.wp && !d.mg && !d.cl && !d.ar && !(d.med && d.med.res)) d.st = Math.max(d.st, +n); }
@@ -233,22 +259,22 @@ const AMMO_FOR = cal => AMMO_K[cal];
 const LOOT = {
   armario: [['sewkit', .5], ['gorro', .8], ['luvas_la', .8], ['telogreika', .35], ['ushanka', .3], ['capa', .3], ['valenki', .25], ['galocha', .3], ['coturno', .2], ['cloth', 5], ['photo', 3], ['watch', .6], ['chain', .3], ['cig', 3], ['matches', 3], ['rub', 4], ['usd', .8], ['sacola', .5], ['knife', .4]],
   geladeira: [['kasha', 3], ['tea', 2], ['coffee', 1], ['tushonka', 4], ['condmilk', 3], ['bread', 3], ['water', 4], ['lemon', 2], ['potato', 3], ['samogon', 1]],
-  mesa: [['coffee', .6], ['tea', .4], ['rub', 4], ['cig', 3], ['matches', 2], ['photo', 2], ['tape', 2], ['watch', .5], ['docs', 0], ['map_les', .4], ['key_sov', .15], ['flashlight', .6], ['bilhete', .4], ['key_kolk', .1], ['key_fab', .05]],
-  caixa: [['kerosene', .6], ['kasha', 1], ['galocha', .2], ['firewood', 4], ['nails', 3], ['bolts', 3], ['scrap', 3], ['tape', 2], ['wires', 2], ['potato', 2], ['cloth', 2], ['fuel', .8], ['tabuas', 3]],
-  ferramentas: [['gunkit', .25], ['kerosene', 1], ['sewkit', .4], ['bolts', 4], ['nails', 4], ['tape', 3], ['wires', 3], ['scrap', 2], ['gunparts', .8], ['crowbar', .5], ['hatchet', .5], ['pa', .3], ['tabuas', 1.5], ['filter', .6], ['battery', .4]],
-  medico: [['tourniquet', 1.5], ['splint', 1.5], ['antib', .8], ['impband', 1], ['surgkit', .15], ['bandage', 5], ['ai2', 2.5], ['pills', 3], ['stim', .6], ['medbox', .3], ['cloth', 2], ['filter', .8]],
-  militar: [['assalto', .2], ['patrulha', .2], ['rd54', .06], ['tatica', .05], ['mag_ak30', 1.2], ['mag_ak545', 1], ['mag_pm', .8], ['mag_rpk45', .25], ['mag_svd', .2], ['kobra', .25], ['qch', .4], ['comp', .3], ['stock_fold', .3], ['tlight', .3], ['grip', .25], ['gunkit', .3], ['ak74', .12], ['sks', .2], ['aps', .12], ['rpk', .05], ['a939', .2], ['pso1', .06], ['pbs4', .05], ['sobretudo', .35], ['coturno', .5], ['luvas_couro', .4], ['ushanka', .3], ['balaclava', .3], ['tourniquet', .5], ['splint', .4], ['primus', .2], ['a918', 3], ['a545', 2], ['a76239', 1.5], ['a12', 2], ['a76254', .6], ['f1', .7], ['makarov', .6], ['aks74u', .25], ['akm', .12], ['ssh68', .4], ['v6b2', .25], ['rig', .5], ['gp5', .4], ['dogtag', 1], ['gunparts', 1], ['racao', .7], ['key_cmd', .08]],
+  mesa: [['pilha', .8], ['gazua', .12], ['coffee', .6], ['tea', .4], ['rub', 4], ['cig', 3], ['matches', 2], ['photo', 2], ['tape', 2], ['watch', .5], ['docs', 0], ['map_les', .4], ['key_sov', .15], ['flashlight', .6], ['bilhete', .4], ['key_kolk', .1], ['key_fab', .05]],
+  caixa: [['pilha', .4], ['mola', .5], ['kerosene', .6], ['kasha', 1], ['galocha', .2], ['firewood', 4], ['nails', 3], ['bolts', 3], ['scrap', 3], ['tape', 2], ['wires', 2], ['potato', 2], ['cloth', 2], ['fuel', .8], ['tabuas', 3]],
+  ferramentas: [['pilha', .5], ['gazua', .3], ['mola', 1], ['pilha_r', .1], ['gunkit', .25], ['kerosene', 1], ['sewkit', .4], ['bolts', 4], ['nails', 4], ['tape', 3], ['wires', 3], ['scrap', 2], ['gunparts', .8], ['crowbar', .5], ['hatchet', .5], ['pa', .3], ['tabuas', 1.5], ['filter', .6], ['battery', .4]],
+  medico: [['cistamina', 1], ['tourniquet', 1.5], ['splint', 1.5], ['antib', .8], ['impband', 1], ['surgkit', .15], ['bandage', 5], ['ai2', 2.5], ['pills', 3], ['stim', .6], ['medbox', .3], ['cloth', 2], ['filter', .8]],
+  militar: [['pilha', .6], ['dosimetro', .2], ['radio_p', .15], ['cistamina', .4], ['assalto', .2], ['patrulha', .2], ['rd54', .06], ['tatica', .05], ['mag_ak30', 1.2], ['mag_ak545', 1], ['mag_pm', .8], ['mag_rpk45', .25], ['mag_svd', .2], ['kobra', .25], ['qch', .4], ['comp', .3], ['stock_fold', .3], ['tlight', .3], ['grip', .25], ['gunkit', .3], ['ak74', .12], ['sks', .2], ['aps', .12], ['rpk', .05], ['a939', .2], ['pso1', .06], ['pbs4', .05], ['sobretudo', .35], ['coturno', .5], ['luvas_couro', .4], ['ushanka', .3], ['balaclava', .3], ['tourniquet', .5], ['splint', .4], ['primus', .2], ['a918', 3], ['a545', 2], ['a76239', 1.5], ['a12', 2], ['a76254', .6], ['f1', .7], ['makarov', .6], ['aks74u', .25], ['akm', .12], ['ssh68', .4], ['v6b2', .25], ['rig', .5], ['gp5', .4], ['dogtag', 1], ['gunparts', 1], ['racao', .7], ['key_cmd', .08]],
   cofre: [['rub', 5], ['usd', 3], ['chain', 2], ['watch', 2], ['docs', 0], ['labdocs', 0], ['key_post', .3], ['key_fab', .2], ['key_dir', .15], ['bilhete', .5]],
-  eletronica: [['tube', 3], ['circuit', 2], ['wires', 3], ['battery', 1], ['tape', 2], ['flashlight', 1]],
-  corpo: [['mag_pm', .8], ['mag_ak545', .5], ['mag_ak30', .4], ['mag_tt', .4], ['psm', .1], ['a54518', .4], ['tourniquet', .5], ['coffee', .6], ['tea', .5], ['luvas_la', .5], ['gorro', .4], ['rub', 3], ['a918', 2], ['a545', 1], ['bandage', 2], ['ai2', 1], ['tushonka', 1], ['water', 1], ['dogtag', 2], ['cig', 2], ['makarov', .3], ['map_les', .3], ['key_sov', .1], ['bilhete', .5], ['key_kolk', .08], ['key_dir', .05]],
+  eletronica: [['pilha', 2], ['pilha_r', .3], ['dosimetro', .3], ['radio_p', .25], ['mola', .5], ['tube', 3], ['circuit', 2], ['wires', 3], ['battery', 1], ['tape', 2], ['flashlight', 1]],
+  corpo: [['pilha', .4], ['cistamina', .15], ['mag_pm', .8], ['mag_ak545', .5], ['mag_ak30', .4], ['mag_tt', .4], ['psm', .1], ['a54518', .4], ['tourniquet', .5], ['coffee', .6], ['tea', .5], ['luvas_la', .5], ['gorro', .4], ['rub', 3], ['a918', 2], ['a545', 1], ['bandage', 2], ['ai2', 1], ['tushonka', 1], ['water', 1], ['dogtag', 2], ['cig', 2], ['makarov', .3], ['map_les', .3], ['key_sov', .1], ['bilhete', .5], ['key_kolk', .08], ['key_dir', .05]],
   colmeia: [['psicrystal', 3], ['gtissue', 3], ['implant', .4], ['alloy', .25]],
   bolsa: [['mag_pm', .5], ['a54518', .3], ['kasha', 1], ['tea', 1], ['coffee', .8], ['primus', .3], ['luvas_la', .4], ['rub', 3], ['bandage', 2], ['water', 2], ['tushonka', 2], ['cig', 2], ['a918', 1.5], ['matches', 2], ['tape', 1], ['photo', 1], ['bilhete', .6]],
-  soldado: [['mag_ak545', 1.2], ['mag_ak30', .6], ['mag_pm', .8], ['a545', 2], ['a918', 1.5], ['a76239', .8], ['tourniquet', .6], ['bandage', 1.2], ['ai2', .8], ['racao', .6], ['water', .8], ['cig', 1.5], ['f1', .4], ['dogtag', 2], ['balaclava', .3], ['luvas_couro', .3], ['flashlight', .4], ['map_les', .25], ['map_vos', .15], ['bilhete', .7], ['key_cmd', .25], ['key_post', .08]],
-  stalker: [['a12', 1.5], ['a76254', .8], ['a76239', .6], ['primus', .4], ['kerosene', .6], ['matches', 1.5], ['kasha', 1], ['tea', 1], ['tushonka', 1], ['bread', .8], ['samogon', .6], ['bandage', 1.2], ['impband', .8], ['pills', .5], ['sewkit', .4], ['knife', .3], ['flashlight', .4], ['map_les', .3], ['map_vos', .2], ['photo', 1], ['cig', 1], ['bilhete', 1.6], ['key_kolk', .1], ['key_dir', .08]],
-  esconderijo: [['rub', 3], ['usd', 2], ['chain', 1], ['watch', 1], ['ai2', 1.2], ['medbox', .4], ['surgkit', .2], ['antib', .6], ['stim', .4], ['gunkit', .6], ['mag_ak30', .6], ['mag_ak545', .6], ['a545', 1], ['a76239', 1], ['a918', 1], ['a12', .8], ['f1', .6], ['racao', .6], ['samogon', .6], ['akm', .08], ['ak74', .1], ['sks', .15], ['aps', .08], ['kobra', .12], ['pso1', .05], ['v6b2', .1], ['psicrystal', .2], ['key_cmd', .15], ['key_fab', .1]],
+  soldado: [['pilha', .5], ['cistamina', .3], ['radio_p', .08], ['mag_ak545', 1.2], ['mag_ak30', .6], ['mag_pm', .8], ['a545', 2], ['a918', 1.5], ['a76239', .8], ['tourniquet', .6], ['bandage', 1.2], ['ai2', .8], ['racao', .6], ['water', .8], ['cig', 1.5], ['f1', .4], ['dogtag', 2], ['balaclava', .3], ['luvas_couro', .3], ['flashlight', .4], ['map_les', .25], ['map_vos', .15], ['bilhete', .7], ['key_cmd', .25], ['key_post', .08]],
+  stalker: [['pilha', .7], ['gazua', .3], ['cistamina', .4], ['dosimetro', .15], ['detector', .04], ['frag_x', .05], ['a12', 1.5], ['a76254', .8], ['a76239', .6], ['primus', .4], ['kerosene', .6], ['matches', 1.5], ['kasha', 1], ['tea', 1], ['tushonka', 1], ['bread', .8], ['samogon', .6], ['bandage', 1.2], ['impband', .8], ['pills', .5], ['sewkit', .4], ['knife', .3], ['flashlight', .4], ['map_les', .3], ['map_vos', .2], ['photo', 1], ['cig', 1], ['bilhete', 1.6], ['key_kolk', .1], ['key_dir', .08]],
+  esconderijo: [['frag_x', .15], ['gazua', .3], ['pilha_r', .2], ['cistamina', .5], ['rub', 3], ['usd', 2], ['chain', 1], ['watch', 1], ['ai2', 1.2], ['medbox', .4], ['surgkit', .2], ['antib', .6], ['stim', .4], ['gunkit', .6], ['mag_ak30', .6], ['mag_ak545', .6], ['a545', 1], ['a76239', 1], ['a918', 1], ['a12', .8], ['f1', .6], ['racao', .6], ['samogon', .6], ['akm', .08], ['ak74', .1], ['sks', .15], ['aps', .08], ['kobra', .12], ['pso1', .05], ['v6b2', .1], ['psicrystal', .2], ['key_cmd', .15], ['key_fab', .1]],
   quente: [['ak74', .3], ['akm', .2], ['svd', .06], ['rpk', .08], ['pso1', .1], ['pbs4', .1], ['kobra', .25], ['mag_ak30', 1], ['mag_ak545', 1], ['a545', 2], ['a76239', 1.5], ['a939', .4], ['medbox', .6], ['surgkit', .4], ['stim', .6], ['lebedev', .1], ['f1', 1], ['v6b2', .2], ['k6b7', .1], ['rd54', .2], ['tatica', .15], ['gunkit', .6], ['chain', 1], ['watch', 1], ['usd', 2], ['rub', 2], ['key_cmd', .2], ['key_fab', .15], ['key_dir', .15], ['implant', .1], ['alloy', .05], ['circuit', .8], ['tube', .8]],
   comandante: [['ak74', .5], ['akm', .3], ['svd', .1], ['aps', .3], ['pso1', .2], ['kobra', .3], ['mag_ak30', 1.5], ['mag_ak545', 1.2], ['a545', 2], ['a76239', 2], ['v6b2', .5], ['k6b7', .2], ['ssh68', .4], ['f1', 1], ['key_post', .5], ['usd', 1.5], ['rub', 1.5], ['map_les', .5], ['racao', .6], ['medbox', .3]],
-  deposito: [['gunparts', 2], ['circuit', 1.5], ['tube', 1.5], ['wires', 2], ['battery', 1], ['alloy', .1], ['blueprint', .5], ['gunkit', .6], ['scrap', 2], ['fuel', 1], ['bolts', 1.5], ['key_dir', .2]],
+  deposito: [['mola', 1.2], ['pilha_r', .3], ['detector', .04], ['gunparts', 2], ['circuit', 1.5], ['tube', 1.5], ['wires', 2], ['battery', 1], ['alloy', .1], ['blueprint', .5], ['gunkit', .6], ['scrap', 2], ['fuel', 1], ['bolts', 1.5], ['key_dir', .2]],
   vazio: [['cloth', 1], ['scrap', 1], ['photo', 1], ['bolts', 1]],
   carcaca: [['carne', 1]],
 };
@@ -287,21 +313,21 @@ const TRADERS = {
     intro: 'Vendo o que o exército "perdeu". Pagamento à vista, sem perguntas.',
     stock: [[1, 'makarov', 1.15], [1, 'a918', 1.2], [1, 'pipe', 1.1], [1, 'hatchet', 1.15], [1, 'pa', 1.15], [1, 'fuel', 1.3], [1, 'izh81', 1.15], [1, 'a12', 1.2], [1, 'hardhat', 1.1], [1, 'rig', 1.2], [1, 'assalto', 1.2], [1, 'patrulha', 1.2], [1, 'sacola', 1.2], [1, 'sobretudo', 1.2], [1, 'coturno', 1.2], [1, 'luvas_couro', 1.2], [2, 'ushanka', 1.2], [2, 'balaclava', 1.2], [3, 'parka', 1.25],
       [2, 'tokarev', 1.15], [2, 'a76225', 1.2], [2, 'aks74u', 1.2], [2, 'a545', 1.25], [2, 'ssh68', 1.2], [2, 'v6b2', 1.2], [2, 'mosin', 1.2], [2, 'a76254', 1.25], [2, 'mochila', 1.2], [2, 'rd54', 1.25], [2, 'tatica', 1.25],
-      [1, 'mag_pm', 1.2], [1, 'psm', 1.15], [1, 'a54518', 1.2], [1, 'mag_psm', 1.2], [1, 'stock_fold', 1.2], [2, 'mag_tt', 1.2], [2, 'mag_ak545', 1.2], [2, 'sks', 1.2], [2, 'ppsh', 1.2], [2, 'mag_ppsh35', 1.2], [2, 'stock_wood', 1.2], [2, 'qch', 1.2], [2, 'tlight', 1.2], [2, 'sup_pm', 1.25], [2, 'pu', 1.25],
+      [1, 'mag_pm', 1.2], [1, 'psm', 1.15], [1, 'a54518', 1.2], [1, 'mag_psm', 1.2], [1, 'stock_fold', 1.2], [1, 'pilha', 1.25], [1, 'dosimetro', 1.2], [2, 'radio_p', 1.2], [2, 'mag_tt', 1.2], [2, 'mag_ak545', 1.2], [2, 'sks', 1.2], [2, 'ppsh', 1.2], [2, 'mag_ppsh35', 1.2], [2, 'stock_wood', 1.2], [2, 'qch', 1.2], [2, 'tlight', 1.2], [2, 'sup_pm', 1.25], [2, 'pu', 1.25],
       [3, 'mag_ak30', 1.2], [3, 'mag_rpk45', 1.25], [3, 'mag_svd', 1.25], [3, 'ak74', 1.25], [3, 'aps', 1.25], [3, 'mag_aps', 1.2], [3, 'aps_stock', 1.25], [3, 'saiga', 1.25], [3, 'mag_saiga5', 1.2], [3, 'kobra', 1.25], [3, 'comp', 1.25], [3, 'grip', 1.25], [3, 'laser', 1.3], [3, 'pbs4', 1.3], [3, 'pso1', 1.3], [3, 'mag_bizon', 1.2],
       [3, 'akm', 1.25], [3, 'a76239', 1.25], [3, 'k6b7', 1.25], [3, 'v6b3', 1.3], [3, 'f1', 1.3], [3, 'expedicao', 1.3], [3, 'paraq', 1.3], [3, 'batedor', 1.3], [3, 'bizon', 1.2], [3, 'svd', 1.3]],
   },
   irina: {
-    n: 'Dra. Irina Lebedeva', t: 'Médica do posto 7', look: { jacket: '#c9c4b5', pants: '#4a4a44', hat: 'scarf' }, buys: ['médico', 'provisão', 'alienígena', 'material'], buyMul: .6,
+    n: 'Dra. Irina Lebedeva', t: 'Médica do posto 7', look: { jacket: '#c9c4b5', pants: '#4a4a44', hat: 'scarf' }, buys: ['médico', 'provisão', 'alienígena', 'material', 'fragmento'], buyMul: .6, buyAlien: .6,
     intro: 'Traga-me amostras deles. Quero entender o que fazem com as nossas mentes.',
     stock: [[1, 'bandage', 1.15], [1, 'ai2', 1.2], [1, 'pills', 1.2], [1, 'water', 1.2], [1, 'tushonka', 1.2], [1, 'bread', 1.15], [1, 'cloth', 1.2], [1, 'tourniquet', 1.2], [1, 'splint', 1.2], [1, 'tea', 1.2], [1, 'kasha', 1.2], [1, 'coffee', 1.2], [2, 'antib', 1.25], [3, 'surgkit', 1.3],
-      [2, 'gp5', 1.2], [2, 'medbox', 1.25], [2, 'stim', 1.25], [2, 'filter', 1.25], [2, 'condmilk', 1.2],
+      [1, 'cistamina', 1.2], [1, 'detector', 1.2], [1, 'cinto1', 1.2], [2, 'caixa_pb', 1.25], [3, 'inj_desc', 1.3], [2, 'gp5', 1.2], [2, 'medbox', 1.25], [2, 'stim', 1.25], [2, 'filter', 1.25], [2, 'condmilk', 1.2],
       [3, 'pmk', 1.25], [3, 'lebedev', 1.3], [3, 'racao', 1.2]],
   },
   tolik: {
     n: 'Tolik Rato', t: 'Contrabandista', look: { jacket: '#3a3434', pants: '#2e2e33', hat: 'ushanka' }, buys: null, buyMul: .42, buyAlien: .7,
     intro: 'Compro tudo, vendo tudo. Coisas deles pago em dobro. Quase.',
-    stock: [[1, 'map_les', 1.2], [1, 'cig', 1.3], [1, 'matches', 1.3], [1, 'tape', 1.3], [1, 'nails', 1.3], [1, 'tabuas', 1.3], [1, 'firewood', 1.3], [1, 'bolts', 1.3], [1, 'crowbar', 1.2], [1, 'flashlight', 1.25], [1, 'samogon', 1.2], [1, 'knife', 1.2], [1, 'gorro', 1.25], [1, 'luvas_la', 1.25], [1, 'telogreika', 1.25], [1, 'primus', 1.25], [1, 'kerosene', 1.25], [1, 'sewkit', 1.25], [2, 'valenki', 1.25], [2, 'galocha', 1.25], [2, 'capa', 1.25], [1, 'gunkit', 1.25], [2, 'mag_ppsh71', 1.3], [2, 'mag_rpk545', 1.3], [3, 'mag_rpk75', 1.35], [3, 'mag_saiga8', 1.3], [3, 'mag_vss10', 1.3], [3, 'a939', 1.3], [3, 'pbs1', 1.35], [3, 'rpk', 1.3], [3, 'vss', 1.4],
+    stock: [[1, 'map_les', 1.2], [1, 'cig', 1.3], [1, 'matches', 1.3], [1, 'tape', 1.3], [1, 'nails', 1.3], [1, 'tabuas', 1.3], [1, 'firewood', 1.3], [1, 'bolts', 1.3], [1, 'crowbar', 1.2], [1, 'flashlight', 1.25], [1, 'gazua', 1.25], [1, 'pilha', 1.3], [2, 'pilha_r', 1.3], [3, 'frag_x', 1.4], [1, 'samogon', 1.2], [1, 'knife', 1.2], [1, 'gorro', 1.25], [1, 'luvas_la', 1.25], [1, 'telogreika', 1.25], [1, 'primus', 1.25], [1, 'kerosene', 1.25], [1, 'sewkit', 1.25], [2, 'valenki', 1.25], [2, 'galocha', 1.25], [2, 'capa', 1.25], [1, 'gunkit', 1.25], [2, 'mag_ppsh71', 1.3], [2, 'mag_rpk545', 1.3], [3, 'mag_rpk75', 1.35], [3, 'mag_saiga8', 1.3], [3, 'mag_vss10', 1.3], [3, 'a939', 1.3], [3, 'pbs1', 1.35], [3, 'rpk', 1.3], [3, 'vss', 1.4],
       [2, 'key_sov', 1.3], [2, 'map_vos', 1.25], [2, 'wires', 1.3], [2, 'tube', 1.35], [2, 'fuel', 1.2], [2, 'machete', 1.2],
       [3, 'key_post', 1.3], [2, 'key_kolk', 1.3], [2, 'key_cmd', 1.3], [3, 'key_fab', 1.3], [3, 'key_dir', 1.3], [3, 'circuit', 1.35], [3, 'battery', 1.3], [3, 'fireaxe', 1.2], [3, 'sledge', 1.2], [3, 'blueprint', 1.4]],
   },
@@ -367,6 +393,12 @@ const MODS = {
   destilaria: { n: 'Destilaria de samogon', d: 'Alambique de cobre no refeitório. Ponha batatas no tonel: a cada ciclo, 3 batatas viram 1 garrafa. Não precisa de energia.', lv: [
     { req: [['scrap', 2], ['wires', 2], ['tape', 1]], rub: 12000, mods: { cozinha: 1 }, fx: '1 samogon a cada 8 h enquanto houver batata (até 4 garrafas).' },
     { req: [['bolts', 3], ['pipe', 1], ['scrap', 2]], rub: 30000, fx: '1 samogon a cada 5 h (até 6 garrafas).' }] },
+  lab: { n: 'Laboratório', d: 'A bancada de análise atrás da porta blindada. Estuda fragmentos (revela bônus e penalidade e valoriza a peça), analisa amostras e faz pesquisas que liberam receitas novas. Precisa de energia.', lv: [
+    { req: [['circuit', 1], ['tube', 1], ['wires', 2]], rub: 30000, gen: 1, fx: 'Estudo de fragmentos (6 h), análise de amostras e pesquisas básicas.' },
+    { req: [['circuit', 2], ['tube', 2], ['psicrystal', 1]], rub: 90000, gen: 2, fx: 'Estudo e pesquisa 2x mais rápidos. Pesquisas avançadas.' }] },
+  descont: { n: 'Câmara de descontaminação', d: 'Limpa sozinha, um por vez, os itens contaminados guardados no abrigo: depósito, porta-malas do UAZ, baú e a sua bagagem. Precisa de energia.', lv: [
+    { req: [['filter', 2], ['tube', 1], ['bolts', 3]], rub: 25000, gen: 1, fx: '1 item (ou pilha de itens) a cada 2 h com energia.' },
+    { req: [['filter', 3], ['circuit', 1], ['wires', 2]], rub: 60000, gen: 2, fx: '1 item a cada 40 min com energia.' }] },
   tiro: { n: 'Estande de tiro', d: 'Treino de pontaria dentro da base.', lv: [
     { req: [['firewood', 3], ['nails', 2]], rub: 6000, fx: 'Atire no alvo para treinar Pontaria.' }] },
 };
@@ -406,7 +438,31 @@ const RECIPES = [
   { st: 'bancada', lv: 1, in: [['pele_cao', 1], ['cloth', 1]], out: ['luvas_pele', 1], t: 180 },
   { st: 'bancada', lv: 2, in: [['couro_javali', 1], ['couro_cervo', 1], ['nails', 1]], out: ['unty', 1], t: 480 },
   { st: 'bancada', lv: 2, in: [['pele_lobo', 2], ['couro_cervo', 1], ['cloth', 2]], out: ['tulup', 1], t: 900 },
+  // etapa 4B
+  { st: 'bancada', lv: 1, in: [['cloth', 2], ['bolts', 1]], out: ['cinto1', 1], t: 150 },
+  { st: 'bancada', lv: 1, in: [['wires', 1], ['mola', 2]], out: ['gazua', 1], t: 120 },
+  { st: 'lab', lv: 1, pq: 'cista', in: [['pills', 1], ['filter', 1]], out: ['cistamina', 2], t: 120 },
+  { st: 'lab', lv: 1, pq: 'desc', in: [['pills', 1], ['filter', 1], ['gtissue', 1]], out: ['inj_desc', 1], t: 240 },
+  { st: 'lab', lv: 1, pq: 'psi', in: [['gtissue', 1], ['pills', 1], ['stim', 1]], out: ['inj_psi', 1], t: 300 },
+  { st: 'lab', lv: 1, pq: 'caixa', in: [['scrap', 4], ['bolts', 2], ['tape', 1]], out: ['caixa_pb', 1], t: 360 },
+  { st: 'lab', lv: 1, pq: 'pilhar', in: [['pilha', 2], ['wires', 1], ['tube', 1]], out: ['pilha_r', 2], t: 240 },
+  { st: 'lab', lv: 1, pq: 'det2', in: [['detector', 1], ['circuit', 1], ['wires', 1]], out: ['detector2', 1], t: 480 },
+  { st: 'lab', lv: 2, pq: 'det3', in: [['detector2', 1], ['circuit', 1], ['tube', 1], ['psicrystal', 1]], out: ['detector3', 1], t: 720 },
+  { st: 'lab', lv: 1, pq: 'cinto2', in: [['cinto1', 1], ['cloth', 2], ['gtissue', 1]], out: ['cinto2', 1], t: 360 },
+  { st: 'lab', lv: 2, pq: 'cinto3', in: [['cinto2', 1], ['alloy', 1], ['cloth', 2]], out: ['cinto3', 1], t: 600 },
 ];
+// pesquisas do laboratório: custo em pontos de pesquisa (estudo de fragmentos e análise de amostras), horas e nível do laboratório
+const PESQ = {
+  cista: { n: 'Cistamina caseira', d: 'Comprimidos radioprotetores com filtro e remédio comum.', pts: 1, h: 3, lv: 1 },
+  caixa: { n: 'Caixa blindada', d: 'Uma caixa forrada de chumbo para carregar fragmentos sem se contaminar.', pts: 1, h: 4, lv: 1 },
+  desc: { n: 'Injeção descontaminante', d: 'Limpa a maior parte da contaminação do corpo.', pts: 2, h: 5, lv: 1 },
+  pilhar: { n: 'Pilha recarregável', d: 'Pilhas que recarregam com o gerador.', pts: 1, h: 3, lv: 1 },
+  psi: { n: 'Injeção antipsíquica', d: 'Imunidade psíquica de 2 min, e acalma.', pts: 2, h: 6, lv: 1 },
+  det2: { n: 'Detector com bússola', d: 'Uma seta aponta o fragmento mais próximo.', pts: 2, h: 6, lv: 1 },
+  cinto2: { n: 'Cinto com 2 encaixes', d: 'Reforço de tecido cinzento para segurar dois fragmentos.', pts: 3, h: 6, lv: 1 },
+  det3: { n: 'Detector com visor', d: 'O visor marca os fragmentos num raio de 6 m.', pts: 4, h: 10, lv: 2, req: 'det2' },
+  cinto3: { n: 'Cinto com 3 encaixes', d: 'Placas de liga alienígena: três fragmentos.', pts: 5, h: 10, lv: 2, req: 'cinto2' },
+};
 
 // ---------- personagem ----------
 const SKILLS = {
@@ -422,6 +478,11 @@ const SKILLS = {
   sobrev: { n: 'Sobrevivência', d: 'Frio, fogo e cozinha. -3% de perda de calor e +3% de rendimento da comida cozida por nível.' },
   rastro: { n: 'Rastreamento', d: 'Caça e rastros. Pegadas de bichos mais visíveis fora da neve, -3% no tempo de esfolar e +5% de chance de carne extra por nível.' },
   artes: { n: 'Artesão', d: 'Produzir na base. -2% no tempo por nível.' },
+  sangue: { n: 'Sangue Frio', d: 'Sobe agindo sob pressão (no escuro, ferido, cercado). -3% de estresse ganho, -2% do tremor de dor e +4% de recuperação do estresse por nível.' },
+  costura: { n: 'Remendo', d: 'Sobe consertando roupa. +3% de estado restaurado por remendo e +2,5% de chance de não gastar o uso do kit por nível.' },
+  sucata: { n: 'Sucateiro', d: 'Sobe desmontando itens. +2,5% de chance de recuperar cada peça por nível.' },
+  eletro: { n: 'Eletrônica', d: 'Sobe usando e trocando pilhas e montando aparelhos. -2% de gasto de pilha e -4% de falha por umidade por nível.' },
+  arromb: { n: 'Arrombamento', d: 'Sobe abrindo trancas sem chave. -3% no tempo, -4% de chance de quebrar a gazua e -2% de ruído do pé de cabra por nível.' },
 };
 const PERKS = {
   bolsos: { n: 'Bolsos fundos', d: '+1 bolso (5 no total).', tier: 1 }, mula: { n: 'Mula', d: '+12 kg de carga confortável.', tier: 1 }, pulmao: { n: 'Pulmão de aço', d: '+30% de fôlego.', tier: 1 },
