@@ -28,7 +28,7 @@ const RAID = {
   Wd: null, P: null, foes: [], conts: [], ground: [], fx: [], parts: [], decals: [], proj: [], noises: [], xp: {}, cam: { x: 0, y: 0 },
   start(mapId, night) {
     INV.hide(); closePanel(); hint(null);
-    S.stats.raids++; saveForRaid();
+    S.stats.raids++; SV.restore(); saveForRaid();
     setZoom(1); this.map = mapId; this.night = night; const Wd = this.Wd = MAP_BUILD[mapId](), sp = pick(Wd.spawns);
     this.P = { x: sp.x, y: sp.y, aim: 0, moving: false, phase: 0, crouch: false, stam: maxStam(), buffs: {}, psi: 0, hurt: 0, wslot: S.eq.prim ? 'prim' : S.eq.sec ? 'sec' : 'melee', cd: 0, reload: 0, use: null, swing: 0, bloom: 0, light: false, stepT: 0, ads: false, sprint: false, rl: null, unjam: 0, chk: 0, chkShow: 0, fill: null };
     this.cam = { x: clamp(sp.x - VW / 2, 0, Wd.W * T - VW), y: clamp(sp.y - VH / 2, 0, Wd.H * T - VH) };
@@ -173,6 +173,7 @@ const RAID = {
       if (kp('KeyF')) this.swing(true);
       if (kp('KeyG')) this.throwGrenade();
       if (kp('KeyH')) this.quickHeal();
+      for (let i = 0; i < quickN(); i++) if (kp('Digit' + (i + 4))) this.useQuick(i);
       if (M.down && P.cd <= 0 && P.reload <= 0 && P.unjam <= 0 && !P.sprint) {
         if (d && d.wp) { if (d.wp.auto || M.click) this.fire(it); }
         else if (M.click || M.down) this.swing(false);
@@ -496,12 +497,18 @@ const RAID = {
     for (const [need, ks, msg] of steps) { if (!need) continue; const f = fc(ks); if (f) { this.startUse(f.it); return; } miss = miss || msg; }
     toast(miss || 'Nada para tratar.', miss ? 'bad' : '');
   },
+  // atalhos (teclas 4–9): remédio, comida ou granada guardados na mochila
+  useQuick(i) {
+    const it = S.eq['q' + i]; if (!it) { toast(`Atalho ${i + 4} vazio. No inventário, arraste remédio, comida ou granada para os atalhos.`); return; }
+    if (I[it.k].cat === 'granada') { this.throwGrenade(); return; }
+    if (this.P.use) return; useItem(it);
+  },
   startUse(it, o = null) {
     const P = this.P;
     P.rl = null; P.chk = 0;
     if (o) { P.use = { it, t: o.t, max: o.t, name: o.name, fn: o.fn, still: o.still }; P.reload = 0; AU.play('search', .4); return; }
     const d = I[it.k], base = d.med ? d.med.time : d.fd ? d.fd.time : 1;
-    P.use = { it, t: base * (d.med ? (1 - skl('medic') * .02) * (hasPerk('cirurgiao') ? .7 : 1) : 1), max: 0, name: d.n }; P.use.max = P.use.t; P.reload = 0;
+    P.use = { it, t: base * (d.med ? (1 - skl('medic') * .02) * (hasPerk('cirurgiao') ? .7 : 1) : 1) * (packDef().t === 'tat' && quickItems().includes(it) ? .75 : 1), max: 0, name: d.n }; P.use.max = P.use.t; P.reload = 0;
     AU.play(d.fd ? 'eat' : 'heal', .5);
   },
   // ---------- interação ----------
@@ -555,12 +562,13 @@ const RAID = {
     let title, cls; const kitRun = !!S.kitBak;
     if (kind === 'extract') { title = 'Sobreviveu'; cls = 'good'; if (kitRun) msg = (msg ? msg + ' ' : '') + 'O que você trouxe ficou no porta-malas do UAZ.'; }
     else {
-      const rule = S.diff.death || 'pouch', keep = rule === 'equip' ? ['hat', 'helm', 'mask', 'coat', 'armor', 'gloves', 'boots', 'pouch', 'prim', 'sec', 'melee'] : rule === 'clothes' ? [...CLOTH_SLOTS, 'pouch'] : ['pouch'];
+      const rule = S.diff.death || 'pouch', keep = rule === 'equip' ? ['hat', 'helm', 'mask', 'coat', 'armor', 'gloves', 'boots', 'prim', 'sec', 'melee'] : rule === 'clothes' ? [...CLOTH_SLOTS] : [];
+      const sg = safeGrid(), safe = sg ? sg.items.map(e => e.it) : []; if (sg) sg.items = []; // bolsos seguros voltam com você
       UAZ.insureLoss(keep);
       for (const s in S.eq) if (!keep.includes(s)) S.eq[s] = null; S.pockets.items = [];
-      this.lostText = kitRun ? 'kit de saqueador perdido (o seu equipamento ficou no abrigo)' : { pouch: 'perdido (fica o bolso seguro)', clothes: 'perdido (ficam as roupas e o bolso seguro)', equip: 'bagagem perdida (fica o que estava vestido e as armas)' }[rule] + (UAZ.insBack ? ` · seguro: ${UAZ.insBack} item(ns) voltam em 24 h` : '');
-      title = kind === 'mia' ? 'Desaparecido' : 'Morto em ação'; cls = 'bad'; S.hp = maxHp() * .35; S.en = Math.max(S.en, 25); S.hy = Math.max(S.hy, 25);
-      S.w = newWounds(); S.heat = 100; S.wet = 0; S.fat = Math.max(S.fat, 50);
+      let saved = 0; for (const it of safe) { delete it.ins; delete it.jam; if (!gridAdd(S.stash, it)) saved++; }
+      this.lostText = kitRun ? 'kit de saqueador perdido (o seu equipamento ficou no abrigo)' : { pouch: 'perdido (ficam os bolsos seguros)', clothes: 'perdido (ficam as roupas e os bolsos seguros)', equip: 'bagagem perdida (fica o que estava vestido, as armas e os bolsos seguros)' }[rule] + (saved ? ` · ${saved} item(ns) dos bolsos seguros no depósito` : '') + (UAZ.insBack ? ` · seguro: ${UAZ.insBack} item(ns) voltam em 24 h` : '');
+      title = kind === 'mia' ? 'Desaparecido' : 'Morto em ação'; cls = 'bad'; S.hp = maxHp() * .35; S.w = newWounds();
       if (kind === 'mia') S.stats.mia++; else S.stats.deaths++;
     }
     UAZ.afterRaid(kind);
@@ -614,6 +622,8 @@ const RAID = {
       const st = it.jam ? '<span class="bad">TRAVADA · B</span>' : !wp.internal && !it.mag ? '<span class="bad">sem pente</span>' : P.chkShow > 0 ? `${GUN.rounds(it)}<small> / ${GUN.cap(it)}</small>` : `<span class="appx">${GUN.approx(it)}</span>`;
       $('#h-ammo').innerHTML = `${st}<small> · ${more}</small>`;
     } else $('#h-ammo').innerHTML = '<small>corpo a corpo</small>';
+    const qh = Array.from({ length: quickN() }, (_, i) => { const q = S.eq['q' + i]; return `<span class="qs${q ? '' : ' e'}"><b>${i + 4}</b>${q ? `<img src="${INV.iconURL(I[q.k].ic)}" class="${I[q.k].ic.startsWith('p:') ? 'pix' : ''}"${I[q.k].tint ? ` style="filter:${I[q.k].tint}"` : ''}>${q.n > 1 ? `<i>${q.n}</i>` : ''}` : ''}</span>`; }).join('');
+    if (qh !== this.qhC) { this.qhC = qh; $('#h-quick').innerHTML = qh; }
     const bd = SV.band(carryWeight() / carryCap()); $('#h-wt').innerHTML = `<span class="w${bd}">${carryWeight().toFixed(1)} / ${carryCap()} kg · ${SV.BAND[bd][0].toLowerCase()}</span>${carryCount('f1') ? ` · granadas ${carryCount('f1')}` : ''}`;
     const pr = $('#h-prog');
     const fh = P.fill && GUN.holder(P.fill.tgt);

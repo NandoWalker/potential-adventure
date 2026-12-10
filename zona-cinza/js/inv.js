@@ -7,11 +7,11 @@ function mkItem(k, n = 1, fir = false) {
   const it = { u: uid(), k, n: Math.min(n, d.st), r: 0, fir };
   if (d.wp) { it.dur = 100; it.dmax = 100; it.att = {}; for (const s in d.wp.def || {}) it.att[s] = mkItem(d.wp.def[s]); if (d.wp.internal) it.rd = ''; else if (d.wp.mags) it.mag = mkItem(d.wp.mags[0]); }
   if (d.mg) it.rd = '';
-  if (d.ar) it.dur = d.ar.dur; if (d.cl) it.dur = d.cl.dur; if (d.ch) it.ch = d.ch; if (d.med && d.med.res) it.res = d.med.hp; if (d.grid) it.g = newGrid(d.grid[0], d.grid[1]);
+  if (d.ar) it.dur = d.ar.dur; if (d.cl) it.dur = d.cl.dur; if (d.ch) it.ch = d.ch; if (d.med && d.med.res) it.res = d.med.hp; if (d.grid) it.g = newGrid(d.grid[0], d.grid[1]); if (d.pk && d.pk.safe) it.sg = newGrid(d.pk.safe, 1);
   return it;
 }
 const sameQ = (a, b) => (a.q || 'n') === (b.q || 'n') && (!a.q || !!a.qk) === (!b.q || !!b.qk);
-function reUid(it) { it.u = uid(); if (it.mag) reUid(it.mag); if (it.att) for (const s in it.att) if (it.att[s]) reUid(it.att[s]); if (it.g) for (const e of it.g.items) reUid(e.it); }
+function reUid(it) { it.u = uid(); if (it.mag) reUid(it.mag); if (it.att) for (const s in it.att) if (it.att[s]) reUid(it.att[s]); if (it.g) for (const e of it.g.items) reUid(e.it); if (it.sg) for (const e of it.sg.items) reUid(e.it); }
 const dims = it => { const d = I[it.k]; return it.r ? [d.h, d.w] : [d.w, d.h]; };
 function fits(g, x, y, w, h, ignore) {
   if (x < 0 || y < 0 || x + w > g.w || y + h > g.h) return false;
@@ -26,7 +26,7 @@ function findSpot(g, it, ignore) {
 // adiciona (empilha primeiro). Retorna quantos sobraram (0 = tudo entrou).
 function gridAdd(g, it) {
   const d = I[it.k];
-  if (d.st > 1) for (const e of g.items) { if (e.it.k !== it.k || e.it.fir !== it.fir || e.it.n >= d.st || !sameQ(e.it, it)) continue; const m = Math.min(it.n, d.st - e.it.n); e.it.n += m; it.n -= m; if (!it.n) return 0; }
+  if (d.st > 1) for (const e of g.items) { if (e.it.k !== it.k || e.it.fir !== it.fir || e.it.n >= d.st || !sameQ(e.it, it)) continue; const m = Math.min(it.n, d.st - e.it.n); e.it.n += m; it.n -= m; if (d.ch) e.it.ch = Math.min(e.it.ch ?? d.ch, it.ch ?? d.ch); if (!it.n) return 0; }
   const s = findSpot(g, it); if (!s) return it.n;
   it.r = s.r; g.items.push({ it, x: s.x, y: s.y }); return 0;
 }
@@ -41,10 +41,12 @@ function addMany(g, k, n, fir = false) { // cria pilhas
   while (left > 0) { const it = mkItem(k, Math.min(left, d.st), fir); const take = it.n; const rest = gridAdd(g, it); left -= take - rest; if (rest) return left; }
   return 0;
 }
+// gasta uma carga (ex.: um palito); numa pilha, abre a próxima caixa
+function useCharge(it) { const d = I[it.k]; it.ch = (it.ch ?? d.ch) - 1; if (it.ch > 0) return; if (it.n > 1) { it.n--; it.ch = d.ch; return; } const f = locateItem(it); if (f) { if (f.slot) S.eq[f.slot] = null; else gridRemove(f.g, it); } }
 const isEmptyItem = it => !it.g || !it.g.items.length;
 const rdCal = it => { const d = I[it.k]; return d.mg ? d.mg.cal : d.wp ? d.wp.cal : null; };
 function itemWeight(it) {
-  let w = (I[it.k].wt || 0) * (I[it.k].st > 1 ? it.n : 1); if (it.g) for (const e of it.g.items) w += itemWeight(e.it);
+  let w = (I[it.k].wt || 0) * (I[it.k].st > 1 ? it.n : 1); if (it.g) for (const e of it.g.items) w += itemWeight(e.it); if (it.sg) for (const e of it.sg.items) w += itemWeight(e.it);
   if (it.rd) w += it.rd.length * (I[AMMO_FOR(rdCal(it))].wt || 0); if (it.mag) w += itemWeight(it.mag); if (it.att) for (const s in it.att) if (it.att[s]) w += itemWeight(it.att[s]);
   return w;
 }
@@ -56,13 +58,40 @@ function itemValue(it) {
   if (d.ar) v *= .4 + .6 * it.dur / d.ar.dur; if (d.cl) v *= .3 + .7 * it.dur / d.cl.dur; if (d.ch && it.ch != null) v *= .3 + .7 * it.ch / d.ch; if (d.med && d.med.res) v *= .3 + .7 * it.res / d.med.hp; return v; }
 
 // ---------- jogador ----------
-const SLOTS = [['hat', 'Gorro'], ['helm', 'Capacete'], ['mask', 'Máscara'], ['coat', 'Casaco'], ['armor', 'Colete'], ['rig', 'Colete de carga'], ['gloves', 'Luvas'], ['boots', 'Botas'], ['pack', 'Mochila'], ['pouch', 'Bolso seguro'], ['prim', 'Arma principal'], ['sec', 'Pistola'], ['melee', 'Corpo a corpo']];
-function carryGrids() { const e = S.eq, r = [S.pockets]; for (const s of ['rig', 'pack', 'pouch']) if (e[s] && e[s].g) r.push(e[s].g); return r; }
-const carryCount = (k, fir) => carryGrids().reduce((s, g) => s + gridCount(g, k, fir), 0);
-function carryTake(k, n) { for (const g of carryGrids()) { n = gridTake(g, k, n); if (!n) break; } return n; }
-function carryAdd(it) { let left = it.n; for (const g of [S.pockets, ...carryGrids().slice(1)]) { left = gridAdd(g, it); if (!left) return 0; } return left; }
-function findCarry(pred) { for (const g of carryGrids()) for (const e of g.items) if (pred(e.it)) return { g, it: e.it }; return null; }
-function carryWeight() { let w = 0; for (const s in S.eq) if (S.eq[s]) w += itemWeight(S.eq[s]); for (const e of S.pockets.items) w += itemWeight(e.it); return w; }
+const SLOTS = [['hat', 'Gorro'], ['helm', 'Capacete'], ['mask', 'Máscara'], ['coat', 'Casaco'], ['armor', 'Colete'], ['rig', 'Colete de carga'], ['gloves', 'Luvas'], ['boots', 'Botas'], ['pack', 'Mochila'], ['prim', 'Arma principal'], ['sec', 'Pistola'], ['melee', 'Corpo a corpo']];
+// mochila: grade (do item), bolsos seguros (it.sg, 1x1 cada), atalhos (S.eq.q0…q5, teclas 4–9) e carga extra
+const NOPACK = { t: '', lv: 0, safe: 0, quick: 1, cap: 0 }, QUICK_MAX = 6, QUICK_CATS = ['médico', 'provisão', 'granada'];
+const packDef = () => (S.eq.pack && I[S.eq.pack.k].pk) || NOPACK;
+const safeGrid = () => (S.eq.pack && S.eq.pack.sg) || null;
+const quickN = () => Math.min(QUICK_MAX, packDef().quick);
+const quickItems = () => { const L = []; for (let i = 0; i < QUICK_MAX; i++) if (S.eq['q' + i]) L.push(S.eq['q' + i]); return L; };
+function carryGrids() { const e = S.eq, r = [S.pockets]; for (const s of ['rig', 'pack']) if (e[s] && e[s].g) r.push(e[s].g); const sg = safeGrid(); if (sg) r.push(sg); return r; }
+const bagGrids = () => carryGrids().filter(g => g !== safeGrid());
+const carryCount = (k, fir) => carryGrids().reduce((s, g) => s + gridCount(g, k, fir), 0) + quickItems().reduce((s, it) => s + (it.k === k && (!fir || it.fir) ? it.n : 0), 0);
+function carryTake(k, n) { for (let i = 0; i < QUICK_MAX && n; i++) { const it = S.eq['q' + i]; if (it && it.k === k) { const m = Math.min(n, it.n); it.n -= m; n -= m; if (!it.n) S.eq['q' + i] = null; } } for (const g of carryGrids()) { if (!n) break; n = gridTake(g, k, n); } return n; }
+function carryAdd(it) { let left = it.n; for (const g of bagGrids()) { left = gridAdd(g, it); if (!left) return 0; } return left; }
+function findCarry(pred) { for (const it of quickItems()) if (pred(it)) return { g: null, it }; for (const g of carryGrids()) for (const e of g.items) if (pred(e.it)) return { g, it: e.it }; return null; }
+function carryWeight() { let w = 0; const half = packDef().t === 'com'; for (const s in S.eq) if (S.eq[s]) w += itemWeight(S.eq[s]) * (half && s === 'armor' ? .5 : 1); for (const e of S.pockets.items) w += itemWeight(e.it); return w; }
+// a mochila mudou: atalhos que sobraram voltam para a bagagem (ou depósito / chão)
+function fixQuick() {
+  for (let i = quickN(); i < QUICK_MAX; i++) { const it = S.eq['q' + i]; if (!it) continue; S.eq['q' + i] = null;
+    const left = carryAdd(it); if (!left) continue; it.n = left; if (GAME.mode === 'base') { if (gridAdd(S.stash, it)) toast(`Sem espaço para ${I[it.k].n}.`, 'bad'); } else RAID.ground.push({ x: RAID.P.x, y: RAID.P.y + 6, it }); }
+}
+// ajusta grade e bolsos seguros de uma mochila à definição atual; devolve o que não coube
+function fitPack(it) {
+  const d = I[it.k], out = []; if (!d.pk) return out;
+  const fit = (old, w, h) => { const g = newGrid(w, h); if (old) for (const e of old.items) if (gridAdd(g, e.it)) out.push(e.it); return g; };
+  if (it.g && (it.g.w !== d.grid[0] || it.g.h !== d.grid[1])) it.g = fit(it.g, d.grid[0], d.grid[1]);
+  if (d.pk.safe ? !it.sg || it.sg.w !== d.pk.safe : it.sg) { if (d.pk.safe) it.sg = fit(it.sg, d.pk.safe, 1); else { if (it.sg) out.push(...it.sg.items.map(e => e.it)); delete it.sg; } }
+  return out;
+}
+// junta pilhas e reorganiza uma grade (desfaz se algo não couber)
+function compactGrid(g) {
+  const items = g.items.map(e => e.it), bak = g.items; g.items = [];
+  items.sort((a, b) => { const [aw, ah] = dims(a), [bw, bh] = dims(b); return bw * bh - aw * ah || (a.k < b.k ? -1 : 1); });
+  for (const it of items) { const n = it.n; if (gridAdd(g, it)) { it.n = n; g.items = bak; return false; } }
+  return true;
+}
 const money = () => gridCount(S.stash, 'rub');
 function pay(n) { if (money() < n) return false; gridTake(S.stash, 'rub', n); return true; }
 function earn(n, k = 'rub') { return addMany(S.stash, k, n) === 0; }
@@ -119,7 +148,7 @@ const INV = {
   render() {
     if (!this.open) return;
     if (this.drag) { this.dirty = true; return; }
-    this.dirty = false; this.grids = {};
+    this.dirty = false; this.grids = {}; fixQuick();
     CELL = innerWidth >= 1760 ? 46 : innerWidth >= 1460 ? 42 : innerWidth >= 1200 ? 38 : 34; document.documentElement.style.setProperty('--cell', CELL + 'px');
     const root = $('#inv'), inRaid = GAME.mode === 'raid';
     $('#inv-title').textContent = inRaid ? 'Inventário' : 'Equipamento e depósito';
@@ -129,17 +158,21 @@ const INV = {
     // equipamento
     const eq = $('#inv-eq'); eq.innerHTML = '<h3>Personagem</h3>';
     const sg = document.createElement('div'); sg.className = 'slots'; for (const [s, l] of SLOTS) sg.appendChild(this.slotEl(s, l)); eq.appendChild(sg);
+    const qh = document.createElement('h3'); qh.innerHTML = `Atalhos <small>teclas 4–${3 + quickN()} · remédio, comida, granada</small>`; eq.appendChild(qh);
+    const qs = document.createElement('div'); qs.className = 'slots quick'; for (let i = 0; i < quickN(); i++) qs.appendChild(this.slotEl('q' + i, String(i + 4))); eq.appendChild(qs);
     const h = document.createElement('h3'); h.textContent = 'Bolsos'; eq.appendChild(h); eq.appendChild(this.gridEl('pockets', S.pockets));
     const ch = document.createElement('h3'); ch.textContent = 'Condição'; eq.appendChild(ch); const cd = document.createElement('div'); cd.className = 'cond'; cd.innerHTML = SV.condHTML(); eq.appendChild(cd);
     // contêineres carregados
     const cw = $('#inv-carry'); cw.innerHTML = '';
-    for (const [s, l] of [['rig', 'Colete de carga'], ['pack', 'Mochila'], ['pouch', 'Bolso seguro']]) {
+    for (const [s, l] of [['rig', 'Colete de carga'], ['pack', 'Mochila']]) {
       const it = S.eq[s]; const hh = document.createElement('h3'); hh.textContent = it ? `${l}: ${I[it.k].n}` : `${l}: vazio`; cw.appendChild(hh);
       if (it && it.g) cw.appendChild(this.gridEl(s, it.g));
     }
+    { const p = packDef(), sgr = safeGrid(), hh = document.createElement('h3'); hh.innerHTML = `Bolsos seguros <small>${p.safe ? 'voltam com você se morrer' : S.eq.pack ? 'esta mochila não tem' : 'sem mochila'}</small>`; cw.appendChild(hh);
+      if (sgr) cw.appendChild(this.gridEl('pouch', sgr)); }
     // depósito (só na base)
     const stc = $('#inv-stash'); stc.innerHTML = '';
-    if (!inRaid) { const hh = document.createElement('h3'); hh.textContent = `Depósito ${S.stash.w}x${S.stash.h}`; stc.appendChild(hh); stc.appendChild(this.gridEl('stash', S.stash)); }
+    if (!inRaid) { const hh = document.createElement('h3'); hh.innerHTML = `Depósito ${S.stash.w}x${S.stash.h} <button class="mini" data-act="compact">juntar pilhas</button>`; stc.appendChild(hh); stc.appendChild(this.gridEl('stash', S.stash)); }
     // outro painel
     const ot = $('#inv-other'); ot.innerHTML = '';
     if (this.other) {
@@ -157,13 +190,14 @@ const INV = {
   canHold(gid, it) { // regra: não colocar contêiner cheio dentro de outro contêiner, nem dentro de si mesmo
     if (gid.startsWith('c:') && gid.slice(2) === it.u) return false;
     if (['rig', 'pack', 'pouch', 'pockets'].includes(gid) || gid.startsWith('c:')) { if (it.g && !isEmptyItem(it)) return false; if (it.g && S.eq[gid] === it) return false; }
-    if (gid === 'pouch' && I[it.k].slot === 'pouch') return false;
     if (gid === 'other' && this.other && (this.other.noPut || this.other.onSell)) return false;
     return true;
   },
   slotAccepts(s, it) {
-    const d = I[it.k]; if (d.slot !== s) return false;
-    if (s === 'pouch' && GAME.mode === 'raid') return false;
+    const d = I[it.k];
+    if (s[0] === 'q' && s.length === 2) return +s[1] < quickN() && QUICK_CATS.includes(d.cat) && !d.grid;
+    if (d.slot !== s) return false;
+    if (s === 'pack' && GAME.mode === 'raid') return false; // a mochila define os bolsos seguros: só se troca no abrigo
     return true;
   },
   moveTo(f, gid, x, y, r) {
@@ -281,7 +315,7 @@ const INV = {
     if (d.fire && f.gid !== 'other' && GAME.mode === 'raid') A.push(['use', d.fire.kind === 'fogueira' ? 'Acender fogueira' : 'Acender fogareiro']);
     if (d.sew && f.gid !== 'other') A.push(['use', 'Remendar roupa']);
     if (d.slot && !f.slot && this.slotAccepts(d.slot, it)) A.push(['equip', 'Equipar']);
-    if (f.slot && (f.slot !== 'pouch' || GAME.mode === 'base')) A.push(['unequip', 'Desequipar']);
+    if (f.slot && (f.slot !== 'pack' || GAME.mode === 'base')) A.push(['unequip', 'Desequipar']);
     if (it.g && !f.slot) A.push(['openc', 'Abrir']);
     if (f.gid !== 'other') {
       const h = GUN.holder(it);
@@ -296,7 +330,7 @@ const INV = {
     if (this.other && this.other.onSell && f.gid !== 'other' && !d.nosell) A.push(['sell', `Vender (${fmt(this.other.price(it))} ₽)`]);
     if (f.gid === 'other') A.push(['take', 'Pegar']);
     if (GAME.mode === 'base' && f.gid !== 'other' && f.gid !== 'stash' && !this.other) A.push(['tostash', 'Mandar ao depósito']);
-    if (GAME.mode === 'raid' && f.gid !== 'other' && !(f.slot === 'pouch')) A.push(['drop', 'Largar no chão']);
+    if (GAME.mode === 'raid' && f.gid !== 'other' && f.slot !== 'pack') A.push(['drop', 'Largar no chão']);
     if (GAME.mode === 'base' && !d.nosell && f.gid !== 'other') A.push(['trash', 'Descartar']);
     A.push(['info', 'Inspecionar']);
     }

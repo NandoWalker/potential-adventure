@@ -161,7 +161,7 @@ const BASE = {
     return mkItem('cig');
   },
   newCall() { S.radio.call = { r: this.newRef(), place: pick(PLACES), t: S.clock }; S.radio.next = S.clock + rnd(18, 36) * 60; this.say('O rádio chiou: alguém pede abrigo. Atenda no rádio do salão.', 'good'); AU.play('radio'); },
-  useMatch() { for (const g of [S.stash, ...carryGrids()]) for (const e of g.items) if (e.it.k === 'matches') { e.it.ch = (e.it.ch ?? I.matches.ch) - 1; if (e.it.ch <= 0) gridRemove(g, e.it); return true; } return false; },
+  useMatch() { for (const g of [S.stash, ...carryGrids()]) for (const e of g.items) if (e.it.k === 'matches') { useCharge(e.it); return true; } return false; },
 };
 
 // ---------- sprites do abrigo ----------
@@ -433,9 +433,10 @@ Object.assign(HO, {
     GAME.mode = 'base'; GAME.paused = false; INV.hide(); closePanel(); setZoom(1.3); this.act = null; this.parts = [];
     $('#hud').classList.add('hidden'); $('#bhud').classList.remove('hidden'); $('#mapov').classList.add('hidden');
     S.pockets.w = hasPerk('bolsos') ? 5 : 4; S.stash.h = [30, 30, 44, 60][S.mods.estoque] || 30;
+    let irina = null; if (from !== 'new') { const tr = SV.treat(); SV.restore(); if (tr.length && from === 'raid') irina = [`Irina tratou você: ${tr.join(', ')}.`, 'good']; }
     if (from === 'raid') { this.goLevel('sup', GSPAWN); this.P.aim = Math.PI; AU.play('engine', .6); } else this.goLevel('sub', BSPAWN);
     NPC.init(); this.hud(); save();
-    const N = BASE.news.splice(0); if (N.length) { const show = N.slice(-4); show.forEach(([m, c], i) => setTimeout(() => toast(m, c), 400 + i * 700)); if (N.length > 4) setTimeout(() => toast(`… e mais ${N.length - 4} novidade(s) enquanto você esteve fora.`), 400 + 4 * 700); }
+    const N = BASE.news.splice(0), more = N.length > 4; if (irina) N.push(irina); if (N.length) { const show = N.slice(-(irina ? 5 : 4)); show.forEach(([m, c], i) => setTimeout(() => toast(m, c), 400 + i * 700)); if (more) setTimeout(() => toast(`… e mais ${N.length - show.length} novidade(s) enquanto você esteve fora.`), 400 + show.length * 700); }
   },
   goLevel(id, at) {
     this.lv = id; this.Wd = this.levels[id].Wd; [this.P.x, this.P.y] = at; this.P.aim = id === 'sub' ? Math.PI / 2 : this.P.aim;
@@ -447,7 +448,7 @@ Object.assign(HO, {
     if (GAME.mode !== 'base') return;
     $('#bh-lv').textContent = S.level; $('#bh-xp').style.width = (100 * S.xp / xpForLevel(S.level)).toFixed(1) + '%'; $('#bh-rub').textContent = fmt(money());
     const bt = S.bs.bt, pw = BASE.powered(), gl = S.mods.gerador ? `Diesel <b class="${S.bs.fuel < .3 ? 'bad' : ''}">${S.bs.fuel.toFixed(1).replace('.', ',')}/${BASE.tankMax()}</b>${pw ? '' : S.bs.on ? ' (parado)' : ' (desligado)'}` : 'Sem gerador';
-    $('#bh-vit').innerHTML = `<b>${SV.stamp()}</b> · Vida <b>${Math.round(S.hp)}/${maxHp()}</b> · Abrigo <b class="${bt < 8 ? 'bad' : bt < 14 ? 'am' : ''}">${Math.round(bt)} °C</b> · ${gl}`;
+    $('#bh-vit').innerHTML = `<b>${SV.stamp()}</b> · Vida <b>${Math.round(S.hp)}/${maxHp()}</b> · Abrigo <b class="${bt < 8 ? 'bad' : bt < 14 ? 'am' : ''}">${Math.round(bt)} °C</b> · ${gl}${(c => c.meal || c.rest ? ` · Bônus: <b class="good">${[c.meal && 'refeição quente', c.rest && 'descansado'].filter(Boolean).join(', ')}</b>` : '')(UAZ.comfort())}`;
     const ch = SV.chipsHTML(false); if (this.chipsH !== ch) { this.chipsH = ch; $('#bh-st').innerHTML = ch; }
     const p = perkPts(); $('#bh-pts').textContent = p > 0 ? `${p} ponto(s) de talento — tecla C` : '';
   },
@@ -515,7 +516,7 @@ Object.assign(HO, {
       case 'uaz': UAZ.open(); break;
       case 'stump': this.chop(); break;
       case 'ref': NPC.chat(s.e); s.e.sayCD = rnd(18, 40); s.e.face = Math.atan2(this.P.y - s.e.y, this.P.x - s.e.x); break;
-      case 'cat': NPC.speak(s.e, 'Prrr.'); AU.play('meow', .5); this.doAct('Fazendo carinho', 1.2, 'crouch', () => { if (S.fat > 5) S.fat -= 1; }); break;
+      case 'cat': NPC.speak(s.e, 'Prrr.'); AU.play('meow', .5); this.doAct('Fazendo carinho', 1.2, 'crouch', () => { }); break;
     }
   },
   lamp(i) {
@@ -528,7 +529,7 @@ Object.assign(HO, {
     if (c.n >= CHOP_DAY) { toast('A madeira seca do pátio acabou por hoje. Amanhã tem mais.'); AU.play('deny'); return; }
     if (!this.hasTool('hatchet') && !this.hasTool('fireaxe')) { toast('Precisa de um machado (machadinha ou machado de incêndio).', 'bad'); AU.play('deny'); return; }
     this.doAct('Rachando lenha', 3, 'chop', () => {
-      SV.advance(60, { work: true }); S.fat = Math.min(100, S.fat + 4); c.n += 2; gainSk('forca', 6);
+      SV.advance(60, { work: true }); c.n += 2; gainSk('forca', 6);
       const it = mkItem('firewood', 2), left = carryAdd(it); if (left) addMany(S.stash, 'firewood', left);
       toast(`+2 lenha${left ? ' (no depósito)' : ''}. Hoje: ${c.n}/${CHOP_DAY}.`, 'good'); AU.play('pickup'); save();
     });
@@ -536,12 +537,12 @@ Object.assign(HO, {
   // ---------- salas bloqueadas ----------
   hasTool(k) { return haveCount(k) > 0 || (S.eq.melee && S.eq.melee.k === k); },
   roomPanel(id) {
-    const R = ROOMS[id], tool = R.tool, okT = this.hasTool(tool), ok = okT && R.req.every(([k, n]) => haveCount(k) >= n) && S.fat < 85;
+    const R = ROOMS[id], tool = R.tool, okT = this.hasTool(tool), ok = okT && R.req.every(([k, n]) => haveCount(k) >= n);
     const mods = Object.keys(MOD_ROOM).filter(m => MOD_ROOM[m] === id).map(m => MODS[m].n).join(', ');
     const h = `<p>${R.kind === 'porta' ? 'A porta de aço está emperrada: a ferrugem comeu as dobradiças e o batente cedeu.' : 'O teto cedeu aqui. Concreto, ferragem e terra até a porta.'}</p>
       <p class="mut">Lá dentro: ${mods}.</p><h3>Para abrir</h3>${reqChips(R.req)}
       <div class="req"><span class="${okT ? 'ok' : 'no'}">${icon(tool)}${I[tool].n} (ferramenta, não gasta)</span></div>
-      <p>Trabalho: <b>${R.h} h</b> do relógio. Cansa (+${R.h * 6}% além do normal), dá fome e sede.${S.fat >= 85 ? ' <span class="bad">Você está exausto demais: durma antes.</span>' : ''}</p>
+      <p>Trabalho: <b>${R.h} h</b> do relógio.</p>
       <div class="row"><button class="pri" data-act="room:${id}" ${ok ? '' : 'disabled'}>${R.kind === 'porta' ? 'Forçar a porta' : 'Desentulhar'}</button></div>`;
     panel(R.n, h, null, 'room:' + id);
   },
@@ -549,7 +550,7 @@ Object.assign(HO, {
     const R = ROOMS[id]; if (roomOpen(id) || !this.hasTool(R.tool) || !R.req.every(([k, n]) => haveCount(k) >= n)) return;
     this.doAct(R.kind === 'porta' ? 'Forçando a porta' : 'Desentulhando', 3.2, R.kind === 'porta' ? 'pry' : 'dig', () => {
       for (const [k, n] of R.req) takeItems(k, n);
-      S.rooms[id] = 1; SV.advance(R.h * 60, { work: true }); S.fat = Math.min(100, S.fat + R.h * 6); SV.fade = 1.4;
+      S.rooms[id] = 1; SV.advance(R.h * 60, { work: true }); SV.fade = 1.4;
       this.rebuild('sub'); NPC.needSnap = true; gainSk('vigor', R.h * 3); gainXP(120 * R.h, 'abrigo'); AU.play('door');
       toast(`${R.n} aberta. Você trabalhou ${R.h} h. ${SV.stamp()}.`, 'good'); save(); this.hud();
     }, { aim: Math.atan2(doorSpot(id)[1] - this.P.y + (ROOMS[id].door[1] === 12 ? -20 : 20), doorSpot(id)[0] - this.P.x) });
@@ -558,7 +559,7 @@ Object.assign(HO, {
   stovePanel() {
     const bs = S.bs, burning = bs.stove > 0, wood = haveCount('firewood');
     let h = `<p>Fogão de ferro (burzhuika). Aquece o bunker inteiro sem eletricidade e cozinha. ${burning ? `Queima por mais <b>${SV.dur(bs.stove)}</b>.` : '<b>Apagado.</b>'} Abrigo: <b>${Math.round(bs.bt)} °C</b>.</p>
-      <p class="mut" style="font-size:12px">Cada lenha queima 5 h. Abaixo de 14 °C você não se cura no abrigo e cansa mais; abaixo de 8 °C o corpo esfria.</p>
+      <p class="mut" style="font-size:12px">Cada lenha queima 5 h. Com o bunker a 14 °C ou mais, dormir 4 h no beliche deixa você descansado para a próxima incursão. Comida quente antes de sair faz a fome e a sede caírem mais devagar no começo.</p>
       <div class="row"><button class="pri" data-act="swood" ${wood && bs.stove <= 600 ? '' : 'disabled'}>${burning ? 'Pôr mais lenha' : 'Acender com lenha'} (você tem ${wood})</button></div>`;
     h += '<h3>Cozinhar</h3>' + (burning ? '' : '<p class="mut">Acenda o fogão para cozinhar.</p>') + '<div class="cards">' + Object.keys(COOK).map(k => {
       const c = COOK[k], have = haveCount(k), w = !c.water || haveCount('water') >= c.water, out = I[k].cook;

@@ -6,9 +6,9 @@ let S = null;
 
 // ---------- salvamento ----------
 function newSave() {
-  const s = { v: 4, created: Date.now(), t: Date.now(), level: 1, xp: 0, perks: {}, sk: {}, hp: 100, en: 90, hy: 90,
+  const s = { v: 5, created: Date.now(), t: Date.now(), level: 1, xp: 0, perks: {}, sk: {}, hp: 100, en: 90, hy: 90,
     clock: CLOCK_START, fat: 10, heat: 100, wet: 0, warm: 0, w: newWounds(), diff: { ...DIFF.stalker, preset: 'stalker' },
-    eq: { hat: null, helm: null, mask: null, coat: null, armor: null, rig: null, gloves: null, boots: null, pack: null, pouch: null, prim: null, sec: null, melee: null },
+    eq: { hat: null, helm: null, mask: null, coat: null, armor: null, rig: null, gloves: null, boots: null, pack: null, prim: null, sec: null, melee: null, q0: null, q1: null, q2: null, q3: null, q4: null, q5: null },
     pockets: newGrid(4, 1), stash: newGrid(10, 30), mods: { estoque: 1 }, crafts: {}, water: { t: CLOCK_START, n: 0 },
     rep: { volkov: 0, irina: 0, tolik: 0 }, quests: {}, stats: { raids: 0, surv: 0, deaths: 0, mia: 0, kills: 0, elders: 0, earned: 0 }, intro: false };
   return fixSave(s);
@@ -45,6 +45,19 @@ function fixSave(s) {
     s.rooms = rooms; for (const [k, n] of [['pa', 1], ['tabuas', 2], ['fuel', 1]]) addMany(s.stash, k, n);
     s.v = 4; s.migrated = (s.migrated || 0) | 4;
   }
+  // v5: mochilas definem grade, bolsos seguros, atalhos e carga; o antigo bolso seguro sai; consumíveis empilham
+  if ((s.v || 1) < 5) {
+    const extra = [], bonus = [];
+    if (s.eq.pouch) { const p = s.eq.pouch; if (p.g) extra.push(...p.g.items.map(e => e.it)); if (p.k === 'maleta') bonus.push('expedicao'); }
+    delete s.eq.pouch;
+    const scrub = g => { if (!g) return; g.items = g.items.filter(e => { if (e.it.k === 'pouch' || e.it.k === 'maleta') { if (e.it.g) extra.push(...e.it.g.items.map(x => x.it)); if (e.it.k === 'maleta') bonus.push('expedicao'); return false; } if (I[e.it.k].pk) extra.push(...fitPack(e.it)); return true; }); };
+    for (const g of [s.stash, s.pockets, s.trunk, s.bau]) scrub(g);
+    for (const k of ['rig', 'pack']) if (s.eq[k]) { if (I[s.eq[k].k].pk) extra.push(...fitPack(s.eq[k])); scrub(s.eq[k].g); }
+    for (const g of [s.stash, s.trunk, s.bau]) if (g) compactGrid(g);
+    for (const it of extra) gridAdd(s.stash, it); for (const k of bonus) addMany(s.stash, k, 1);
+    s.v = 5; s.migrated = (s.migrated || 0) | 8; s.migBonus = bonus.length;
+  }
+  for (let i = 0; i < QUICK_MAX; i++) if (!(('q' + i) in s.eq)) s.eq['q' + i] = null;
   for (const k in MODS) if (!(k in s.mods)) s.mods[k] = 0;
   for (const k in TRADERS) if (!(k in s.rep)) s.rep[k] = 0;
   BASE.fix(s);
@@ -56,7 +69,7 @@ function fixSave(s) {
 function starterKit() {
   S.eq.sec = mkItem('makarov'); S.eq.sec.mag.rd = 'N'.repeat(8);
   S.eq.hat = mkItem('gorro'); S.eq.coat = mkItem('telogreika'); S.eq.gloves = mkItem('luvas_la'); S.eq.boots = mkItem('coturno');
-  S.eq.melee = mkItem('pipe'); S.eq.pack = mkItem('sacola'); S.eq.pouch = mkItem('pouch');
+  S.eq.melee = mkItem('pipe'); S.eq.pack = mkItem('sacola'); S.eq.q0 = mkItem('bandage', 2);
   const m2 = mkItem('mag_pm'); m2.rd = 'N'.repeat(8); gridAdd(S.pockets, m2); gridAdd(S.pockets, mkItem('bandage', 1)); gridAdd(S.pockets, mkItem('a918', 24));
   addMany(S.eq.pack.g, 'water', 1); addMany(S.eq.pack.g, 'tushonka', 1);
   for (const [k, n] of [['rub', 15000], ['a918', 60], ['mag_pm', 1], ['bandage', 3], ['ai2', 1], ['water', 3], ['tushonka', 2], ['kasha', 2], ['tea', 2], ['coffee', 1], ['hardhat', 1], ['firewood', 4], ['nails', 4], ['tabuas', 4], ['pa', 1], ['tape', 1], ['cloth', 2], ['matches', 2], ['knife', 1], ['primus', 1], ['tourniquet', 1], ['splint', 1], ['pills', 1]]) addMany(S.stash, k, n);
@@ -70,8 +83,8 @@ function loadSave() { try { const j = localStorage.getItem(SAVE_KEY); return j ?
 const hasPerk = k => !!(S && S.perks[k]);
 const skl = k => S.sk[k].lv;
 const maxHp = () => 100 + (hasPerk('coracao') ? 20 : 0);
-const carryCap = () => Math.round((32 + skl('vigor') * .8 + (hasPerk('mula') ? 12 : 0) + SV.capMod()) * 10) / 10;
-const maxStam = () => 100 * (1 + skl('resist') * .02) * (hasPerk('pulmao') ? 1.3 : 1) * (S.fat > 85 ? .8 : 1);
+const carryCap = () => Math.round((32 + skl('vigor') * .8 + (hasPerk('mula') ? 12 : 0) + packDef().cap + SV.capMod()) * 10) / 10;
+const maxStam = () => 100 * (1 + skl('resist') * .02) * (hasPerk('pulmao') ? 1.3 : 1) * (S.fat > 85 ? .8 : 1) * (GAME.mode === 'raid' && RAID.rested ? 1.1 : 1);
 const perkPts = () => S.level - 1 - Object.keys(S.perks).length;
 const skNeed = lv => 40 + lv * 30;
 function gainSk(k, a) {
@@ -108,6 +121,11 @@ function useItem(it, f) {
   if (d.fire) { if (raid) SV.lightFire(it); else toast('No abrigo, cozinhe na cozinha. Na zona, isto acende fogo.'); return; }
   if (d.sew) { if (raid) RAID.startUse(it, { t: 6, name: 'Remendando', fn: () => { if (locateItem(it) && SV.sew(it)) { it.ch = (it.ch ?? d.ch) - 1; if (it.ch <= 0) removeOne(it); onInvChange(); } } }); else if (SV.sew(it)) { it.ch = (it.ch ?? d.ch) - 1; if (it.ch <= 0) removeOne(it); if (INV.open) INV.render(); onInvChange(); } return; }
   if (!d.med && !d.fd) return;
+  if (d.fd && !raid) { // no abrigo não há fome nem sede: só a refeição quente conta, como preparo para a incursão
+    if (!d.fd.warm) { toast('No abrigo você não passa fome nem sede. Leve para a zona, ou coma algo quente antes de sair.'); return; }
+    (S.comfort = S.comfort || {}).meal = S.clock; removeOne(it); AU.play(d.fd.hy > 20 ? 'drink' : 'eat'); toast('Refeição quente: na próxima incursão, fome e sede caem pela metade na primeira meia hora (vale por 6 h).', 'good');
+    if (INV.open) INV.render(); onInvChange(); return;
+  }
   if (d.med && !SV.medNeed(d)) { toast(SV.medWhy(d)); return; }
   if (raid) { RAID.startUse(it); return; }
   applyItem(it);
@@ -138,7 +156,7 @@ function applyItem(it) {
 function dropToGround(f) { if (GAME.mode !== 'raid') return false; return RAID.drop(f); }
 function onPickup(it) { }
 let saveTimer = 0;
-function onInvChange() { if (GAME.mode === 'base') { saveTimer = .5; HO.hud(); } else if (GAME.mode === 'raid') RAID.hudT = 0; }
+function onInvChange() { fixQuick(); if (GAME.mode === 'base') { saveTimer = .5; HO.hud(); } else if (GAME.mode === 'raid') RAID.hudT = 0; }
 
 // ---------- missões ----------
 const zoneText = (map, z) => z === 'posto' ? 'o posto militar' : z;
@@ -245,22 +263,24 @@ const INTRO = `<h2>Outubro de 1994</h2><div class="lore">
 <p>Você é um batedor do <b>Posto 7</b>, um velho bunker de defesa civil na borda da zona. Entre, pegue o que puder e saia vivo. O que você traz de volta paga a comida, as armas e as melhorias do abrigo.</p></div>`;
 const HOWTO = `<h2>Como jogar</h2><ul>
 <li><kbd>WASD</kbd> anda · <kbd>Shift</kbd> corre · <kbd>C</kbd> agacha (na zona) · mouse mira · clique atira · botão direito mira com precisão</li>
-<li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> trocam a arma · <kbd>R</kbd> troca o pente (duas vezes: rápido, larga o vazio) · <kbd>B</kbd> desengasga · <kbd>T</kbd> confere a munição · <kbd>F</kbd> golpe rápido · <kbd>G</kbd> granada · <kbd>H</kbd> cura rápida</li>
+<li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> trocam a arma · <kbd>4</kbd>–<kbd>9</kbd> usam os atalhos da mochila · <kbd>R</kbd> troca o pente (duas vezes: rápido, larga o vazio) · <kbd>B</kbd> desengasga · <kbd>T</kbd> confere a munição · <kbd>F</kbd> golpe rápido · <kbd>G</kbd> granada · <kbd>H</kbd> cura rápida</li>
 <li><b>Pentes:</b> são itens com a munição dentro. R só usa pentes do colete de carga e dos bolsos. Arraste munição sobre um pente ou arma para encher (na zona, bala a bala; atirar interrompe). O HUD mostra só se está cheio, na metade ou no fim: T mostra o número exato.</li>
 <li><b>Armas:</b> travam mais quando gastas ou com munição ruim (velha, úmida, artesanal); a da zona só revela a qualidade quando examinada ou usada. Armeiro (bancada ou Tab → arma) monta miras, silenciadores, coronhas, lanterna, laser, empunhadura e pentes; conserto de campo baixa o estado máximo, bancada e Volkov não.</li>
-<li><b>Abrigo:</b> dois níveis, o bunker e o pátio (escada no salão). Salas entulhadas pedem tábuas, pregos e pá; portas emperradas, parafusos e pé de cabra; o trabalho leva horas do relógio. Diesel move o gerador (≈1 galão a cada 10 h); sem ele a luz cai, a produção para e o frio entra. Fogão a lenha aquece sem eletricidade; abaixo de 14 °C você não se cura. Lampiões de querosene gastam fósforo.</li>
-<li><b>UAZ (garagem):</b> destino, hora de chegada, seguro com Volkov (12% do valor; o que voltar chega em 24 h) ou um kit de saqueador grátis (seu equipamento fica no abrigo; o que trouxer vai para o porta-malas). Meio galão por viagem; sem diesel, a pé (2 h).</li>
+<li><b>Abrigo:</b> fabricar, cozinhar, organizar e se preparar. Fome, sede, cansaço e frio só existem na zona: toda incursão começa alimentado e descansado, e na volta a Irina trata os ferimentos. Dois níveis, o bunker e o pátio (escada no salão). Salas entulhadas pedem tábuas, pregos e pá; portas emperradas, parafusos e pé de cabra. Diesel move o gerador (≈1 galão a cada 10 h): luz e produção. Fogão a lenha aquece e cozinha.</li>
+<li><b>Conforto:</b> comida quente antes de sair faz a fome e a sede caírem pela metade na primeira meia hora; dormir 4 h no beliche com o bunker a 14 °C ou mais dá +10% de fôlego na incursão.</li>
+<li><b>UAZ (garagem):</b> destino, hora de chegada, seguro com Volkov (12% do valor; o que voltar chega em 24 h) ou um kit de saqueador grátis com saco de lona, sem bolso seguro (seu equipamento fica no abrigo; o que trouxer vai para o porta-malas, e o Volkov troca o saco por uma mochila).</li>
 <li><b>Moradores:</b> refugiados chegam pelo rádio e por missões (até 8). Saem em expedições próprias e voltam com saque para o baú do salão.</li>
 <li><kbd>E</kbd> interage e vasculha · <kbd>Tab</kbd> inventário · <kbd>L</kbd> lanterna · <kbd>M</kbd> mapa (precisa do item) · <kbd>O</kbd> mostra as extrações</li>
 <li><b>Extração:</b> vá até uma das saídas listadas no canto e fique 7 s dentro dela. Algumas pedem chave ou pagamento.</li>
-<li><b>Morte:</b> no padrão, perde tudo o que levou, menos o que está no <b>bolso seguro</b> (a regra muda conforme a dificuldade escolhida). O tempo da incursão acabou? Desaparecido: mesma regra.</li>
+<li><b>Morte:</b> no padrão, perde tudo o que levou, menos o que está nos <b>bolsos seguros da mochila</b> (a regra muda conforme a dificuldade escolhida). O tempo da incursão acabou? Desaparecido: mesma regra.</li>
+<li><b>Mochilas:</b> cada uma define a grade, os bolsos seguros, os atalhos (teclas 4–9: remédio, comida, granada) e a carga extra. Saqueador tem mais espaço e bolsos seguros; Combate, mais carga e o colete pesa metade; Tática, mais atalhos e uso 25% mais rápido. Só se troca a mochila no abrigo. Comida, remédios e materiais empilham.</li>
 <li><b>✓ encontrado na zona:</b> itens trazidos da zona. Algumas missões só aceitam esses.</li>
 <li><b>Módulos:</b> construa com materiais e rublos, produza itens, negocie com 3 comerciantes e cumpra missões. Ganhe níveis para talentos; as habilidades sobem com o uso.</li>
 <li><b>Grays:</b> os comuns atacam de perto; os psíquicos atacam a mente à distância (máscara de gás reduz); os anciões se teleportam.</li>
-<li><b>Relógio:</b> no abrigo 1 s = 1 min de jogo; cada viagem leva 1 h (2 h a pé); à noite (20h–6h) a zona é escura e mais perigosa. Durma no colchonete ou nos beliches.</li>
-<li><b>Frio:</b> gorro, casaco, luvas e botas isolam; capacete sobre o gorro aquece menos; roupa molhada (lama, água) quase não aquece. Fogareiro ou lenha + fósforos acendem fogo na zona: aquece, seca e cozinha (E perto do fogo).</li>
-<li><b>Ferimentos:</b> sangramento leve (bandagem), hemorragia (torniquete ou kit cirúrgico), fraturas (tala), dor (analgésico), torção (bandagem), infecção (antibiótico). <kbd>H</kbd> trata o mais grave primeiro.</li>
-<li><b>Peso:</b> leve, pesado, sobrecarregado e crítico. Comer e beber bem dá +4 kg; Vigor sobe a carga.</li>
+<li><b>Relógio:</b> no abrigo 1 s = 1 min de jogo; cada viagem leva 1 h; à noite (20h–6h) a zona é escura e mais perigosa. Dormir passa o tempo.</li>
+<li><b>Frio (na zona):</b> gorro, casaco, luvas e botas isolam; capacete sobre o gorro aquece menos; roupa molhada (lama, água) quase não aquece. Fogareiro ou lenha + fósforos acendem fogo na zona: aquece, seca e cozinha (E perto do fogo).</li>
+<li><b>Ferimentos:</b> sangramento leve (bandagem), hemorragia (torniquete ou kit cirúrgico), fraturas (tala), dor (analgésico), torção (bandagem), infecção (antibiótico). <kbd>H</kbd> trata o mais grave primeiro. Na volta ao abrigo, a Irina trata tudo.</li>
+<li><b>Peso:</b> leve, pesado, sobrecarregado e crítico. A mochila dá carga extra; comer e beber bem dá +4 kg; Vigor sobe a carga.</li>
 <li><b>Ícones</b> no canto só aparecem quando algo está fora do normal. Detalhes em Tab → Condição.</li></ul>`;
 
 function startNewGame(diff) {
@@ -276,13 +296,15 @@ Object.assign(ACT, {
       if (m & 1) h += '<h2>Atualização: sobrevivência</h2><p>Agora há relógio do jogo, frio e roupas, ferimentos (sangramento leve e forte, fraturas, dor, infecção), cansaço e sono, comida crua e cozida e faixas de peso.</p><p>Foram deixados no depósito: gorro, telogreika, luvas, coturnos, fogareiro, trigo-sarraceno, chá, torniquete, tala e analgésicos. Vista as roupas antes de sair.</p>';
       if (m & 2) h += `<h2>Atualização: armas</h2><p>Pentes agora são itens com a munição dentro: <kbd>R</kbd> troca pelo pente mais cheio do colete ou dos bolsos (duas vezes R: larga o vazio no chão, mais rápido). Arraste munição sobre o pente para enchê-lo.</p><p>Armas travam (<kbd>B</kbd> desengasga), gastam com o uso e aceitam acessórios (bancada → Armeiro). <kbd>T</kbd> confere a munição. Munição achada na zona pode ser velha ou úmida.</p><p>A munição que estava nas suas armas foi para pentes. No depósito: 2 pentes PM e um kit de reparo de campo.</p>`;
       if (m & 4) h += `<h2>Atualização: o abrigo</h2><p>O Posto 7 agora tem dois níveis: o bunker embaixo e o pátio com a garagem em cima (escada no salão). Salas fechadas precisam de trabalho: entulho (tábuas, pregos e pá) ou porta emperrada (parafusos e pé de cabra). As salas dos módulos que você já tinha foram abertas.</p><p>O gerador gasta diesel (cerca de 1 galão a cada 10 h com tudo ligado); sem diesel, a luz cai, a produção para e o bunker esfria. O fogão a lenha aquece sem eletricidade. Abrigo frio: sem cura e mais cansaço.</p><p>A incursão sai do UAZ, na garagem: escolha destino, horário, seguro (Volkov) ou um kit de saqueador. Refugiados chegam pelo rádio e por missões e trazem saque para o baú.</p><p>No depósito: pá de sapador, 2 tábuas e 1 galão de diesel.</p>`;
-      modal(h);
+      if (m & 8) h += `<h2>Atualização: mochilas e preparo</h2><p>Fome, sede, cansaço e frio agora só existem na zona: toda incursão começa alimentado e descansado, e na volta a Irina trata os ferimentos. Comida quente antes de sair e uma noite no beliche com o bunker aquecido dão bônus na incursão. O UAZ não gasta mais diesel.</p><p>A mochila agora define a grade, os <b>bolsos seguros</b> (voltam com você se morrer), os <b>atalhos</b> (teclas 4 a 9: remédio, comida, granada) e a carga extra. Há três estilos: Saqueador (espaço), Combate (carga; o colete pesa metade) e Tática (atalhos). O antigo bolso seguro saiu: o conteúdo foi para o depósito${S.migBonus ? ', e a maleta virou uma Mochila de expedição' : ''}. Comida, remédios e materiais agora empilham; o depósito foi reorganizado.</p>`;
+      delete S.migBonus; modal(h);
     }
   },
   newgame() {
     if (hasSave()) modal('<h2>Novo jogo</h2><p>Isto apaga o progresso salvo. Continuar?</p>', [['Cancelar'], ['Apagar e começar', () => SV.diffModal(), 'pri']]); else SV.diffModal();
   },
   howto() { modal(HOWTO); },
+  compact() { const ok = compactGrid(S.stash); INV.render(); save(); toast(ok ? 'Pilhas juntas e depósito organizado.' : 'Não deu para reorganizar: o depósito está cheio demais.'); },
   closeinv() { INV.hide(); }, closepanel() { closePanel(); },
   resume() { $('#pause').classList.add('hidden'); GAME.paused = false; },
   mute() { AU.setMute(!AU.muted); try { localStorage.setItem('zonacinza.mute', AU.muted ? '1' : ''); } catch (e) { } pauseMenu(); },

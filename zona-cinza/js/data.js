@@ -113,12 +113,20 @@ const I = {
   galocha: { n: 'Galochas', ic: 'p:galocha', w: 2, h: 2, p: 2600, wt: 1, cat: 'roupa', slot: 'boots', cl: { ins: 1, wp: 1, dur: 70 }, d: 'Frias, mas a lama e o pântano não entram.' },
   // ---- equipamentos-contêiner ----
   rig: { n: 'Colete de carga', ic: 'p:rig', w: 2, h: 2, p: 9000, wt: .8, cat: 'equipamento', slot: 'rig', grid: [4, 2] },
-  sacola: { n: 'Sacola esportiva', ic: 'p:pack_s', w: 3, h: 2, p: 4000, wt: .5, cat: 'equipamento', slot: 'pack', grid: [4, 3], look: 'small' },
-  mochila: { n: 'Mochila de lona', ic: 'p:pack_s', w: 3, h: 3, p: 11000, wt: .9, cat: 'equipamento', slot: 'pack', grid: [5, 4], look: 'small', tint: 'sepia(.5)' },
-  rd54: { n: 'Mochila RD-54', ic: 'p:pack_b', w: 4, h: 4, p: 32000, wt: 1.4, cat: 'equipamento', slot: 'pack', grid: [5, 6], look: 'big' },
-  pouch: { n: 'Bolsa de documentos', ic: 'p:pouch', w: 2, h: 2, p: 0, wt: .2, cat: 'seguro', slot: 'pouch', grid: [2, 2], nosell: 1, d: 'Contêiner seguro: o que está aqui volta com você mesmo se morrer.' },
-  maleta: { n: 'Maleta segura', ic: 'p:pouch', w: 3, h: 3, p: 0, wt: .6, cat: 'seguro', slot: 'pouch', grid: [3, 3], nosell: 1, tint: 'sepia(.7) saturate(2)', d: 'Contêiner seguro maior (3x3).' },
-  // ---- médicos ----
+  // mochilas: pk = { t: tipo, lv: nível, safe: bolsos seguros, quick: atalhos, cap: kg a mais }. A grade é a do item.
+  saco: { n: 'Saco de lona', ic: 'p:pack_s', w: 3, h: 2, p: 1500, wt: .3, cat: 'equipamento', slot: 'pack', grid: [4, 3], look: 'small', tint: 'grayscale(.8) brightness(.9)', pk: { t: 'kit', lv: 0, safe: 0, quick: 2, cap: 0 } },
+  sacola: { n: 'Sacola esportiva', ic: 'p:pack_s', w: 3, h: 2, p: 6000, wt: .5, cat: 'equipamento', slot: 'pack', grid: [5, 4], look: 'small', pk: { t: 'saq', lv: 1, safe: 1, quick: 2, cap: 2 } },
+  mochila: { n: 'Mochila de turista', ic: 'p:pack_s', w: 3, h: 3, p: 18000, wt: .9, cat: 'equipamento', slot: 'pack', grid: [6, 5], look: 'small', tint: 'sepia(.5)', pk: { t: 'saq', lv: 2, safe: 2, quick: 2, cap: 4 } },
+  expedicao: { n: 'Mochila de expedição', ic: 'p:pack_b', w: 4, h: 4, p: 48000, wt: 1.6, cat: 'equipamento', slot: 'pack', grid: [7, 6], look: 'big', tint: 'sepia(.6) hue-rotate(-20deg)', pk: { t: 'saq', lv: 3, safe: 3, quick: 3, cap: 6 } },
+  assalto: { n: 'Mochila de assalto', ic: 'p:pack_s', w: 3, h: 2, p: 7000, wt: .7, cat: 'equipamento', slot: 'pack', grid: [4, 4], look: 'small', tint: 'hue-rotate(40deg) saturate(.7) brightness(.8)', pk: { t: 'com', lv: 1, safe: 1, quick: 3, cap: 6 } },
+  rd54: { n: 'Mochila RD-54', ic: 'p:pack_b', w: 3, h: 3, p: 22000, wt: 1.4, cat: 'equipamento', slot: 'pack', grid: [5, 5], look: 'big', pk: { t: 'com', lv: 2, safe: 1, quick: 3, cap: 10 } },
+  paraq: { n: 'Mochila de paraquedista', ic: 'p:pack_b', w: 4, h: 4, p: 52000, wt: 1.9, cat: 'equipamento', slot: 'pack', grid: [5, 6], look: 'big', tint: 'hue-rotate(60deg) saturate(.6) brightness(.75)', pk: { t: 'com', lv: 3, safe: 2, quick: 4, cap: 14 } },
+  patrulha: { n: 'Bolsa de patrulha', ic: 'p:pack_s', w: 2, h: 2, p: 6500, wt: .4, cat: 'equipamento', slot: 'pack', grid: [4, 3], look: 'small', tint: 'grayscale(.4) brightness(.75)', pk: { t: 'tat', lv: 1, safe: 1, quick: 4, cap: 3 } },
+  tatica: { n: 'Mochila tática', ic: 'p:pack_s', w: 3, h: 2, p: 20000, wt: .8, cat: 'equipamento', slot: 'pack', grid: [5, 4], look: 'small', tint: 'grayscale(.6) brightness(.6)', pk: { t: 'tat', lv: 2, safe: 1, quick: 5, cap: 5 } },
+  batedor: { n: 'Mochila de batedor', ic: 'p:pack_b', w: 3, h: 3, p: 50000, wt: 1.2, cat: 'equipamento', slot: 'pack', grid: [5, 5], look: 'big', tint: 'grayscale(.5) brightness(.55)', pk: { t: 'tat', lv: 3, safe: 2, quick: 6, cap: 7 } },
+  // antigos bolsos seguros (substituídos pelos bolsos seguros da mochila; só para converter saves antigos)
+  pouch: { n: 'Bolsa de documentos', ic: 'p:pouch', w: 2, h: 2, p: 0, wt: .2, cat: 'seguro', grid: [2, 2], nosell: 1, d: 'Antigo bolso seguro.' },
+  maleta: { n: 'Maleta segura', ic: 'p:pouch', w: 3, h: 3, p: 0, wt: .6, cat: 'seguro', grid: [3, 3], nosell: 1, tint: 'sepia(.7) saturate(2)', d: 'Antigo bolso seguro.' },
   bandage: { n: 'Bandagem', ic: 'bandage', w: 1, h: 1, p: 1400, wt: .05, cat: 'médico', med: { bleed: 1, sprain: 1, hp: 4, time: 2.2 }, d: 'Estanca sangramento leve e enfaixa torção. Não segura sangramento forte.' },
   impband: { n: 'Atadura improvisada', ic: 'cotton', w: 1, h: 1, p: 450, wt: .05, cat: 'médico', med: { bleed: 1, sprain: 1, hp: 1, time: 3.2, dirty: .3 }, tint: 'sepia(.6) brightness(.8)', d: 'Pano rasgado. Estanca sangramento leve, mas pode infeccionar.' },
   tourniquet: { n: 'Torniquete', ic: 'p:tourniquet', w: 1, h: 1, p: 3800, wt: .1, cat: 'médico', med: { hbleed: 1, time: 2.6 }, d: 'Para sangramento forte.' },
@@ -163,7 +171,7 @@ const I = {
   tube: { n: 'Válvula de rádio', ic: 'p:tube', w: 1, h: 1, p: 7000, wt: .1, cat: 'material' },
   circuit: { n: 'Placa de circuito', ic: 'p:circuit', w: 1, h: 1, p: 11000, wt: .1, cat: 'material' },
   gunparts: { n: 'Peças de arma', ic: 'p:gunparts', w: 2, h: 1, p: 8500, wt: .8, cat: 'material' },
-  fuel: { n: 'Galão de diesel', ic: 'p:fuel', w: 2, h: 2, p: 8000, wt: 9, cat: 'material', d: 'Um galão. O gerador gasta cerca de 1 a cada 10 h com tudo ligado; o UAZ gasta meio por viagem. Abasteça andando até eles.' },
+  fuel: { n: 'Galão de diesel', ic: 'p:fuel', w: 2, h: 2, p: 8000, wt: 9, cat: 'material', d: 'Um galão. O gerador gasta cerca de 1 a cada 10 h com tudo ligado. Abasteça andando até ele.' },
   filter: { n: 'Filtro de gás', ic: 'p:filter', w: 1, h: 1, p: 5000, wt: .3, cat: 'material' },
   matches: { n: 'Fósforos', ic: 'p:matches', w: 1, h: 1, p: 400, wt: .05, cat: 'escambo', ch: 10, d: 'Acendem fogueira e fogareiro. 10 palitos por caixa.' },
   cig: { n: 'Papirosas', ic: 'p:cig', w: 1, h: 1, p: 1300, wt: .05, cat: 'escambo' },
@@ -188,6 +196,18 @@ const I = {
   map_vos: { n: 'Mapa de Vostok-12', ic: 'p:map', w: 2, h: 1, p: 14000, wt: .05, cat: 'mapa', map: 'vostok', tint: 'hue-rotate(40deg)', d: 'Com ele no inventário, a tecla M mostra o mapa.' },
 };
 for (const k in I) { I[k].id = k; I[k].st = I[k].st || 1; }
+// pilhas: consumíveis e materiais empilham; armas, roupas, proteção, mochilas e pentes não
+const STACKS = {
+  10: ['nails', 'bolts', 'tape', 'wires', 'cloth', 'matches', 'cig', 'tube', 'watch', 'chain', 'photo', 'dogtag'],
+  5: ['scrap', 'gunparts', 'kerosene', 'circuit', 'filter', 'bandage', 'impband', 'tourniquet', 'pills', 'antib', 'coffee', 'tea', 'tea_c', 'kasha', 'kasha_c', 'tush_c', 'potato_b', 'tushonka', 'bread', 'condmilk', 'potato', 'stew', 'gtissue', 'implant', 'alloy'],
+  3: ['water', 'firewood', 'tabuas', 'lemon', 'racao', 'samogon', 'splint', 'psicrystal', 'battery'],
+};
+for (const n in STACKS) for (const k of STACKS[n]) { const d = I[k]; if (d && !d.grid && !d.wp && !d.mg && !d.cl && !d.ar && !(d.med && d.med.res)) d.st = Math.max(d.st, +n); }
+// mochilas: descrição gerada a partir dos números
+const PACK_T = { kit: 'Kit de saqueador', saq: 'Saqueador', com: 'Combate', tat: 'Tática' };
+for (const k in I) { const d = I[k], p = d.pk; if (!p) continue;
+  d.d = `${PACK_T[p.t]}${p.lv ? ' · nível ' + p.lv : ''}. Grade ${d.grid[0]}x${d.grid[1]}, ${p.safe ? p.safe + ' bolso' + (p.safe > 1 ? 's' : '') + ' seguro' + (p.safe > 1 ? 's' : '') : 'sem bolso seguro'}, ${p.quick} atalhos${p.cap ? `, +${p.cap} kg de carga` : ''}.` +
+    (p.t === 'com' ? ' O colete à prova de balas pesa metade.' : p.t === 'tat' ? ' Itens dos atalhos são usados 25% mais rápido.' : p.t === 'kit' ? ' Extraindo com ele, o Volkov troca por uma mochila de nível 1.' : ''); }
 const AMMO_K = {}; for (const k in I) if (I[k].am && !AMMO_K[I[k].am]) AMMO_K[I[k].am] = k;
 const AMMO_FOR = cal => AMMO_K[cal];
 
@@ -199,7 +219,7 @@ const LOOT = {
   caixa: [['kerosene', .6], ['kasha', 1], ['galocha', .2], ['firewood', 4], ['nails', 3], ['bolts', 3], ['scrap', 3], ['tape', 2], ['wires', 2], ['potato', 2], ['cloth', 2], ['fuel', .8], ['tabuas', 3]],
   ferramentas: [['gunkit', .25], ['kerosene', 1], ['sewkit', .4], ['bolts', 4], ['nails', 4], ['tape', 3], ['wires', 3], ['scrap', 2], ['gunparts', .8], ['crowbar', .5], ['hatchet', .5], ['pa', .3], ['tabuas', 1.5], ['filter', .6], ['battery', .4]],
   medico: [['tourniquet', 1.5], ['splint', 1.5], ['antib', .8], ['impband', 1], ['surgkit', .15], ['bandage', 5], ['ai2', 2.5], ['pills', 3], ['stim', .6], ['medbox', .3], ['cloth', 2], ['filter', .8]],
-  militar: [['mag_ak30', 1.2], ['mag_ak545', 1], ['mag_pm', .8], ['mag_rpk45', .25], ['mag_svd', .2], ['kobra', .25], ['qch', .4], ['comp', .3], ['stock_fold', .3], ['tlight', .3], ['grip', .25], ['gunkit', .3], ['ak74', .12], ['sks', .2], ['aps', .12], ['rpk', .05], ['a939', .2], ['pso1', .06], ['pbs4', .05], ['sobretudo', .35], ['coturno', .5], ['luvas_couro', .4], ['ushanka', .3], ['balaclava', .3], ['tourniquet', .5], ['splint', .4], ['primus', .2], ['a918', 3], ['a545', 2], ['a76239', 1.5], ['a12', 2], ['a76254', .6], ['f1', .7], ['makarov', .6], ['aks74u', .25], ['akm', .12], ['ssh68', .4], ['v6b2', .25], ['rig', .5], ['gp5', .4], ['dogtag', 1], ['gunparts', 1], ['racao', .7]],
+  militar: [['assalto', .2], ['patrulha', .2], ['rd54', .06], ['tatica', .05], ['mag_ak30', 1.2], ['mag_ak545', 1], ['mag_pm', .8], ['mag_rpk45', .25], ['mag_svd', .2], ['kobra', .25], ['qch', .4], ['comp', .3], ['stock_fold', .3], ['tlight', .3], ['grip', .25], ['gunkit', .3], ['ak74', .12], ['sks', .2], ['aps', .12], ['rpk', .05], ['a939', .2], ['pso1', .06], ['pbs4', .05], ['sobretudo', .35], ['coturno', .5], ['luvas_couro', .4], ['ushanka', .3], ['balaclava', .3], ['tourniquet', .5], ['splint', .4], ['primus', .2], ['a918', 3], ['a545', 2], ['a76239', 1.5], ['a12', 2], ['a76254', .6], ['f1', .7], ['makarov', .6], ['aks74u', .25], ['akm', .12], ['ssh68', .4], ['v6b2', .25], ['rig', .5], ['gp5', .4], ['dogtag', 1], ['gunparts', 1], ['racao', .7]],
   cofre: [['rub', 5], ['usd', 3], ['chain', 2], ['watch', 2], ['docs', 0], ['labdocs', 0], ['key_post', .3]],
   eletronica: [['tube', 3], ['circuit', 2], ['wires', 3], ['battery', 1], ['tape', 2], ['flashlight', 1]],
   corpo: [['mag_pm', .8], ['mag_ak545', .5], ['mag_ak30', .4], ['mag_tt', .4], ['psm', .1], ['a54518', .4], ['tourniquet', .5], ['coffee', .6], ['tea', .5], ['luvas_la', .5], ['gorro', .4], ['rub', 3], ['a918', 2], ['a545', 1], ['bandage', 2], ['ai2', 1], ['tushonka', 1], ['water', 1], ['dogtag', 2], ['cig', 2], ['makarov', .3], ['map_les', .3], ['key_sov', .1]],
@@ -228,11 +248,11 @@ const TRADERS = {
   volkov: {
     n: 'Sargento Volkov', t: 'Intendente do cordão', look: { jacket: '#5a6340', pants: '#3f4532', hat: 'cap', armor: true }, buys: ['arma', 'branca', 'munição', 'pente', 'acessório', 'proteção', 'equipamento', 'granada', 'escambo', 'roupa'], buyMul: .55,
     intro: 'Vendo o que o exército "perdeu". Pagamento à vista, sem perguntas.',
-    stock: [[1, 'makarov', 1.15], [1, 'a918', 1.2], [1, 'pipe', 1.1], [1, 'hatchet', 1.15], [1, 'pa', 1.15], [1, 'fuel', 1.3], [1, 'izh81', 1.15], [1, 'a12', 1.2], [1, 'hardhat', 1.1], [1, 'rig', 1.2], [1, 'sacola', 1.2], [1, 'sobretudo', 1.2], [1, 'coturno', 1.2], [1, 'luvas_couro', 1.2], [2, 'ushanka', 1.2], [2, 'balaclava', 1.2], [3, 'parka', 1.25],
-      [2, 'tokarev', 1.15], [2, 'a76225', 1.2], [2, 'aks74u', 1.2], [2, 'a545', 1.25], [2, 'ssh68', 1.2], [2, 'v6b2', 1.2], [2, 'mosin', 1.2], [2, 'a76254', 1.25], [2, 'mochila', 1.2],
+    stock: [[1, 'makarov', 1.15], [1, 'a918', 1.2], [1, 'pipe', 1.1], [1, 'hatchet', 1.15], [1, 'pa', 1.15], [1, 'fuel', 1.3], [1, 'izh81', 1.15], [1, 'a12', 1.2], [1, 'hardhat', 1.1], [1, 'rig', 1.2], [1, 'assalto', 1.2], [1, 'patrulha', 1.2], [1, 'sacola', 1.2], [1, 'sobretudo', 1.2], [1, 'coturno', 1.2], [1, 'luvas_couro', 1.2], [2, 'ushanka', 1.2], [2, 'balaclava', 1.2], [3, 'parka', 1.25],
+      [2, 'tokarev', 1.15], [2, 'a76225', 1.2], [2, 'aks74u', 1.2], [2, 'a545', 1.25], [2, 'ssh68', 1.2], [2, 'v6b2', 1.2], [2, 'mosin', 1.2], [2, 'a76254', 1.25], [2, 'mochila', 1.2], [2, 'rd54', 1.25], [2, 'tatica', 1.25],
       [1, 'mag_pm', 1.2], [1, 'psm', 1.15], [1, 'a54518', 1.2], [1, 'mag_psm', 1.2], [1, 'stock_fold', 1.2], [2, 'mag_tt', 1.2], [2, 'mag_ak545', 1.2], [2, 'sks', 1.2], [2, 'ppsh', 1.2], [2, 'mag_ppsh35', 1.2], [2, 'stock_wood', 1.2], [2, 'qch', 1.2], [2, 'tlight', 1.2], [2, 'sup_pm', 1.25], [2, 'pu', 1.25],
       [3, 'mag_ak30', 1.2], [3, 'mag_rpk45', 1.25], [3, 'mag_svd', 1.25], [3, 'ak74', 1.25], [3, 'aps', 1.25], [3, 'mag_aps', 1.2], [3, 'aps_stock', 1.25], [3, 'saiga', 1.25], [3, 'mag_saiga5', 1.2], [3, 'kobra', 1.25], [3, 'comp', 1.25], [3, 'grip', 1.25], [3, 'laser', 1.3], [3, 'pbs4', 1.3], [3, 'pso1', 1.3], [3, 'mag_bizon', 1.2],
-      [3, 'akm', 1.25], [3, 'a76239', 1.25], [3, 'k6b7', 1.25], [3, 'v6b3', 1.3], [3, 'f1', 1.3], [3, 'rd54', 1.25], [3, 'bizon', 1.2], [3, 'svd', 1.3]],
+      [3, 'akm', 1.25], [3, 'a76239', 1.25], [3, 'k6b7', 1.25], [3, 'v6b3', 1.3], [3, 'f1', 1.3], [3, 'expedicao', 1.3], [3, 'paraq', 1.3], [3, 'batedor', 1.3], [3, 'bizon', 1.2], [3, 'svd', 1.3]],
   },
   irina: {
     n: 'Dra. Irina Lebedeva', t: 'Médica do posto 7', look: { jacket: '#c9c4b5', pants: '#4a4a44', hat: 'scarf' }, buys: ['médico', 'provisão', 'alienígena', 'material'], buyMul: .6,
@@ -270,7 +290,7 @@ const QUESTS = [
   { id: 'r2', tr: 'volkov', req: ['v2'], n: 'O desertor', d: 'Um recruta do cordão largou o posto e está escondido na estação de Lesnoye. Se o cordão achar primeiro, fuzila. Traga-o para cá.', obj: [{ t: 'visit', map: 'lesnoye', zone: 'estacao' }, { t: 'extract', map: 'lesnoye', n: 1 }], rw: { xp: 1600, rub: 8000, ref: 1, rep: .1 } },
   { id: 'r3', tr: 'tolik', req: ['t1'], lvl: 3, n: 'Passagem paga', d: 'Uma família me pagou para entrar no Posto 7. Eu fico com o dinheiro, vocês ficam com eles. Só preciso de comida para a viagem: três latas de carne.', obj: [{ t: 'hand', item: 'tushonka', n: 3 }], rw: { xp: 900, ref: 2, rep: .08 } },
   { id: 'r4', tr: 'irina', req: ['i3'], lvl: 6, n: 'Os do instituto', d: 'Há sobreviventes escondidos perto do Instituto de Vostok-12. Funcionários. Eles viram o que aconteceu. Traga-os.', obj: [{ t: 'visit', map: 'vostok', zone: 'instituto' }, { t: 'extract', map: 'vostok', n: 1 }], rw: { xp: 4000, rub: 20000, ref: 2, rep: .15 } },
-  { id: 't4', tr: 'tolik', req: ['t3'], lvl: 8, n: 'Segredos do instituto', d: 'No laboratório do instituto há um relatório. Vale uma fortuna.', obj: [{ t: 'hand', item: 'labdocs', n: 1 }], rw: { xp: 6000, rub: 70000, items: [['maleta', 1]], rep: .2 } },
+  { id: 't4', tr: 'tolik', req: ['t3'], lvl: 8, n: 'Segredos do instituto', d: 'No laboratório do instituto há um relatório. Vale uma fortuna.', obj: [{ t: 'hand', item: 'labdocs', n: 1 }], rw: { xp: 6000, rub: 70000, items: [['expedicao', 1]], rep: .2 } },
 ];
 
 // ---------- base (abrigo) ----------
@@ -371,7 +391,7 @@ const DIFF = {
   veterano: { n: 'Veterano', d: 'Tudo pesa mais.', food: 1.35, cold: 1.4, fat: 1.3, inj: 1.5, foes: 1.25, death: 'pouch' },
 };
 const DIFF_KEYS = [['food', 'Fome e sede', .5, 2], ['cold', 'Frio', .5, 2], ['fat', 'Cansaço', .5, 2], ['inj', 'Ferimentos', .5, 2], ['foes', 'Quantidade de cinzentos', .6, 1.6]];
-const DEATH_OPTS = { pouch: 'Perde tudo, menos o bolso seguro', clothes: 'Mantém as roupas e o bolso seguro', equip: 'Perde só a bagagem (bolsos, colete de carga e mochila)' };
+const DEATH_OPTS = { pouch: 'Perde tudo, menos os bolsos seguros da mochila', clothes: 'Mantém as roupas e os bolsos seguros', equip: 'Perde só a bagagem (bolsos, colete de carga e mochila); os bolsos seguros voltam' };
 const xpForLevel = l => Math.round(800 * Math.pow(l, 1.45));
 
 // ---------- mapas ----------

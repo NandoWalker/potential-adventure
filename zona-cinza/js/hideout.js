@@ -123,7 +123,7 @@ const HO = {
     const h = `<div class="two"><div><p class="lore">"${T0.intro}"</p><div class="stat"><span>Nível de lealdade</span><b>${ll}</b></div><div class="stat"><span>Reputação</span><b>${(S.rep[tr] * 100).toFixed(0)}</b></div>
       ${nx ? `<p class="mut">Próximo nível de lealdade: personagem nível ${nx.lvl} e reputação ${nx.rep * 100}.</p>` : '<p class="good">Lealdade máxima.</p>'}
       <p class="mut">${T0.buys ? 'Compra: ' + T0.buys.join(', ') + '.' : 'Compra de tudo. Paga mais por material alienígena.'}</p>
-      <div class="row"><button class="pri" data-act="trade:${tr}">Comerciar</button></div></div><div><h3>Missões</h3>${this.questsHTML(tr)}</div></div>`;
+      <div class="row"><button class="pri" data-act="trade:${tr}">Comerciar</button></div>${tr === 'volkov' && findSaco() ? `<h3>Troca do saco de lona</h3><p class="mut" style="font-size:12.5px">"Voltou vivo com o kit? Troco esse saco por uma mochila de verdade. Sem cobrar." O que estiver dentro passa para a nova.</p><div class="row">${['sacola', 'assalto', 'patrulha'].map(k => `<button data-act="saco:${k}" title="${esc(I[k].d)}">${I[k].n}</button>`).join('')}</div>` : ''}</div><div><h3>Missões</h3>${this.questsHTML(tr)}</div></div>`;
     panel(`${T0.n} — ${T0.t}`, h, null, 'tr:' + tr);
   },
   questsHTML(tr, onlyActive) {
@@ -203,7 +203,16 @@ const HO = {
 };
 const fmtTime = s => { s = Math.max(0, Math.ceil(s)); const m = Math.floor(s / 60); return m ? `${m} min ${String(s % 60).padStart(2, '0')} s` : `${s} s`; };
 
+// saco de lona (kit de saqueador) no depósito, porta-malas ou bagagem
+function findSaco() { for (const g of [S.stash, S.trunk, ...carryGrids()]) if (g) for (const e of g.items) if (e.it.k === 'saco') return { g, it: e.it }; return S.eq.pack && S.eq.pack.k === 'saco' ? { slot: 'pack', it: S.eq.pack } : null; }
 Object.assign(ACT, {
+  saco(k) {
+    const f = findSaco(); if (!f || !I[k] || !I[k].pk || I[k].pk.lv !== 1) return;
+    const nw = mkItem(k);
+    if (f.slot) S.eq.pack = nw; else { const e = f.g.items.find(e => e.it === f.it); gridRemove(f.g, f.it); if (gridAdd(S.stash, nw)) { f.g.items.push(e); toast('Libere espaço no depósito.', 'bad'); return; } }
+    let lost = 0; for (const e of f.it.g ? f.it.g.items : []) if (gridAdd(nw.g, e.it) && gridAdd(S.stash, e.it)) lost++;
+    AU.play('coins'); toast(`Volkov trocou o saco de lona por: <b>${I[k].n}</b>${f.slot ? ' (já equipada)' : ' (no depósito)'}.${lost ? ` ${lost} item(ns) não couberam.` : ''}`, 'good'); save(); HO.openTrader('volkov');
+  },
   build(id) {
     const lv = S.mods[id] || 0, nx = MODS[id].lv[lv]; if (!HO.reqOK(nx)) return;
     for (const [k, n] of nx.req || []) takeItems(k, n); if (nx.rub) pay(nx.rub);
