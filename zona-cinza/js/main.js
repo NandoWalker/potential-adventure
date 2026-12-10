@@ -6,7 +6,7 @@ let S = null;
 
 // ---------- salvamento ----------
 function newSave() {
-  const s = { v: 3, created: Date.now(), t: Date.now(), level: 1, xp: 0, perks: {}, sk: {}, hp: 100, en: 90, hy: 90,
+  const s = { v: 4, created: Date.now(), t: Date.now(), level: 1, xp: 0, perks: {}, sk: {}, hp: 100, en: 90, hy: 90,
     clock: CLOCK_START, fat: 10, heat: 100, wet: 0, warm: 0, w: newWounds(), diff: { ...DIFF.stalker, preset: 'stalker' },
     eq: { hat: null, helm: null, mask: null, coat: null, armor: null, rig: null, gloves: null, boots: null, pack: null, pouch: null, prim: null, sec: null, melee: null },
     pockets: newGrid(4, 1), stash: newGrid(10, 30), mods: { estoque: 1 }, crafts: {}, water: { t: CLOCK_START, n: 0 },
@@ -38,11 +38,19 @@ function fixSave(s) {
     for (const [k, n] of [['mag_pm', 2], ['gunkit', 1]]) addMany(s.stash, k, n);
     s.v = 3; s.migrated = (s.migrated || 0) | 2;
   }
+  // v4: abrigo em dois níveis, salas bloqueadas, diesel, refugiados, UAZ e seguro
+  if ((s.v || 1) < 4) {
+    const rooms = {}, M = s.mods || {}, open = id => rooms[id] = 1;
+    if (M.gerador || M.ventilacao || M.agua) open('maq'); if (M.bancada) open('ofi'); if (M.medico) open('enf'); if (M.cozinha) open('ref'); if (M.tiro) open('tiro');
+    s.rooms = rooms; for (const [k, n] of [['pa', 1], ['tabuas', 2], ['fuel', 1]]) addMany(s.stash, k, n);
+    s.v = 4; s.migrated = (s.migrated || 0) | 4;
+  }
   for (const k in MODS) if (!(k in s.mods)) s.mods[k] = 0;
   for (const k in TRADERS) if (!(k in s.rep)) s.rep[k] = 0;
+  BASE.fix(s);
   // novos ids para evitar colisão com o contador desta sessão
   const walk = g => { for (const e of g.items) { reUid(e.it); delete e.it.hidden; delete e.it.price; } };
-  walk(s.stash); walk(s.pockets); for (const k in s.eq) if (s.eq[k]) reUid(s.eq[k]);
+  walk(s.stash); walk(s.pockets); walk(s.trunk); walk(s.bau); for (const k in s.eq) if (s.eq[k]) reUid(s.eq[k]);
   return s;
 }
 function starterKit() {
@@ -51,7 +59,7 @@ function starterKit() {
   S.eq.melee = mkItem('pipe'); S.eq.pack = mkItem('sacola'); S.eq.pouch = mkItem('pouch');
   const m2 = mkItem('mag_pm'); m2.rd = 'N'.repeat(8); gridAdd(S.pockets, m2); gridAdd(S.pockets, mkItem('bandage', 1)); gridAdd(S.pockets, mkItem('a918', 24));
   addMany(S.eq.pack.g, 'water', 1); addMany(S.eq.pack.g, 'tushonka', 1);
-  for (const [k, n] of [['rub', 15000], ['a918', 60], ['mag_pm', 1], ['bandage', 3], ['ai2', 1], ['water', 3], ['tushonka', 2], ['kasha', 2], ['tea', 2], ['coffee', 1], ['hardhat', 1], ['firewood', 2], ['nails', 2], ['tape', 1], ['cloth', 2], ['matches', 2], ['knife', 1], ['primus', 1], ['tourniquet', 1], ['splint', 1], ['pills', 1]]) addMany(S.stash, k, n);
+  for (const [k, n] of [['rub', 15000], ['a918', 60], ['mag_pm', 1], ['bandage', 3], ['ai2', 1], ['water', 3], ['tushonka', 2], ['kasha', 2], ['tea', 2], ['coffee', 1], ['hardhat', 1], ['firewood', 4], ['nails', 4], ['tabuas', 4], ['pa', 1], ['tape', 1], ['cloth', 2], ['matches', 2], ['knife', 1], ['primus', 1], ['tourniquet', 1], ['splint', 1], ['pills', 1]]) addMany(S.stash, k, n);
 }
 function save() { if (!S || GAME.mode === 'raid') return; S.t = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
 function saveForRaid() { S.t = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
@@ -168,11 +176,11 @@ function questClaim(id) {
   const test = JSON.parse(JSON.stringify(S.stash)); let fail = 0;
   if (rw.rub) fail += addMany(test, 'rub', rw.rub); for (const [k, n] of rw.items || []) fail += addMany(test, k, n);
   if (fail) { toast('Libere espaço no depósito para receber a recompensa.', 'bad'); AU.play('deny'); return; }
-  if (rw.rub) earn(rw.rub); for (const [k, n] of rw.items || []) addMany(S.stash, k, n);
+  if (rw.rub) earn(rw.rub); for (const [k, n] of rw.items || []) addMany(S.stash, k, n); if (rw.ref) BASE.addRefs(rw.ref, S.clock + 30);
   S.rep[q.tr] = Math.min(1, S.rep[q.tr] + (rw.rep || 0)); S.quests[id].st = 'done'; gainXP(rw.xp || 0, 'missões');
   AU.play('quest'); toast(`Missão concluída: <b>${q.n}</b>`, 'xp'); save();
 }
-function rewardText(rw) { const L = []; if (rw.xp) L.push(`${fmt(rw.xp)} XP`); if (rw.rub) L.push(`${fmt(rw.rub)} ₽`); for (const [k, n] of rw.items || []) L.push(`${I[k].n}${n > 1 ? ' x' + n : ''}`); if (rw.rep) L.push(`+${(rw.rep * 100).toFixed(0)} reputação`); return L.join(' · '); }
+function rewardText(rw) { const L = []; if (rw.xp) L.push(`${fmt(rw.xp)} XP`); if (rw.rub) L.push(`${fmt(rw.rub)} ₽`); for (const [k, n] of rw.items || []) L.push(`${I[k].n}${n > 1 ? ' x' + n : ''}`); if (rw.rep) L.push(`+${(rw.rep * 100).toFixed(0)} reputação`); if (rw.ref) L.push(`+${rw.ref} morador${rw.ref > 1 ? 'es' : ''} no abrigo`); return L.join(' · '); }
 
 // ---------- interface ----------
 function toast(msg, cls = '') {
@@ -240,30 +248,34 @@ const HOWTO = `<h2>Como jogar</h2><ul>
 <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> trocam a arma · <kbd>R</kbd> troca o pente (duas vezes: rápido, larga o vazio) · <kbd>B</kbd> desengasga · <kbd>T</kbd> confere a munição · <kbd>F</kbd> golpe rápido · <kbd>G</kbd> granada · <kbd>H</kbd> cura rápida</li>
 <li><b>Pentes:</b> são itens com a munição dentro. R só usa pentes do colete de carga e dos bolsos. Arraste munição sobre um pente ou arma para encher (na zona, bala a bala; atirar interrompe). O HUD mostra só se está cheio, na metade ou no fim: T mostra o número exato.</li>
 <li><b>Armas:</b> travam mais quando gastas ou com munição ruim (velha, úmida, artesanal); a da zona só revela a qualidade quando examinada ou usada. Armeiro (bancada ou Tab → arma) monta miras, silenciadores, coronhas, lanterna, laser, empunhadura e pentes; conserto de campo baixa o estado máximo, bancada e Volkov não.</li>
+<li><b>Abrigo:</b> dois níveis, o bunker e o pátio (escada no salão). Salas entulhadas pedem tábuas, pregos e pá; portas emperradas, parafusos e pé de cabra; o trabalho leva horas do relógio. Diesel move o gerador (≈1 galão a cada 10 h); sem ele a luz cai, a produção para e o frio entra. Fogão a lenha aquece sem eletricidade; abaixo de 14 °C você não se cura. Lampiões de querosene gastam fósforo.</li>
+<li><b>UAZ (garagem):</b> destino, hora de chegada, seguro com Volkov (12% do valor; o que voltar chega em 24 h) ou um kit de saqueador grátis (seu equipamento fica no abrigo; o que trouxer vai para o porta-malas). Meio galão por viagem; sem diesel, a pé (2 h).</li>
+<li><b>Moradores:</b> refugiados chegam pelo rádio e por missões (até 8). Saem em expedições próprias e voltam com saque para o baú do salão.</li>
 <li><kbd>E</kbd> interage e vasculha · <kbd>Tab</kbd> inventário · <kbd>L</kbd> lanterna · <kbd>M</kbd> mapa (precisa do item) · <kbd>O</kbd> mostra as extrações</li>
 <li><b>Extração:</b> vá até uma das saídas listadas no canto e fique 7 s dentro dela. Algumas pedem chave ou pagamento.</li>
 <li><b>Morte:</b> no padrão, perde tudo o que levou, menos o que está no <b>bolso seguro</b> (a regra muda conforme a dificuldade escolhida). O tempo da incursão acabou? Desaparecido: mesma regra.</li>
 <li><b>✓ encontrado na zona:</b> itens trazidos da zona. Algumas missões só aceitam esses.</li>
-<li><b>Abrigo:</b> construa módulos com materiais e rublos, produza itens, negocie com 3 comerciantes e cumpra missões. Ganhe níveis para talentos; as habilidades sobem com o uso.</li>
+<li><b>Módulos:</b> construa com materiais e rublos, produza itens, negocie com 3 comerciantes e cumpra missões. Ganhe níveis para talentos; as habilidades sobem com o uso.</li>
 <li><b>Grays:</b> os comuns atacam de perto; os psíquicos atacam a mente à distância (máscara de gás reduz); os anciões se teleportam.</li>
-<li><b>Relógio:</b> no abrigo 1 s = 1 min de jogo; cada viagem leva 1 h; à noite (20h–6h) a zona é escura e mais perigosa. Durma nos beliches.</li>
+<li><b>Relógio:</b> no abrigo 1 s = 1 min de jogo; cada viagem leva 1 h (2 h a pé); à noite (20h–6h) a zona é escura e mais perigosa. Durma no colchonete ou nos beliches.</li>
 <li><b>Frio:</b> gorro, casaco, luvas e botas isolam; capacete sobre o gorro aquece menos; roupa molhada (lama, água) quase não aquece. Fogareiro ou lenha + fósforos acendem fogo na zona: aquece, seca e cozinha (E perto do fogo).</li>
 <li><b>Ferimentos:</b> sangramento leve (bandagem), hemorragia (torniquete ou kit cirúrgico), fraturas (tala), dor (analgésico), torção (bandagem), infecção (antibiótico). <kbd>H</kbd> trata o mais grave primeiro.</li>
 <li><b>Peso:</b> leve, pesado, sobrecarregado e crítico. Comer e beber bem dá +4 kg; Vigor sobe a carga.</li>
 <li><b>Ícones</b> no canto só aparecem quando algo está fora do normal. Detalhes em Tab → Condição.</li></ul>`;
 
 function startNewGame(diff) {
-  S = newSave(); S.diff = diff; starterKit(); save(); $('#menu').classList.add('hidden'); HO.enter(false);
-  modal(INTRO, [['Entrar no abrigo', () => toast('Tab abre o inventário. A oficina fica embaixo, à esquerda: construa a bancada. Os beliches ficam no alto, à esquerda: é lá que se dorme.'), 'pri']]);
+  S = newSave(); S.diff = diff; starterKit(); save(); $('#menu').classList.add('hidden'); HO.enter('new');
+  modal(INTRO, [['Entrar no abrigo', () => toast('Tab abre o inventário. Várias salas estão entulhadas: leve tábuas, pregos e a pá até a porta (E). O colchonete fica no salão; a escada sobe para o pátio e a garagem do UAZ.'), 'pri']]);
 }
 // ---------- ações dos botões ----------
 Object.assign(ACT, {
   continue() {
-    S = loadSave(); if (!S) return; $('#menu').classList.add('hidden'); HO.enter(true);
+    S = loadSave(); if (!S) return; $('#menu').classList.add('hidden'); HO.enter('cont');
     if (S.migrated) {
       const m = S.migrated; delete S.migrated; save(); let h = '';
       if (m & 1) h += '<h2>Atualização: sobrevivência</h2><p>Agora há relógio do jogo, frio e roupas, ferimentos (sangramento leve e forte, fraturas, dor, infecção), cansaço e sono, comida crua e cozida e faixas de peso.</p><p>Foram deixados no depósito: gorro, telogreika, luvas, coturnos, fogareiro, trigo-sarraceno, chá, torniquete, tala e analgésicos. Vista as roupas antes de sair.</p>';
       if (m & 2) h += `<h2>Atualização: armas</h2><p>Pentes agora são itens com a munição dentro: <kbd>R</kbd> troca pelo pente mais cheio do colete ou dos bolsos (duas vezes R: larga o vazio no chão, mais rápido). Arraste munição sobre o pente para enchê-lo.</p><p>Armas travam (<kbd>B</kbd> desengasga), gastam com o uso e aceitam acessórios (bancada → Armeiro). <kbd>T</kbd> confere a munição. Munição achada na zona pode ser velha ou úmida.</p><p>A munição que estava nas suas armas foi para pentes. No depósito: 2 pentes PM e um kit de reparo de campo.</p>`;
+      if (m & 4) h += `<h2>Atualização: o abrigo</h2><p>O Posto 7 agora tem dois níveis: o bunker embaixo e o pátio com a garagem em cima (escada no salão). Salas fechadas precisam de trabalho: entulho (tábuas, pregos e pá) ou porta emperrada (parafusos e pé de cabra). As salas dos módulos que você já tinha foram abertas.</p><p>O gerador gasta diesel (cerca de 1 galão a cada 10 h com tudo ligado); sem diesel, a luz cai, a produção para e o bunker esfria. O fogão a lenha aquece sem eletricidade. Abrigo frio: sem cura e mais cansaço.</p><p>A incursão sai do UAZ, na garagem: escolha destino, horário, seguro (Volkov) ou um kit de saqueador. Refugiados chegam pelo rádio e por missões e trazem saque para o baú.</p><p>No depósito: pá de sapador, 2 tábuas e 1 galão de diesel.</p>`;
       modal(h);
     }
   },
@@ -276,7 +288,7 @@ Object.assign(ACT, {
   mute() { AU.setMute(!AU.muted); try { localStorage.setItem('zonacinza.mute', AU.muted ? '1' : ''); } catch (e) { } pauseMenu(); },
   tomenu() { save(); $('#pause').classList.add('hidden'); GAME.paused = false; MENU.show(); },
   abandon() { $('#pause').classList.add('hidden'); GAME.paused = false; RAID.finish('dead', 'Você abandonou a incursão.'); },
-  sumclose() { $('#summary').classList.add('hidden'); HO.enter(false); },
+  sumclose() { $('#summary').classList.add('hidden'); HO.enter('raid'); },
 });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; AU.init();

@@ -99,10 +99,12 @@ const AU = {
   setMute(m) { this.muted = m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : this.vol, this.a.currentTime, .05); },
   setAmb(mode) {
     this.ambMode = mode; if (!this.a) return; const t = this.a.currentTime;
-    const v = { menu: [.35, .25, 0], base: [.08, 0, .05], raid: [.55, .22, 0], night: [.45, .4, 0], off: [0, 0, 0] }[mode] || [0, 0, 0];
+    const v = { menu: [.35, .25, 0], base: [.08, 0, .05], yard: [.4, .06, 0], raid: [.55, .22, 0], night: [.45, .4, 0], off: [0, 0, 0] }[mode] || [0, 0, 0];
     this.amb.gain.setTargetAtTime(this.musicVol, t, .5);
     this.windG.gain.setTargetAtTime(v[0], t, 1.2); this.droneG.gain.setTargetAtTime(v[1], t, 2); this.humG.gain.setTargetAtTime(v[2], t, 1);
   },
+  // zumbido do gerador no bunker (0 = desligado)
+  setHum(v) { if (this.humG) this.humG.gain.setTargetAtTime(v, this.a.currentTime, .5); },
   out(pan) { if (!pan) return this.sfx; const p = this.a.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); p.connect(this.sfx); return p; },
   noise(dur, f, q, vol, type = 'bandpass', t0 = 0, pan = 0, slideTo = 0, echo = 0) {
     const a = this.a, t = a.currentTime + t0, s = a.createBufferSource(); s.buffer = this.nb;
@@ -126,6 +128,12 @@ const AU = {
       case 'smg': N(.12, 2000, .7, .6 * v, 'bandpass', 0, pan, 600, .4); O(160, .08, 'triangle', .35 * v, 70, 0, pan); break;
       case 'shotgun': N(.35, 900, .5, 1 * v, 'lowpass', 0, pan, 200, .8); O(80, .25, 'triangle', .7 * v, 35, 0, pan); break;
       case 'sniper': N(.45, 1000, .5, 1 * v, 'bandpass', 0, pan, 150, 1); O(70, .4, 'triangle', .8 * v, 30, 0, pan); break;
+      case 'drip': O(1400 + Math.random() * 700, .08, 'sine', .14 * v, 700, 0, pan, .002); break;
+      case 'pour': for (let i = 0; i < 6; i++) N(.18, 500 + i * 40, 3, .18 * v, 'bandpass', i * .15, pan); O(180, .9, 'sine', .05 * v, 260, 0, pan, .1); break;
+      case 'shovel': N(.14, 700, 1.2, .5 * v, 'bandpass', 0, pan, 300); N(.2, 1800, 2, .15 * v, 'highpass', .08, pan); break;
+      case 'match': N(.08, 3200, 1.5, .4 * v, 'highpass', 0, pan); N(.5, 900, .6, .12 * v, 'lowpass', .07, pan); break;
+      case 'meow': O(620, .14, 'triangle', .1 * v, 900, 0, pan, .03); O(900, .3, 'triangle', .1 * v, 480, .12, pan, .02); break;
+      case 'engine': for (let i = 0; i < 10; i++) O(48 + i * 5, .16, 'sawtooth', .16 * v * (1 - i / 14), 40 + i * 6, i * .12, pan, .01); N(1.4, 220, .8, .25 * v, 'lowpass', 0, pan); break;
       case 'click': O(1800, .03, 'square', .12 * v, 0, 0, pan); break;
       case 'reload': O(900, .04, 'square', .12 * v, 400, 0, pan); O(700, .05, 'square', .12 * v, 300, .25, pan); N(.06, 3000, 2, .15 * v, 'bandpass', .3, pan); break;
       case 'chamber': N(.05, 2500, 3, .2 * v, 'bandpass', 0, pan); O(500, .05, 'square', .1 * v, 250, .07, pan); break;

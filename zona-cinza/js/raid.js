@@ -552,17 +552,19 @@ const RAID = {
     for (const s of ['prim', 'sec']) if (S.eq[s]) delete S.eq[s].jam; for (const g of carryGrids()) for (const e of g.items) delete e.it.jam;
     let firV = 0, firN = 0; const walk = g => { for (const e of g.items) { delete e.it.hidden; if (e.it.fir) { firV += itemValue(e.it); firN++; } if (e.it.g) walk(e.it.g); } };
     for (const g of carryGrids()) walk(g); for (const s in S.eq) if (S.eq[s] && S.eq[s].fir) { firV += itemValue(S.eq[s]); firN++; }
-    let title, cls;
-    if (kind === 'extract') { title = 'Sobreviveu'; cls = 'good'; }
+    let title, cls; const kitRun = !!S.kitBak;
+    if (kind === 'extract') { title = 'Sobreviveu'; cls = 'good'; if (kitRun) msg = (msg ? msg + ' ' : '') + 'O que você trouxe ficou no porta-malas do UAZ.'; }
     else {
       const rule = S.diff.death || 'pouch', keep = rule === 'equip' ? ['hat', 'helm', 'mask', 'coat', 'armor', 'gloves', 'boots', 'pouch', 'prim', 'sec', 'melee'] : rule === 'clothes' ? [...CLOTH_SLOTS, 'pouch'] : ['pouch'];
+      UAZ.insureLoss(keep);
       for (const s in S.eq) if (!keep.includes(s)) S.eq[s] = null; S.pockets.items = [];
-      this.lostText = { pouch: 'perdido (fica o bolso seguro)', clothes: 'perdido (ficam as roupas e o bolso seguro)', equip: 'bagagem perdida (fica o que estava vestido e as armas)' }[rule];
+      this.lostText = kitRun ? 'kit de saqueador perdido (o seu equipamento ficou no abrigo)' : { pouch: 'perdido (fica o bolso seguro)', clothes: 'perdido (ficam as roupas e o bolso seguro)', equip: 'bagagem perdida (fica o que estava vestido e as armas)' }[rule] + (UAZ.insBack ? ` · seguro: ${UAZ.insBack} item(ns) voltam em 24 h` : '');
       title = kind === 'mia' ? 'Desaparecido' : 'Morto em ação'; cls = 'bad'; S.hp = maxHp() * .35; S.en = Math.max(S.en, 25); S.hy = Math.max(S.hy, 25);
       S.w = newWounds(); S.heat = 100; S.wet = 0; S.fat = Math.max(S.fat, 50);
       if (kind === 'mia') S.stats.mia++; else S.stats.deaths++;
     }
-    S.hp = Math.max(1, S.hp); const raidMin = S.clock - this.clock0; SV.advance(TRAVEL_MIN, { travel: true });
+    UAZ.afterRaid(kind);
+    S.hp = Math.max(1, S.hp); const raidMin = S.clock - this.clock0; SV.advance(this.trip || TRAVEL_MIN, { travel: true });
     const xpT = Object.values(this.xp).reduce((a, b) => a + b, 0), m = Math.floor(this.t / 60), s = Math.floor(this.t % 60);
     $('#sum-body').innerHTML = `<div class="big ${cls}">${title}</div><p class="mut">${MAPS[this.map].n} · ${this.night ? 'noite' : 'dia'} · ${m} min ${String(s).padStart(2, '0')} s · na zona ${SV.dur(raidMin)} · de volta: ${SV.stamp()}</p>${msg ? `<p>${esc(msg)}</p>` : ''}
       <div class="sumgrid"><div class="stat"><span>Cinzentos abatidos</span><b>${this.kills}</b></div><div class="stat"><span>Contêineres vasculhados</span><b>${this.searchedN}</b></div>

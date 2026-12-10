@@ -18,10 +18,10 @@ const SV = {
   stamp(c = S.clock) { return `Dia ${this.day(c)} · ${this.hhmm(c)}`; },
   dur(min) { min = Math.max(0, Math.round(min)); const h = Math.floor(min / 60), m = min % 60; return h ? `${h} h${m ? ' ' + String(m).padStart(2, '0') + ' min' : ''}` : `${m} min`; },
   // minutos de espera para chegar à zona na hora h (0 se já cair no período pedido)
-  waitFor(want) {
+  waitFor(want, trip = TRAVEL_MIN) {
     if (want === 'now') return 0;
-    const night = want === 'night'; if (this.isNight(S.clock + TRAVEL_MIN) === night) return 0;
-    const target = (night ? 21 : 7) * 60 - TRAVEL_MIN, cur = ((S.clock % 1440) + 1440) % 1440;
+    const night = want === 'night'; if (this.isNight(S.clock + trip) === night) return 0;
+    const target = (night ? 21 : 7) * 60 - trip, cur = ((S.clock % 1440) + 1440) % 1440;
     return (target - cur + 1440) % 1440;
   },
   dv(k) { return S.diff && S.diff[k] != null ? S.diff[k] : 1; },
@@ -111,29 +111,30 @@ const SV = {
   capMod() { return (S.en > 70 && S.hy > 70 ? 4 : 0) - (S.en < 20 || S.hy < 20 ? 5 : 0); },
 
   // ---------- passagem do tempo fora da zona ----------
-  // o: { base, sleep, bed, travel }
+  // o: { base, sleep, bed, travel, work }. No abrigo frio (< 14 °C) não cura, cansa mais e o sono rende menos.
   advance(min, o = {}) {
     if (min <= 0) return; S.clock += min;
-    const w = S.w, fm = this.dv('food') * (1 - skl('metab') * .02), rest = o.base || o.sleep;
+    const w = S.w, fm = this.dv('food') * (1 - skl('metab') * .02), rest = o.base || o.sleep, bt = rest && S.bs ? BASE.temp() : 18, warmB = bt >= 14;
     const floor = rest ? 30 : 0; // no abrigo, a ração do posto segura em 30
     if (S.en > floor) S.en = Math.max(floor, S.en - min * .02 * fm);
     if (S.hy > floor) S.hy = Math.max(floor, S.hy - min * .03 * fm * (w.inf >= 30 ? 1.5 : 1));
-    if (o.sleep) S.fat = Math.max(0, S.fat - min / 60 * (o.bed ? 12 : 8));
-    else S.fat = Math.min(100, S.fat + min * .07 * this.dv('fat'));
+    if (o.sleep) S.fat = Math.max(0, S.fat - min / 60 * (o.bed ? 12 : 8) * (warmB ? 1 : .6));
+    else S.fat = Math.min(100, S.fat + min * .07 * this.dv('fat') * (rest && !warmB ? 1.4 : 1));
     w.pain = Math.max(0, w.pain - min); w.pk = Math.max(0, w.pk - min);
     if (w.inf) w.inf = Math.min(100, w.inf + min * .03);
     if (rest) {
       if (w.hb || w.lb) { w.hb = 0; w.lb = 0; }
-      if (w.inf < 30) S.hp = Math.min(maxHp(), S.hp + min * .12 * (1 + (S.mods.beliche || 0)) * (1 + .5 * (S.mods.medico || 0)) * (o.sleep ? 2 : 1));
+      if (warmB && w.inf < 30) S.hp = Math.min(maxHp(), S.hp + min * .12 * (1 + (S.mods.beliche || 0)) * (1 + .5 * (S.mods.medico || 0)) * (o.sleep ? 2 : 1));
       if (w.inf >= 70) S.hp = Math.max(Math.min(S.hp, 20), S.hp - min * .05);
       if ((w.fa || w.fl) && S.mods.medico) { w.boneT += min; if (w.boneT >= 720 - 180 * S.mods.medico) { w.boneT = 0; if (w.fl) w.fl = 0; else w.fa = 0; toast('No posto médico, a fratura foi tratada.', 'good'); } }
       if (w.sprain) { w.sprT += min; if (w.sprT >= 240) { w.sprain = 0; w.sprT = 0; toast('O tornozelo melhorou.', 'good'); } }
-      S.heat = Math.min(100, S.heat + min * 2); S.wet = Math.max(0, S.wet - min * 3); S.warm = Math.max(0, S.warm - min);
+      const tg = warmB ? 100 : bt >= 8 ? 70 : 45;
+      S.heat = S.heat < tg ? Math.min(tg, S.heat + min * 2) : Math.max(tg, S.heat - min * .15); S.wet = Math.max(0, S.wet - min * (warmB ? 3 : 1)); S.warm = Math.max(0, S.warm - min);
     }
-    if (S.mods.agua) { while (S.clock - S.water.t >= 360 && S.water.n < 3) { S.water.t += 360; S.water.n++; } if (S.water.n >= 3) S.water.t = S.clock; }
+    BASE.sim();
   },
   sleep(h) {
-    if (GAME.mode !== 'base') return;
+    if (GAME.mode !== 'base') return; HO.sleepAt = S.mods.beliche ? [ST_AT.beliche[0] + (S.mods.beliche >= 2 ? -17 : 0), ST_AT.beliche[1] - 14] : [COLCH[0], COLCH[1] - 2];
     const bed = S.mods.beliche || 0, min = h === 'dawn' ? ((6 * 60 - ((S.clock % 1440) + 1440) % 1440) + 1440) % 1440 || 1440 : h * 60;
     if (S.fat < 12 && min > 150) { toast('Você não está com sono. Cochile ou espere o cansaço.'); return; }
     closePanel(); this.advance(min, { sleep: true, bed });
@@ -143,7 +144,7 @@ const SV = {
   sleepHTML() {
     const bed = S.mods.beliche || 0, toDawn = ((6 * 60 - ((S.clock % 1440) + 1440) % 1440) + 1440) % 1440 || 1440;
     return `<h3>Dormir</h3><p>${this.stamp()} · cansaço <b>${Math.round(S.fat)}%</b>. ${bed ? `Beliche nível ${bed}: tira 12% de cansaço por hora e cura em dobro.` : 'Sem beliche você dorme no colchonete: tira só 8% de cansaço por hora.'}</p>
-      <p class="mut" style="font-size:12px">Dormir gasta energia e água. As produções e o coletor de água continuam trabalhando enquanto você dorme.</p>
+      <p class="mut" style="font-size:12px">Dormir gasta energia e água. As produções continuam enquanto você dorme. Num abrigo frio (abaixo de 14 °C) o sono rende menos e você não se cura.</p>
       <div class="row"><button class="pri" data-act="sleep:8">Dormir 8 h</button><button data-act="sleep:2">Cochilar 2 h</button><button data-act="sleep:dawn">Até as 06:00 (${this.dur(toDawn)})</button></div>`;
   },
 
@@ -199,6 +200,7 @@ const SV = {
     if (S.en < 10) L.push(['p:st_food', 'Faminto', 'r', 'Sem energia: perde vida.']); else if (S.en < 30) L.push(['p:st_food', 'Fome', 'y', 'Coma algo.']);
     if (S.hy < 10) L.push(['p:st_water', 'Desidratado', 'r', 'Sem água: perde vida.']); else if (S.hy < 30) L.push(['p:st_water', 'Sede', 'y', 'Beba algo.']);
     if (S.fat > 85) L.push(['p:st_sleep', 'Exausto', 'o', 'Fôlego bem menor e lento para voltar. Durma.']); else if (S.fat > 60) L.push(['p:st_sleep', 'Cansado', 'y', 'Fôlego volta mais devagar. Café ajuda; dormir resolve.']);
+    if (!raid && S.bs && GAME.mode === 'base') { const bt = BASE.temp(); if (bt < 14) L.push(['p:st_cold', HO.lv === 'sup' ? 'Ao relento' : 'Abrigo frio', bt < 8 ? 'o' : 'y', `${Math.round(bt)} °C: no frio você não se cura e cansa mais. ${HO.lv === 'sup' ? 'Desça ao bunker.' : 'Acenda o fogão a lenha ou ponha diesel no gerador.'}`]); }
     const b = this.band(carryWeight() / carryCap()); if (b) L.push(['p:st_weight', this.BAND[b][0], this.BAND[b][1], ['', 'Mais barulho e fôlego gasto.', 'Não corre, anda mais devagar.', 'Muito lento e vasculha devagar.'][b]]);
     if (P) {
       if (P.psi > 0) L.push(['st_stun', 'Mente atordoada', 'p', '']);
@@ -217,7 +219,7 @@ const SV = {
     const row = (a, b, cls = '') => `<div class="stat"><span>${a}</span><b class="${cls}">${b}</b></div>`;
     const tC = this.bodyTemp();
     let h = row('Vida', `${Math.ceil(S.hp)} / ${maxHp()}`, S.hp < maxHp() * .3 ? 'bad' : '') + row('Energia', Math.round(S.en), S.en < 30 ? 'am' : '') + row('Água', Math.round(S.hy), S.hy < 30 ? 'am' : '') + row('Cansaço', Math.round(S.fat) + '%', S.fat > 60 ? 'am' : '');
-    h += row('Corpo', tC.toFixed(1).replace('.', ',') + ' °C', S.heat < 35 ? 'bad' : S.heat < 60 ? 'am' : '') + row(raid ? 'Ar · sensação' : 'Abrigo', raid ? `${Math.round(air)} · ${Math.round(feel)} °C` : 'aquecido') + row('Isolamento da roupa', '+' + ins.toFixed(1).replace('.', ',') + ' °C') + row('Roupa molhada', Math.round(S.wet) + '%', S.wet > 25 ? 'am' : '');
+    h += row('Corpo', tC.toFixed(1).replace('.', ',') + ' °C', S.heat < 35 ? 'bad' : S.heat < 60 ? 'am' : '') + row(raid ? 'Ar · sensação' : HO.lv === 'sup' ? 'Ar livre' : 'Abrigo', raid ? `${Math.round(air)} · ${Math.round(feel)} °C` : `${Math.round(BASE.temp())} °C`) + row('Isolamento da roupa', '+' + ins.toFixed(1).replace('.', ',') + ' °C') + row('Roupa molhada', Math.round(S.wet) + '%', S.wet > 25 ? 'am' : '');
     const W = this.states(raid).filter(s => ['st_bleed', 'p:st_frac', 'p:st_sprain', 'p:st_pain', 'p:st_fever', 'p:st_pk'].includes(s[0]));
     h += W.length ? `<div class="cond-w">${W.map(([ic, t, c, d]) => `<div class="${c}"><img src="${INV.iconURL(ic)}" class="pix"><b>${t}</b><span>${d}</span></div>`).join('')}</div>` : '<p class="mut" style="font-size:12px;margin:4px 0">Sem ferimentos.</p>';
     return h;

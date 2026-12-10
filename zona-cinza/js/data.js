@@ -77,6 +77,7 @@ const I = {
   hatchet: { n: 'Machadinha', ic: 'hatchet', w: 1, h: 2, p: 4500, wt: .9, cat: 'branca', slot: 'melee', ml: { dmg: 35, rate: .55, reach: 28, spr: 'axe' } },
   machete: { n: 'Facão', ic: 'machete', w: 1, h: 3, p: 7000, wt: .8, cat: 'branca', slot: 'melee', ml: { dmg: 40, rate: .5, reach: 32, spr: 'machete' } },
   fireaxe: { n: 'Machado de incêndio', ic: 'fireaxe', w: 1, h: 3, p: 9000, wt: 2.2, cat: 'branca', slot: 'melee', ml: { dmg: 52, rate: .85, reach: 34, spr: 'axe' } },
+  pa: { n: 'Pá de sapador', ic: 'p:pa', w: 1, h: 2, p: 3800, wt: 1.1, cat: 'branca', slot: 'melee', ml: { dmg: 28, rate: .6, reach: 28, spr: 'shovel' }, d: 'Pá curta do exército. Golpeia e desentulha as salas do abrigo (fica no depósito ou com você).' },
   sledge: { n: 'Marreta', ic: 'sledge', w: 1, h: 4, p: 11000, wt: 4.5, cat: 'branca', slot: 'melee', ml: { dmg: 66, rate: 1.1, reach: 34, spr: 'sledge' } },
   // ---- munição ----
   a918: { n: 'Munição 9x18 PM', ic: 'p:ammo_a918', w: 1, h: 1, p: 45, wt: .01, st: 60, cat: 'munição', am: '9x18' },
@@ -154,6 +155,7 @@ const I = {
   sewkit: { n: 'Kit de costura', ic: 'p:sewkit', w: 1, h: 1, p: 2400, wt: .1, cat: 'equipamento', sew: 45, ch: 3, d: 'Remenda a peça de roupa vestida mais estragada (+45% de estado). 3 usos.' },
   cloth: { n: 'Tecido', ic: 'cotton', w: 1, h: 1, p: 1100, wt: .2, cat: 'material' },
   bolts: { n: 'Parafusos', ic: 'p:bolts', w: 1, h: 1, p: 1500, wt: .3, cat: 'material' },
+  tabuas: { n: 'Tábuas', ic: 'p:tabuas', w: 2, h: 1, p: 1400, wt: 2.2, cat: 'material', d: 'Escoram o teto e fecham buracos ao desentulhar as salas do abrigo.' },
   nails: { n: 'Pregos', ic: 'p:nails', w: 1, h: 1, p: 1000, wt: .3, cat: 'material' },
   tape: { n: 'Fita isolante', ic: 'p:tape', w: 1, h: 1, p: 1800, wt: .1, cat: 'material' },
   wires: { n: 'Fios de cobre', ic: 'p:wires', w: 1, h: 1, p: 2600, wt: .2, cat: 'material' },
@@ -161,7 +163,7 @@ const I = {
   tube: { n: 'Válvula de rádio', ic: 'p:tube', w: 1, h: 1, p: 7000, wt: .1, cat: 'material' },
   circuit: { n: 'Placa de circuito', ic: 'p:circuit', w: 1, h: 1, p: 11000, wt: .1, cat: 'material' },
   gunparts: { n: 'Peças de arma', ic: 'p:gunparts', w: 2, h: 1, p: 8500, wt: .8, cat: 'material' },
-  fuel: { n: 'Galão de diesel', ic: 'p:fuel', w: 2, h: 2, p: 12000, wt: 9, cat: 'material' },
+  fuel: { n: 'Galão de diesel', ic: 'p:fuel', w: 2, h: 2, p: 8000, wt: 9, cat: 'material', d: 'Um galão. O gerador gasta cerca de 1 a cada 10 h com tudo ligado; o UAZ gasta meio por viagem. Abasteça andando até eles.' },
   filter: { n: 'Filtro de gás', ic: 'p:filter', w: 1, h: 1, p: 5000, wt: .3, cat: 'material' },
   matches: { n: 'Fósforos', ic: 'p:matches', w: 1, h: 1, p: 400, wt: .05, cat: 'escambo', ch: 10, d: 'Acendem fogueira e fogareiro. 10 palitos por caixa.' },
   cig: { n: 'Papirosas', ic: 'p:cig', w: 1, h: 1, p: 1300, wt: .05, cat: 'escambo' },
@@ -194,8 +196,8 @@ const LOOT = {
   armario: [['sewkit', .5], ['gorro', .8], ['luvas_la', .8], ['telogreika', .35], ['ushanka', .3], ['capa', .3], ['valenki', .25], ['galocha', .3], ['coturno', .2], ['cloth', 5], ['photo', 3], ['watch', .6], ['chain', .3], ['cig', 3], ['matches', 3], ['rub', 4], ['usd', .8], ['sacola', .5], ['knife', .4]],
   geladeira: [['kasha', 3], ['tea', 2], ['coffee', 1], ['tushonka', 4], ['condmilk', 3], ['bread', 3], ['water', 4], ['lemon', 2], ['potato', 3], ['samogon', 1]],
   mesa: [['coffee', .6], ['tea', .4], ['rub', 4], ['cig', 3], ['matches', 2], ['photo', 2], ['tape', 2], ['watch', .5], ['docs', 0], ['map_les', .4], ['key_sov', .15], ['flashlight', .6]],
-  caixa: [['kerosene', .6], ['kasha', 1], ['galocha', .2], ['firewood', 4], ['nails', 3], ['bolts', 3], ['scrap', 3], ['tape', 2], ['wires', 2], ['potato', 2], ['cloth', 2], ['fuel', .5]],
-  ferramentas: [['gunkit', .25], ['kerosene', 1], ['sewkit', .4], ['bolts', 4], ['nails', 4], ['tape', 3], ['wires', 3], ['scrap', 2], ['gunparts', .8], ['crowbar', .5], ['hatchet', .5], ['filter', .6], ['battery', .4]],
+  caixa: [['kerosene', .6], ['kasha', 1], ['galocha', .2], ['firewood', 4], ['nails', 3], ['bolts', 3], ['scrap', 3], ['tape', 2], ['wires', 2], ['potato', 2], ['cloth', 2], ['fuel', .8], ['tabuas', 3]],
+  ferramentas: [['gunkit', .25], ['kerosene', 1], ['sewkit', .4], ['bolts', 4], ['nails', 4], ['tape', 3], ['wires', 3], ['scrap', 2], ['gunparts', .8], ['crowbar', .5], ['hatchet', .5], ['pa', .3], ['tabuas', 1.5], ['filter', .6], ['battery', .4]],
   medico: [['tourniquet', 1.5], ['splint', 1.5], ['antib', .8], ['impband', 1], ['surgkit', .15], ['bandage', 5], ['ai2', 2.5], ['pills', 3], ['stim', .6], ['medbox', .3], ['cloth', 2], ['filter', .8]],
   militar: [['mag_ak30', 1.2], ['mag_ak545', 1], ['mag_pm', .8], ['mag_rpk45', .25], ['mag_svd', .2], ['kobra', .25], ['qch', .4], ['comp', .3], ['stock_fold', .3], ['tlight', .3], ['grip', .25], ['gunkit', .3], ['ak74', .12], ['sks', .2], ['aps', .12], ['rpk', .05], ['a939', .2], ['pso1', .06], ['pbs4', .05], ['sobretudo', .35], ['coturno', .5], ['luvas_couro', .4], ['ushanka', .3], ['balaclava', .3], ['tourniquet', .5], ['splint', .4], ['primus', .2], ['a918', 3], ['a545', 2], ['a76239', 1.5], ['a12', 2], ['a76254', .6], ['f1', .7], ['makarov', .6], ['aks74u', .25], ['akm', .12], ['ssh68', .4], ['v6b2', .25], ['rig', .5], ['gp5', .4], ['dogtag', 1], ['gunparts', 1], ['racao', .7]],
   cofre: [['rub', 5], ['usd', 3], ['chain', 2], ['watch', 2], ['docs', 0], ['labdocs', 0], ['key_post', .3]],
@@ -226,7 +228,7 @@ const TRADERS = {
   volkov: {
     n: 'Sargento Volkov', t: 'Intendente do cordão', look: { jacket: '#5a6340', pants: '#3f4532', hat: 'cap', armor: true }, buys: ['arma', 'branca', 'munição', 'pente', 'acessório', 'proteção', 'equipamento', 'granada', 'escambo', 'roupa'], buyMul: .55,
     intro: 'Vendo o que o exército "perdeu". Pagamento à vista, sem perguntas.',
-    stock: [[1, 'makarov', 1.15], [1, 'a918', 1.2], [1, 'pipe', 1.1], [1, 'hatchet', 1.15], [1, 'izh81', 1.15], [1, 'a12', 1.2], [1, 'hardhat', 1.1], [1, 'rig', 1.2], [1, 'sacola', 1.2], [1, 'sobretudo', 1.2], [1, 'coturno', 1.2], [1, 'luvas_couro', 1.2], [2, 'ushanka', 1.2], [2, 'balaclava', 1.2], [3, 'parka', 1.25],
+    stock: [[1, 'makarov', 1.15], [1, 'a918', 1.2], [1, 'pipe', 1.1], [1, 'hatchet', 1.15], [1, 'pa', 1.15], [1, 'fuel', 1.3], [1, 'izh81', 1.15], [1, 'a12', 1.2], [1, 'hardhat', 1.1], [1, 'rig', 1.2], [1, 'sacola', 1.2], [1, 'sobretudo', 1.2], [1, 'coturno', 1.2], [1, 'luvas_couro', 1.2], [2, 'ushanka', 1.2], [2, 'balaclava', 1.2], [3, 'parka', 1.25],
       [2, 'tokarev', 1.15], [2, 'a76225', 1.2], [2, 'aks74u', 1.2], [2, 'a545', 1.25], [2, 'ssh68', 1.2], [2, 'v6b2', 1.2], [2, 'mosin', 1.2], [2, 'a76254', 1.25], [2, 'mochila', 1.2],
       [1, 'mag_pm', 1.2], [1, 'psm', 1.15], [1, 'a54518', 1.2], [1, 'mag_psm', 1.2], [1, 'stock_fold', 1.2], [2, 'mag_tt', 1.2], [2, 'mag_ak545', 1.2], [2, 'sks', 1.2], [2, 'ppsh', 1.2], [2, 'mag_ppsh35', 1.2], [2, 'stock_wood', 1.2], [2, 'qch', 1.2], [2, 'tlight', 1.2], [2, 'sup_pm', 1.25], [2, 'pu', 1.25],
       [3, 'mag_ak30', 1.2], [3, 'mag_rpk45', 1.25], [3, 'mag_svd', 1.25], [3, 'ak74', 1.25], [3, 'aps', 1.25], [3, 'mag_aps', 1.2], [3, 'aps_stock', 1.25], [3, 'saiga', 1.25], [3, 'mag_saiga5', 1.2], [3, 'kobra', 1.25], [3, 'comp', 1.25], [3, 'grip', 1.25], [3, 'laser', 1.3], [3, 'pbs4', 1.3], [3, 'pso1', 1.3], [3, 'mag_bizon', 1.2],
@@ -242,8 +244,8 @@ const TRADERS = {
   tolik: {
     n: 'Tolik Rato', t: 'Contrabandista', look: { jacket: '#3a3434', pants: '#2e2e33', hat: 'ushanka' }, buys: null, buyMul: .42, buyAlien: .7,
     intro: 'Compro tudo, vendo tudo. Coisas deles pago em dobro. Quase.',
-    stock: [[1, 'map_les', 1.2], [1, 'cig', 1.3], [1, 'matches', 1.3], [1, 'tape', 1.3], [1, 'nails', 1.3], [1, 'bolts', 1.3], [1, 'flashlight', 1.25], [1, 'samogon', 1.2], [1, 'knife', 1.2], [1, 'gorro', 1.25], [1, 'luvas_la', 1.25], [1, 'telogreika', 1.25], [1, 'primus', 1.25], [1, 'kerosene', 1.25], [1, 'sewkit', 1.25], [2, 'valenki', 1.25], [2, 'galocha', 1.25], [2, 'capa', 1.25], [1, 'gunkit', 1.25], [2, 'mag_ppsh71', 1.3], [2, 'mag_rpk545', 1.3], [3, 'mag_rpk75', 1.35], [3, 'mag_saiga8', 1.3], [3, 'mag_vss10', 1.3], [3, 'a939', 1.3], [3, 'pbs1', 1.35], [3, 'rpk', 1.3], [3, 'vss', 1.4],
-      [2, 'key_sov', 1.3], [2, 'map_vos', 1.25], [2, 'wires', 1.3], [2, 'tube', 1.35], [2, 'fuel', 1.3], [2, 'crowbar', 1.2], [2, 'machete', 1.2],
+    stock: [[1, 'map_les', 1.2], [1, 'cig', 1.3], [1, 'matches', 1.3], [1, 'tape', 1.3], [1, 'nails', 1.3], [1, 'tabuas', 1.3], [1, 'firewood', 1.3], [1, 'bolts', 1.3], [1, 'crowbar', 1.2], [1, 'flashlight', 1.25], [1, 'samogon', 1.2], [1, 'knife', 1.2], [1, 'gorro', 1.25], [1, 'luvas_la', 1.25], [1, 'telogreika', 1.25], [1, 'primus', 1.25], [1, 'kerosene', 1.25], [1, 'sewkit', 1.25], [2, 'valenki', 1.25], [2, 'galocha', 1.25], [2, 'capa', 1.25], [1, 'gunkit', 1.25], [2, 'mag_ppsh71', 1.3], [2, 'mag_rpk545', 1.3], [3, 'mag_rpk75', 1.35], [3, 'mag_saiga8', 1.3], [3, 'mag_vss10', 1.3], [3, 'a939', 1.3], [3, 'pbs1', 1.35], [3, 'rpk', 1.3], [3, 'vss', 1.4],
+      [2, 'key_sov', 1.3], [2, 'map_vos', 1.25], [2, 'wires', 1.3], [2, 'tube', 1.35], [2, 'fuel', 1.2], [2, 'machete', 1.2],
       [3, 'key_post', 1.3], [3, 'circuit', 1.35], [3, 'battery', 1.3], [3, 'fireaxe', 1.2], [3, 'sledge', 1.2], [3, 'blueprint', 1.4]],
   },
 };
@@ -264,6 +266,10 @@ const QUESTS = [
   { id: 't1', tr: 'tolik', n: 'Negócio é negócio', d: 'Papirosas. Duas caixas. O cordão inteiro fuma.', obj: [{ t: 'hand', item: 'cig', n: 2 }], rw: { xp: 500, rub: 5000, items: [['map_les', 1]], rep: .08 } },
   { id: 't2', tr: 'tolik', req: ['t1'], n: 'O cofre do soviete', d: 'O presidente do soviete guardou papéis sobre a noite da luz. Estão no cofre da sala dele.', obj: [{ t: 'hand', item: 'docs', n: 1 }], rw: { xp: 2000, rub: 25000, items: [['mochila', 1]], rep: .15 } },
   { id: 't3', tr: 'tolik', req: ['t2'], lvl: 5, n: 'Cristal', d: 'Um cliente quer um cristal das colmeias. Não pergunte.', obj: [{ t: 'hand', item: 'psicrystal', n: 1 }], rw: { xp: 3000, rub: 40000, items: [['card_inst', 1]], rep: .15 } },
+  { id: 'r1', tr: 'irina', req: ['i1'], n: 'Sinal no kolkhoz', d: 'Um radioamador ouviu uma mulher pedindo ajuda no kolkhoz de Lesnoye. Vá até lá. Se estiver viva, ensine o caminho até o Posto 7.', obj: [{ t: 'visit', map: 'lesnoye', zone: 'kolkhoz' }, { t: 'extract', map: 'lesnoye', n: 1 }], rw: { xp: 1200, rub: 5000, ref: 1, rep: .08 } },
+  { id: 'r2', tr: 'volkov', req: ['v2'], n: 'O desertor', d: 'Um recruta do cordão largou o posto e está escondido na estação de Lesnoye. Se o cordão achar primeiro, fuzila. Traga-o para cá.', obj: [{ t: 'visit', map: 'lesnoye', zone: 'estacao' }, { t: 'extract', map: 'lesnoye', n: 1 }], rw: { xp: 1600, rub: 8000, ref: 1, rep: .1 } },
+  { id: 'r3', tr: 'tolik', req: ['t1'], lvl: 3, n: 'Passagem paga', d: 'Uma família me pagou para entrar no Posto 7. Eu fico com o dinheiro, vocês ficam com eles. Só preciso de comida para a viagem: três latas de carne.', obj: [{ t: 'hand', item: 'tushonka', n: 3 }], rw: { xp: 900, ref: 2, rep: .08 } },
+  { id: 'r4', tr: 'irina', req: ['i3'], lvl: 6, n: 'Os do instituto', d: 'Há sobreviventes escondidos perto do Instituto de Vostok-12. Funcionários. Eles viram o que aconteceu. Traga-os.', obj: [{ t: 'visit', map: 'vostok', zone: 'instituto' }, { t: 'extract', map: 'vostok', n: 1 }], rw: { xp: 4000, rub: 20000, ref: 2, rep: .15 } },
   { id: 't4', tr: 'tolik', req: ['t3'], lvl: 8, n: 'Segredos do instituto', d: 'No laboratório do instituto há um relatório. Vale uma fortuna.', obj: [{ t: 'hand', item: 'labdocs', n: 1 }], rw: { xp: 6000, rub: 70000, items: [['maleta', 1]], rep: .2 } },
 ];
 
@@ -295,8 +301,15 @@ const MODS = {
     { req: [['battery', 1], ['psicrystal', 1]], rub: 70000, gen: 2, fx: 'O mapa mostra as colmeias.' }] },
   ventilacao: { n: 'Ventilação', d: 'Ar limpo: aprende mais rápido.', lv: [
     { req: [['filter', 2], ['tape', 2], ['bolts', 2]], rub: 15000, gen: 1, fx: '+20% XP de skills.' }] },
-  agua: { n: 'Coletor de água', d: 'Filtra água da chuva.', lv: [
-    { req: [['filter', 1], ['tape', 1], ['wires', 1]], rub: 8000, fx: '1 garrafa de água a cada 6 h do jogo (máx. 3).' }] },
+  agua: { n: 'Filtro de água', d: 'Recolhe a água que escorre pelas paredes e a filtra. Produção passiva: colete no próprio filtro.', lv: [
+    { req: [['filter', 1], ['tape', 1], ['wires', 1]], rub: 8000, fx: '1 garrafa de água a cada 6 h (máx. 3). Não precisa de energia.' },
+    { req: [['filter', 2], ['wires', 2], ['bolts', 2]], rub: 26000, gen: 1, fx: 'Bomba elétrica: 1 garrafa a cada 3 h com energia (máx. 6).' }] },
+  horta: { n: 'Horta hidropônica', d: 'Batatas e ervas em bandejas sob lâmpadas. Só cresce com energia. Produção passiva: colete na estufa.', lv: [
+    { req: [['tabuas', 2], ['wires', 2], ['water', 2]], rub: 14000, gen: 1, fx: '2 batatas a cada 8 h com energia (até 8 guardadas).' },
+    { req: [['circuit', 1], ['filter', 1], ['tape', 2]], rub: 38000, gen: 2, fx: '2 batatas a cada 6 h e 1 chá de ervas a cada 6 h (até 4).' }] },
+  destilaria: { n: 'Destilaria de samogon', d: 'Alambique de cobre no refeitório. Ponha batatas no tonel: a cada ciclo, 3 batatas viram 1 garrafa. Não precisa de energia.', lv: [
+    { req: [['scrap', 2], ['wires', 2], ['tape', 1]], rub: 12000, mods: { cozinha: 1 }, fx: '1 samogon a cada 8 h enquanto houver batata (até 4 garrafas).' },
+    { req: [['bolts', 3], ['pipe', 1], ['scrap', 2]], rub: 30000, fx: '1 samogon a cada 5 h (até 6 garrafas).' }] },
   tiro: { n: 'Estande de tiro', d: 'Treino de pontaria dentro da base.', lv: [
     { req: [['firewood', 3], ['nails', 2]], rub: 6000, fx: 'Atire no alvo para treinar Pontaria.' }] },
 };
@@ -363,6 +376,6 @@ const xpForLevel = l => Math.round(800 * Math.pow(l, 1.45));
 
 // ---------- mapas ----------
 const MAPS = {
-  lesnoye: { n: 'Lesnoye', s: 'Aldeia e kolkhoz', d: 'Isbás de madeira, a fazenda coletiva, a estação de trem e o posto militar abandonado. Bom lugar para começar.', time: 25 * 60, lvl: 1, risk: 1 },
-  vostok: { n: 'Vostok-12', s: 'Cidade fechada', d: 'Prédios de painéis, a fábrica e o Instituto onde tudo começou. Mais cinzentos, saque melhor.', time: 30 * 60, lvl: 4, risk: 2 },
+  lesnoye: { ins: .7, n: 'Lesnoye', s: 'Aldeia e kolkhoz', d: 'Isbás de madeira, a fazenda coletiva, a estação de trem e o posto militar abandonado. Bom lugar para começar.', time: 25 * 60, lvl: 1, risk: 1 },
+  vostok: { ins: .55, n: 'Vostok-12', s: 'Cidade fechada', d: 'Prédios de painéis, a fábrica e o Instituto onde tudo começou. Mais cinzentos, saque melhor.', time: 30 * 60, lvl: 4, risk: 2 },
 };

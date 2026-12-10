@@ -63,6 +63,7 @@ const GUNS = {
   pipe: { len: 16, parts: [['#6d7377', 0, -1, 15, 2], ['#4d5357', 0, 0, 15, 1]], hands: [[1, -1], [5, -1]] },
   machete: { len: 15, parts: [['#2a211b', 0, -1, 4, 2], ['#a3aaae', 4, -2, 11, 3], ['#c8ced2', 4, -2, 11, 1]], hands: [[1, -1]] },
   knife: { len: 10, parts: [['#2a211b', 0, -1, 3, 2], ['#a3aaae', 3, -1, 7, 2]], hands: [[1, -1]] },
+  shovel: { len: 17, parts: [['#6b4226', 0, -1, 12, 2], ['#5f676b', 11, -3, 6, 6], ['#7d868b', 11, -3, 6, 1]], hands: [[1, -1], [6, -1]] },
   sledge: { len: 16, parts: [['#6b4226', 0, -1, 13, 2], ['#4c5256', 12, -4, 5, 8], ['#6c7377', 12, -4, 5, 2]], hands: [[1, -1], [5, -1]] },
 };
 function drawGun(g, px, py, ang, kind, swing = 0) {
@@ -175,7 +176,7 @@ function prop(kind, v = 0) {
 // veículos: horizontais (orient 0) ou verticais (orient 1)
 function vehicle(kind, color, orient, v = 0) {
   const k = `v${kind}${color}${orient}${v}`; if (ART[k]) return ART[k];
-  const R2 = mulberry(v * 31 + kind.length), dims = { car: [58, 32], van: [62, 34], truck: [96, 40], btr: [88, 40], tractor: [50, 34] }[kind] || [58, 32];
+  const R2 = mulberry(v * 31 + kind.length), dims = { car: [58, 32], van: [62, 34], truck: [96, 40], btr: [88, 40], tractor: [50, 34], uaz: [54, 30] }[kind] || [58, 32];
   const [w, h] = dims, { c, x } = mk(w + 2, h + 2), b = (col, a, bb, ww, hh) => { x.fillStyle = col; x.fillRect(a + 1, bb + 1, ww, hh); };
   const C = color, Cd = shade(C, -.3), Cl = shade(C, .18), rust = '#5a3220';
   // rodas
@@ -184,6 +185,13 @@ function vehicle(kind, color, orient, v = 0) {
   if (kind === 'van') { b(C, 0, 3, w, h - 6); b(Cl, 2, 3, w - 4, 2); b(Cd, 0, h - 7, w, 4); b('#1b2226', w - 12, 7, 5, h - 14); b(shade(C, -.1), 4, 6, w - 18, h - 13); b('#1b2226', 10, 5, 8, 2); b('#1b2226', 24, 5, 8, 2); b('#d8d2b0', w - 2, 7, 2, 3); }
   if (kind === 'truck') { b('#2f3a2a', 0, 3, 60, h - 6); b('#3c4a35', 2, 3, 56, 3); for (let i = 0; i < 6; i++) b('#28311f', 4 + i * 9, 6, 1, h - 12); b(C, 62, 4, 34, h - 8); b(Cl, 62, 4, 34, 2); b('#1b2226', 84, 8, 5, h - 16); b(Cd, 62, h - 8, 34, 4); }
   if (kind === 'btr') { b(C, 2, 3, w - 4, h - 6); b(Cl, 4, 4, w - 8, 3); b(Cd, 2, h - 8, w - 4, 5); b(shade(C, -.15), 30, 10, 22, 20); b('#1d221a', 38, 16, 8, 8); b('#1d221a', 52, 19, 30, 2); for (let i = 0; i < 4; i++) b('#141414', 8 + i * 20, 0, 12, 3), b('#141414', 8 + i * 20, h - 3, 12, 3); }
+  if (kind === 'uaz') {
+    // jipe soviético de capota de lona: capô à direita, estepe na traseira
+    b(C, 0, 3, w, h - 6); b(Cl, 2, 3, w - 4, 2); b(Cd, 0, h - 7, w, 4);
+    b('#5e5a44', 4, 5, 30, h - 10); b('#6b6750', 5, 6, 28, 2); for (let i = 0; i < 4; i++) b('#4d4a38', 8 + i * 7, 6, 1, h - 12);
+    b('#1b2226', 35, 6, 3, h - 12); b('#2a3438', 35, 7, 1, 4); b(shade(C, -.08), 39, 5, 14, h - 10); b(Cd, 40, 9, 12, 1); b(Cd, 40, h - 11, 12, 1);
+    b('#141414', -1, 10, 3, 10); b('#2b2b2b', 0, 12, 1, 6); b('#d8d2b0', w - 2, 6, 2, 3); b('#d8d2b0', w - 2, h - 10, 2, 3); b('#7a1e18', 0, 5, 2, 2); b('#7a1e18', 0, h - 8, 2, 2);
+  }
   if (kind === 'tractor') { b('#141414', 2, 0, 14, 5); b('#141414', 2, h - 5, 14, 5); b(C, 0, 6, w - 6, h - 12); b(Cl, 0, 6, w - 6, 2); b('#2a2b2d', 6, 10, 14, h - 20); b('#1b2226', 8, 11, 10, h - 22); b(Cd, 24, 8, 22, h - 16); b('#2a2b2d', 40, 4, 3, 4); }
   for (let i = 0; i < 9; i++) { const rx = Math.floor(R2() * (w - 6)), ry = 4 + Math.floor(R2() * (h - 10)); b(rust, rx, ry, 2 + Math.floor(R2() * 4), 1 + Math.floor(R2() * 2)); }
   outline(c, '#0f100e');
@@ -234,6 +242,8 @@ function procIcon(name) {
     case 'condmilk': b('#8f969b', 9, 9, 14, 15); b('#4a6a9a', 9, 13, 14, 8); b('#e8e2d0', 11, 15, 10, 3); b('#c8ced2', 9, 9, 14, 2); break;
     case 'tape': b('#8f969b', 7, 7, 18, 18); b('#2a2b2d', 12, 12, 8, 8); b('#c8ced2', 7, 7, 18, 3); break;
     case 'bolts': for (let i = 0; i < 5; i++) { const a = 5 + (i % 3) * 8, bb = 8 + Math.floor(i / 3) * 10; b('#8f969b', a, bb, 6, 4); b('#6c7377', a + 2, bb + 4, 2, 6); } break;
+    case 'tabuas': for (let i = 0; i < 3; i++) { const y = 7 + i * 6; b('#6b4c33', 2 + i, y, 27, 5); b('#8a6644', 2 + i, y, 27, 1); b('#4e3725', 2 + i, y + 4, 27, 1); b('#3a2a1e', 8 + i * 5, y + 2, 2, 1); b('#3a2a1e', 21 - i * 3, y + 1, 1, 2); } break;
+    case 'pa': b('#4a5a3a', 13, 3, 6, 2); b('#6b4226', 15, 4, 2, 15); b('#5a3a22', 15, 4, 1, 15); b('#5f676b', 10, 18, 12, 11); b('#7d868b', 10, 18, 12, 2); b('#454c50', 11, 27, 10, 2); b('#8d969b', 12, 20, 1, 7); break;
     case 'nails': for (let i = 0; i < 6; i++) { b('#9aa0a6', 6 + i * 4, 8 + (i % 2) * 3, 1, 14); b('#6c7377', 5 + i * 4, 7 + (i % 2) * 3, 3, 1); } break;
     case 'watch': b('#2a1f17', 14, 3, 4, 26); b('#c9a34a', 9, 10, 14, 12); b('#e8e2d0', 11, 12, 10, 8); b('#2a2b2d', 16, 13, 1, 4); b('#2a2b2d', 16, 16, 3, 1); break;
     case 'chain': x.strokeStyle = '#d9b13a'; x.lineWidth = 2; for (let i = 0; i < 4; i++) { x.beginPath(); x.ellipse(8 + i * 5, 10 + i * 4, 4, 2.5, .6, 0, TAU); x.stroke(); } break;

@@ -6,8 +6,8 @@ Jogo de extração 2D visto de cima, em pixel art. Uma região rural da Rússia 
 
 ## Ciclo
 
-1. **Abrigo (andável)**: construa e melhore 10 módulos (gerador, bancada, posto médico, cozinha, beliches, rádio, ventilação, coletor de água, estande de tiro, depósito), produza itens, negocie com 3 comerciantes e cumpra missões.
-2. **Incursão**: escolha o mapa (Lesnoye ou Vostok-12) e a hora de chegada (agora, de dia ou à noite). A viagem leva 1 h de jogo. Cada entrada sai por um lado do mapa e tem saídas próprias; algumas pedem chave ou pagamento.
+1. **Abrigo (andável, em dois níveis)**: o bunker embaixo e o pátio com a garagem em cima, ligados por uma escada. Construa e melhore 12 módulos (gerador, bancada, posto médico, cozinha, beliches, rádio, ventilação, filtro de água, horta hidropônica, destilaria, estande de tiro, depósito), produza itens, negocie com 3 comerciantes e cumpra missões.
+2. **Incursão**: sai do UAZ, na garagem. Escolha o mapa (Lesnoye ou Vostok-12), a hora de chegada (agora, de dia ou à noite), o seguro ou um kit de saqueador. A viagem leva 1 h de jogo (2 h a pé, sem diesel no UAZ). Cada entrada sai por um lado do mapa e tem saídas próprias; algumas pedem chave ou pagamento.
 3. **Na zona**: vasculhe contêineres (os itens aparecem aos poucos), mate Grays e junte saque marcado como "encontrado na zona".
 4. **Extração**: fique 7 s numa saída. Se morrer ou o tempo acabar, perde tudo, menos o **bolso seguro** (a regra pode ser ajustada no novo jogo).
 
@@ -19,7 +19,7 @@ Jogo de extração 2D visto de cima, em pixel art. Uma região rural da Rússia 
 - **Ferimentos** (vida única): sangramento leve (bandagem) e forte (torniquete ou kit cirúrgico), fratura de braço e de perna (tala), dor (analgésico), torção (bandagem), infecção (antibiótico). A tecla H trata o mais grave primeiro.
 - **Frio**: gorro, casaco, luvas e botas, com isolamento, proteção contra água e desgaste. Capacete sobre o gorro aquece menos. Lama e água molham; roupa molhada quase não aquece. Temperatura do corpo: com frio, tremendo, hipotermia.
 - **Fogo e comida**: fogareiro (com querosene) ou lenha, com fósforos, acendem fogo na zona: aquece, seca e cozinha. Comida crua rende pouco; cozida rende mais e aquece. Os alimentos não estragam.
-- **Cansaço e sono**: sobe acordado e com esforço; cansado e exausto reduzem o fôlego. Dorme-se nos beliches.
+- **Cansaço e sono**: sobe acordado e com esforço; cansado e exausto reduzem o fôlego. Dorme-se no colchonete do salão ou nos beliches.
 - **Peso por faixas**: leve, pesado, sobrecarregado, crítico. Comer e beber bem dá +4 kg; Vigor sobe a carga.
 - **HUD**: vida e fôlego sempre visíveis; o resto aparece como ícone só quando foge do normal. Detalhes em Tab → Condição.
 - **Dificuldade**: Turista, Stalker ou Veterano, com ajuste fino de fome, frio, cansaço, ferimentos, quantidade de cinzentos e regra de morte.
@@ -30,6 +30,15 @@ Jogo de extração 2D visto de cima, em pixel art. Uma região rural da Rússia 
 - **Munição**: o HUD mostra só se o pente está cheio, na metade ou no fim; T confere o número exato. A munição achada na zona pode ser nova, velha ou úmida, e só se sabe examinando ou usando. Velha, úmida e artesanal (feita na bancada) falham e travam mais. Comerciantes vendem sempre nova.
 - **Travamento e desgaste**: falha de disparo ou arma travada; B desengasga (1 a 2 s). A arma gasta trava mais e vale menos. Kit de reparo de campo conserta em qualquer lugar, mas baixa o estado máximo; a bancada e o Volkov restauram sem perda.
 - **Armeiro** (bancada ou Tab → arma → Armeiro): 5 encaixes (mira, boca do cano, coronha, tático e pente) com colimador, lunetas PSO-1 e PU, silenciadores, quebra-chamas, compensador, coronhas, lanterna tática, mira laser, empunhadura e pentes estendidos ou tambores. Mostra dano, dispersão, recuo, ruído, clarão, alcance, peso, estado e chance de travar. Na zona, cada troca leva 3 s parado.
+- **Salas bloqueadas**: entulho (tábuas, pregos e pá de sapador) ou porta emperrada (parafusos e pé de cabra). O personagem trabalha horas do relógio e cansa. A sala do laboratório fica lacrada por enquanto.
+- **Diesel e calor**: o gerador gasta cerca de 1 galão a cada 10 h com tudo ligado. Sem diesel, a luz cai, a produção elétrica para e o bunker esfria aos poucos. O fogão a lenha aquece sem eletricidade e cozinha (cada lenha queima 5 h). Abaixo de 14 °C não há cura e o cansaço sobe; abaixo de 8 °C o corpo esfria. Lampiões de querosene iluminam sem energia (acendem com fósforo). Lenha: comprada do Tolik, achada na zona ou rachada no toco do pátio com um machado (até 4 por dia).
+- **Ações no objeto**: abastecer o gerador e o UAZ com o galão, pôr lenha, acender lampiões, cozinhar no fogão, deitar no colchonete. O personagem vai até o objeto e a ação tem animação.
+- **UAZ-469**: tanque de 2 galões, meio galão por ida e volta. O porta-malas guarda o que volta das incursões com kit.
+- **Seguro (Volkov)**: escolha os itens e pague 12% do valor. Se morrer ou sumir, cada item tem 70% (Lesnoye) ou 55% (Vostok-12) de chance de voltar, 24 h de jogo depois.
+- **Kit de saqueador**: 3 kits sorteados a cada 12 h, de graça. O seu equipamento fica no abrigo; o kit é fraco, sem bolso seguro e só sai de dia. O que você trouxer é seu.
+- **Moradores**: refugiados chegam por chamados no rádio e por missões, até 8. Andam, conversam, comem, dormem, sentam em volta da fogueira e saem em expedições próprias; quando voltam, contam o que viram e deixam saque no baú do salão. Quanto mais moradores, mais saque. Não há gestão nem custo.
+- **Produção passiva**: filtro de água, horta hidropônica (batata e chá, com energia) e destilaria de samogon (precisa de batata).
+- **Vida no abrigo**: os comerciantes seguem horários de trabalho e sono, há uma gata, o rádio toca, e sem energia aparecem gotas, vapor da respiração e luz piscando.
 
 ## Controles
 
@@ -42,7 +51,7 @@ Jogo de extração 2D visto de cima, em pixel art. Uma região rural da Rússia 
 | 1 · 2 · 3 · roda do mouse | Trocar arma |
 | R · F · G · H | Trocar o pente (duas vezes: rápido) · golpe rápido · granada · tratar o ferimento mais grave |
 | B · T | Desengasgar a arma · conferir a munição |
-| E | Interagir, vasculhar, pagar, cozinhar no fogo |
+| E | Interagir, vasculhar, pagar, cozinhar no fogo; no abrigo: estações, portas, escada, fogão, lampiões, baú, UAZ, moradores |
 | Tab | Inventário |
 | L · M · O | Lanterna · mapa (precisa do item) · lista de saídas |
 | J | Missões (no abrigo) |
