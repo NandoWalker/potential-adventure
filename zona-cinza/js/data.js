@@ -189,17 +189,35 @@ const I = {
   psicrystal: { n: 'Cristal psíquico', ic: 'p:psicrystal', w: 1, h: 2, p: 38000, wt: .4, cat: 'alienígena', d: 'Cresce nas colmeias. Zumbe quando alguém pensa perto dele.' },
   alloy: { n: 'Liga alienígena', ic: 'p:alloy', w: 2, h: 1, p: 85000, wt: .6, cat: 'alienígena' },
   // ---- chaves e mapas ----
-  key_sov: { n: 'Chave do soviete', ic: 'p:key', w: 1, h: 1, p: 15000, wt: .02, cat: 'chave', key: 'sovet', d: 'Abre a sala do presidente no prédio do soviete de Lesnoye.' },
-  key_post: { n: 'Chave do posto militar', ic: 'p:key', w: 1, h: 1, p: 26000, wt: .02, cat: 'chave', key: 'post', tint: 'hue-rotate(120deg)', d: 'Abre o portão norte (extração) de Lesnoye.' },
-  card_inst: { n: 'Cartão do instituto', ic: 'p:keycard', w: 1, h: 1, p: 60000, wt: .02, cat: 'chave', key: 'lab', d: 'Abre o laboratório do Instituto em Vostok-12.' },
+  key_sov: { n: 'Chave do soviete', ic: 'p:key', w: 1, h: 1, p: 15000, wt: .02, cat: 'chave', key: 'sovet', ch: 3, d: 'Abre o cofre do presidente no prédio do soviete de Lesnoye. 3 usos.' },
+  key_post: { n: 'Chave do posto militar', ic: 'p:key', w: 1, h: 1, p: 26000, wt: .02, cat: 'chave', key: 'post', ch: 5, tint: 'hue-rotate(120deg)', d: 'Abre o portão norte (extração) de Lesnoye. 5 usos.' },
+  card_inst: { n: 'Cartão do instituto', ic: 'p:keycard', w: 1, h: 1, p: 60000, wt: .02, cat: 'chave', key: 'lab', ch: 5, d: 'Abre o cofre do laboratório do Instituto em Vostok-12. 5 usos.' },
   map_les: { n: 'Mapa de Lesnoye', ic: 'p:map', w: 2, h: 1, p: 6000, wt: .05, cat: 'mapa', map: 'lesnoye', d: 'Com ele no inventário, a tecla M mostra o mapa.' },
   map_vos: { n: 'Mapa de Vostok-12', ic: 'p:map', w: 2, h: 1, p: 14000, wt: .05, cat: 'mapa', map: 'vostok', tint: 'hue-rotate(40deg)', d: 'Com ele no inventário, a tecla M mostra o mapa.' },
+  // ---- caça ----
+  carne: { n: 'Carne crua', ic: 'meat', w: 1, h: 1, p: 1100, wt: .5, cat: 'provisão', fd: { en: 8, hy: -4, time: 3 }, cook: 'carne_a', tint: 'hue-rotate(-25deg) saturate(1.6) brightness(1.1)', d: 'De caça. Crua rende pouco; assada no fogo, no fogão ou na cozinha rende bem.' },
+  carne_a: { n: 'Carne assada', ic: 'meat', w: 1, h: 1, p: 3600, wt: .4, cat: 'provisão', fd: { en: 55, hy: -6, warm: 200, time: 3 }, tint: 'sepia(.7) brightness(.8)' },
+  gordura: { n: 'Gordura animal', ic: 'p:gordura', w: 1, h: 1, p: 900, wt: .3, cat: 'material', d: 'Sebo de caça. Entra no ensopado e no kit de reparo de campo.' },
+  pele_lobo: { n: 'Pele de lobo', ic: 'p:pele', w: 2, h: 2, p: 9000, wt: 1.4, cat: 'material', d: 'Grossa e quente. Na bancada vira ushanka e tulup.' },
+  pele_cao: { n: 'Pele de cão', ic: 'p:pele', w: 2, h: 1, p: 2200, wt: .7, cat: 'material', tint: 'sepia(.6) brightness(.8)', d: 'Rala, mas serve para luvas.' },
+  couro_javali: { n: 'Couro de javali', ic: 'p:pele', w: 2, h: 2, p: 6500, wt: 1.8, cat: 'material', tint: 'brightness(.55) sepia(.5)', d: 'Duro e impermeável. Na bancada vira unty.' },
+  couro_cervo: { n: 'Couro de cervo', ic: 'p:pele', w: 2, h: 2, p: 7000, wt: 1.2, cat: 'material', tint: 'sepia(.9) saturate(1.5)', d: 'Macio. Na bancada vira unty e tulup.' },
+  ushanka_l: { n: 'Ushanka de lobo', ic: 'p:ushanka', w: 2, h: 2, p: 14000, wt: .4, cat: 'roupa', slot: 'hat', cl: { ins: 8, wp: .35, dur: 90 }, tint: 'grayscale(.8) brightness(1.2)', d: 'Feita na bancada com pele de lobo.' },
+  luvas_pele: { n: 'Luvas de pele', ic: 'p:luvas', w: 2, h: 1, p: 8000, wt: .25, cat: 'roupa', slot: 'gloves', cl: { ins: 6, wp: .4, dur: 70 }, tint: 'sepia(.9) brightness(.9)', d: 'Feitas na bancada com pele de cão.' },
+  tulup: { n: 'Tulup', ic: 'p:sobretudo', w: 3, h: 3, p: 48000, wt: 3.2, cat: 'roupa', slot: 'coat', cl: { ins: 18, wp: .4, dur: 120 }, tint: 'sepia(.8) brightness(1.15)', d: 'Casaco longo de pele, forrado. O mais quente de todos, e pesado.' },
+  unty: { n: 'Unty', ic: 'p:valenki', w: 2, h: 2, p: 16000, wt: 1.3, cat: 'roupa', slot: 'boots', cl: { ins: 9, wp: .5, dur: 90 }, tint: 'sepia(.9) brightness(.8)', d: 'Botas de pele com sola de couro: quentes e não encharcam tão fácil.' },
+  // ---- bilhetes e chaves de salas trancadas ----
+  bilhete: { n: 'Bilhete', ic: 'p:notes', w: 1, h: 1, p: 600, wt: .01, cat: 'bilhete', tint: 'sepia(.6)', d: 'Escrito por quem entrou antes.' },
+  key_kolk: { n: 'Chave do armazém do kolkhoz', ic: 'p:key', w: 1, h: 1, p: 18000, wt: .02, cat: 'chave', key: 'kolk', ch: 3, tint: 'hue-rotate(60deg)', d: 'Abre o armazém trancado do kolkhoz, em Lesnoye. 3 usos.' },
+  key_cmd: { n: 'Chave do armário do comandante', ic: 'p:key', w: 1, h: 1, p: 24000, wt: .02, cat: 'chave', key: 'cmd', ch: 3, tint: 'hue-rotate(200deg)', d: 'Abre o armário do comandante no posto militar de Lesnoye. 3 usos.' },
+  key_fab: { n: 'Chave do depósito da fábrica', ic: 'p:key', w: 1, h: 1, p: 36000, wt: .02, cat: 'chave', key: 'fab', ch: 3, tint: 'hue-rotate(260deg) saturate(1.5)', d: 'Abre o depósito trancado da fábrica nº 3, em Vostok-12. 3 usos.' },
+  key_dir: { n: 'Chave do apartamento do diretor', ic: 'p:key', w: 1, h: 1, p: 30000, wt: .02, cat: 'chave', key: 'dir', ch: 3, tint: 'hue-rotate(310deg)', d: 'Abre o cofre do diretor da fábrica, num dos prédios de Vostok-12. 3 usos.' },
 };
 for (const k in I) { I[k].id = k; I[k].st = I[k].st || 1; }
 // pilhas: consumíveis e materiais empilham; armas, roupas, proteção, mochilas e pentes não
 const STACKS = {
   10: ['nails', 'bolts', 'tape', 'wires', 'cloth', 'matches', 'cig', 'tube', 'watch', 'chain', 'photo', 'dogtag'],
-  5: ['scrap', 'gunparts', 'kerosene', 'circuit', 'filter', 'bandage', 'impband', 'tourniquet', 'pills', 'antib', 'coffee', 'tea', 'tea_c', 'kasha', 'kasha_c', 'tush_c', 'potato_b', 'tushonka', 'bread', 'condmilk', 'potato', 'stew', 'gtissue', 'implant', 'alloy'],
+  5: ['carne', 'carne_a', 'gordura', 'scrap', 'gunparts', 'kerosene', 'circuit', 'filter', 'bandage', 'impband', 'tourniquet', 'pills', 'antib', 'coffee', 'tea', 'tea_c', 'kasha', 'kasha_c', 'tush_c', 'potato_b', 'tushonka', 'bread', 'condmilk', 'potato', 'stew', 'gtissue', 'implant', 'alloy'],
   3: ['water', 'firewood', 'tabuas', 'lemon', 'racao', 'samogon', 'splint', 'psicrystal', 'battery'],
 };
 for (const n in STACKS) for (const k of STACKS[n]) { const d = I[k]; if (d && !d.grid && !d.wp && !d.mg && !d.cl && !d.ar && !(d.med && d.med.res)) d.st = Math.max(d.st, +n); }
@@ -215,16 +233,24 @@ const AMMO_FOR = cal => AMMO_K[cal];
 const LOOT = {
   armario: [['sewkit', .5], ['gorro', .8], ['luvas_la', .8], ['telogreika', .35], ['ushanka', .3], ['capa', .3], ['valenki', .25], ['galocha', .3], ['coturno', .2], ['cloth', 5], ['photo', 3], ['watch', .6], ['chain', .3], ['cig', 3], ['matches', 3], ['rub', 4], ['usd', .8], ['sacola', .5], ['knife', .4]],
   geladeira: [['kasha', 3], ['tea', 2], ['coffee', 1], ['tushonka', 4], ['condmilk', 3], ['bread', 3], ['water', 4], ['lemon', 2], ['potato', 3], ['samogon', 1]],
-  mesa: [['coffee', .6], ['tea', .4], ['rub', 4], ['cig', 3], ['matches', 2], ['photo', 2], ['tape', 2], ['watch', .5], ['docs', 0], ['map_les', .4], ['key_sov', .15], ['flashlight', .6]],
+  mesa: [['coffee', .6], ['tea', .4], ['rub', 4], ['cig', 3], ['matches', 2], ['photo', 2], ['tape', 2], ['watch', .5], ['docs', 0], ['map_les', .4], ['key_sov', .15], ['flashlight', .6], ['bilhete', .4], ['key_kolk', .1], ['key_fab', .05]],
   caixa: [['kerosene', .6], ['kasha', 1], ['galocha', .2], ['firewood', 4], ['nails', 3], ['bolts', 3], ['scrap', 3], ['tape', 2], ['wires', 2], ['potato', 2], ['cloth', 2], ['fuel', .8], ['tabuas', 3]],
   ferramentas: [['gunkit', .25], ['kerosene', 1], ['sewkit', .4], ['bolts', 4], ['nails', 4], ['tape', 3], ['wires', 3], ['scrap', 2], ['gunparts', .8], ['crowbar', .5], ['hatchet', .5], ['pa', .3], ['tabuas', 1.5], ['filter', .6], ['battery', .4]],
   medico: [['tourniquet', 1.5], ['splint', 1.5], ['antib', .8], ['impband', 1], ['surgkit', .15], ['bandage', 5], ['ai2', 2.5], ['pills', 3], ['stim', .6], ['medbox', .3], ['cloth', 2], ['filter', .8]],
-  militar: [['assalto', .2], ['patrulha', .2], ['rd54', .06], ['tatica', .05], ['mag_ak30', 1.2], ['mag_ak545', 1], ['mag_pm', .8], ['mag_rpk45', .25], ['mag_svd', .2], ['kobra', .25], ['qch', .4], ['comp', .3], ['stock_fold', .3], ['tlight', .3], ['grip', .25], ['gunkit', .3], ['ak74', .12], ['sks', .2], ['aps', .12], ['rpk', .05], ['a939', .2], ['pso1', .06], ['pbs4', .05], ['sobretudo', .35], ['coturno', .5], ['luvas_couro', .4], ['ushanka', .3], ['balaclava', .3], ['tourniquet', .5], ['splint', .4], ['primus', .2], ['a918', 3], ['a545', 2], ['a76239', 1.5], ['a12', 2], ['a76254', .6], ['f1', .7], ['makarov', .6], ['aks74u', .25], ['akm', .12], ['ssh68', .4], ['v6b2', .25], ['rig', .5], ['gp5', .4], ['dogtag', 1], ['gunparts', 1], ['racao', .7]],
-  cofre: [['rub', 5], ['usd', 3], ['chain', 2], ['watch', 2], ['docs', 0], ['labdocs', 0], ['key_post', .3]],
+  militar: [['assalto', .2], ['patrulha', .2], ['rd54', .06], ['tatica', .05], ['mag_ak30', 1.2], ['mag_ak545', 1], ['mag_pm', .8], ['mag_rpk45', .25], ['mag_svd', .2], ['kobra', .25], ['qch', .4], ['comp', .3], ['stock_fold', .3], ['tlight', .3], ['grip', .25], ['gunkit', .3], ['ak74', .12], ['sks', .2], ['aps', .12], ['rpk', .05], ['a939', .2], ['pso1', .06], ['pbs4', .05], ['sobretudo', .35], ['coturno', .5], ['luvas_couro', .4], ['ushanka', .3], ['balaclava', .3], ['tourniquet', .5], ['splint', .4], ['primus', .2], ['a918', 3], ['a545', 2], ['a76239', 1.5], ['a12', 2], ['a76254', .6], ['f1', .7], ['makarov', .6], ['aks74u', .25], ['akm', .12], ['ssh68', .4], ['v6b2', .25], ['rig', .5], ['gp5', .4], ['dogtag', 1], ['gunparts', 1], ['racao', .7], ['key_cmd', .08]],
+  cofre: [['rub', 5], ['usd', 3], ['chain', 2], ['watch', 2], ['docs', 0], ['labdocs', 0], ['key_post', .3], ['key_fab', .2], ['key_dir', .15], ['bilhete', .5]],
   eletronica: [['tube', 3], ['circuit', 2], ['wires', 3], ['battery', 1], ['tape', 2], ['flashlight', 1]],
-  corpo: [['mag_pm', .8], ['mag_ak545', .5], ['mag_ak30', .4], ['mag_tt', .4], ['psm', .1], ['a54518', .4], ['tourniquet', .5], ['coffee', .6], ['tea', .5], ['luvas_la', .5], ['gorro', .4], ['rub', 3], ['a918', 2], ['a545', 1], ['bandage', 2], ['ai2', 1], ['tushonka', 1], ['water', 1], ['dogtag', 2], ['cig', 2], ['makarov', .3], ['map_les', .3], ['key_sov', .1]],
+  corpo: [['mag_pm', .8], ['mag_ak545', .5], ['mag_ak30', .4], ['mag_tt', .4], ['psm', .1], ['a54518', .4], ['tourniquet', .5], ['coffee', .6], ['tea', .5], ['luvas_la', .5], ['gorro', .4], ['rub', 3], ['a918', 2], ['a545', 1], ['bandage', 2], ['ai2', 1], ['tushonka', 1], ['water', 1], ['dogtag', 2], ['cig', 2], ['makarov', .3], ['map_les', .3], ['key_sov', .1], ['bilhete', .5], ['key_kolk', .08], ['key_dir', .05]],
   colmeia: [['psicrystal', 3], ['gtissue', 3], ['implant', .4], ['alloy', .25]],
-  bolsa: [['mag_pm', .5], ['a54518', .3], ['kasha', 1], ['tea', 1], ['coffee', .8], ['primus', .3], ['luvas_la', .4], ['rub', 3], ['bandage', 2], ['water', 2], ['tushonka', 2], ['cig', 2], ['a918', 1.5], ['matches', 2], ['tape', 1], ['photo', 1]],
+  bolsa: [['mag_pm', .5], ['a54518', .3], ['kasha', 1], ['tea', 1], ['coffee', .8], ['primus', .3], ['luvas_la', .4], ['rub', 3], ['bandage', 2], ['water', 2], ['tushonka', 2], ['cig', 2], ['a918', 1.5], ['matches', 2], ['tape', 1], ['photo', 1], ['bilhete', .6]],
+  soldado: [['mag_ak545', 1.2], ['mag_ak30', .6], ['mag_pm', .8], ['a545', 2], ['a918', 1.5], ['a76239', .8], ['tourniquet', .6], ['bandage', 1.2], ['ai2', .8], ['racao', .6], ['water', .8], ['cig', 1.5], ['f1', .4], ['dogtag', 2], ['balaclava', .3], ['luvas_couro', .3], ['flashlight', .4], ['map_les', .25], ['map_vos', .15], ['bilhete', .7], ['key_cmd', .25], ['key_post', .08]],
+  stalker: [['a12', 1.5], ['a76254', .8], ['a76239', .6], ['primus', .4], ['kerosene', .6], ['matches', 1.5], ['kasha', 1], ['tea', 1], ['tushonka', 1], ['bread', .8], ['samogon', .6], ['bandage', 1.2], ['impband', .8], ['pills', .5], ['sewkit', .4], ['knife', .3], ['flashlight', .4], ['map_les', .3], ['map_vos', .2], ['photo', 1], ['cig', 1], ['bilhete', 1.6], ['key_kolk', .1], ['key_dir', .08]],
+  esconderijo: [['rub', 3], ['usd', 2], ['chain', 1], ['watch', 1], ['ai2', 1.2], ['medbox', .4], ['surgkit', .2], ['antib', .6], ['stim', .4], ['gunkit', .6], ['mag_ak30', .6], ['mag_ak545', .6], ['a545', 1], ['a76239', 1], ['a918', 1], ['a12', .8], ['f1', .6], ['racao', .6], ['samogon', .6], ['akm', .08], ['ak74', .1], ['sks', .15], ['aps', .08], ['kobra', .12], ['pso1', .05], ['v6b2', .1], ['psicrystal', .2], ['key_cmd', .15], ['key_fab', .1]],
+  quente: [['ak74', .3], ['akm', .2], ['svd', .06], ['rpk', .08], ['pso1', .1], ['pbs4', .1], ['kobra', .25], ['mag_ak30', 1], ['mag_ak545', 1], ['a545', 2], ['a76239', 1.5], ['a939', .4], ['medbox', .6], ['surgkit', .4], ['stim', .6], ['lebedev', .1], ['f1', 1], ['v6b2', .2], ['k6b7', .1], ['rd54', .2], ['tatica', .15], ['gunkit', .6], ['chain', 1], ['watch', 1], ['usd', 2], ['rub', 2], ['key_cmd', .2], ['key_fab', .15], ['key_dir', .15], ['implant', .1], ['alloy', .05], ['circuit', .8], ['tube', .8]],
+  comandante: [['ak74', .5], ['akm', .3], ['svd', .1], ['aps', .3], ['pso1', .2], ['kobra', .3], ['mag_ak30', 1.5], ['mag_ak545', 1.2], ['a545', 2], ['a76239', 2], ['v6b2', .5], ['k6b7', .2], ['ssh68', .4], ['f1', 1], ['key_post', .5], ['usd', 1.5], ['rub', 1.5], ['map_les', .5], ['racao', .6], ['medbox', .3]],
+  deposito: [['gunparts', 2], ['circuit', 1.5], ['tube', 1.5], ['wires', 2], ['battery', 1], ['alloy', .1], ['blueprint', .5], ['gunkit', .6], ['scrap', 2], ['fuel', 1], ['bolts', 1.5], ['key_dir', .2]],
+  vazio: [['cloth', 1], ['scrap', 1], ['photo', 1], ['bolts', 1]],
+  carcaca: [['carne', 1]],
 };
 const CONT_KIND = { // nome, sprite, grade, nº de itens [min,max], tabela
   armario: { n: 'Armário', spr: 'wardrobe', g: [4, 4], k: [1, 3] }, geladeira: { n: 'Geladeira', spr: 'fridge', g: [3, 4], k: [1, 3] },
@@ -232,7 +258,9 @@ const CONT_KIND = { // nome, sprite, grade, nº de itens [min,max], tabela
   ferramentas: { n: 'Caixa de ferramentas', spr: 'toolbox', g: [4, 2], k: [1, 3] }, medico: { n: 'Armário médico', spr: 'medcab', g: [3, 3], k: [1, 3] },
   militar: { n: 'Caixa militar', spr: 'crate_mil', g: [5, 3], k: [1, 3] }, cofre: { n: 'Cofre', spr: 'safe', g: [3, 3], k: [2, 4] },
   eletronica: { n: 'Estante de peças', spr: 'shelf', g: [4, 3], k: [1, 3] }, corpo: { n: 'Corpo de um batedor', spr: 'corpse', g: [4, 3], k: [2, 4] },
-  colmeia: { n: 'Colmeia cinzenta', spr: 'nest', g: [3, 3], k: [1, 3] }, bolsa: { n: 'Mochila abandonada', spr: 'bag', g: [4, 3], k: [1, 3] },
+  colmeia: { n: 'Colmeia cinzenta', spr: 'nest', g: [3, 3], k: [1, 3] },
+  soldado: { n: 'Soldado do cordão', spr: 'corpse', g: [5, 4], k: [2, 4] }, stalker: { n: 'Corpo de um batedor', spr: 'corpse', g: [5, 4], k: [2, 4] },
+  esconderijo: { n: 'Esconderijo', spr: 'mound', g: [4, 3], k: [3, 5] }, carcaca: { n: 'Carcaça', spr: 'corpse', g: [4, 3], k: [0, 0] }, bolsa: { n: 'Mochila abandonada', spr: 'bag', g: [4, 3], k: [1, 3] },
   arquivo: { n: 'Arquivo', spr: 'cabinet', g: [3, 3], k: [1, 2], t: 'mesa' }, armario_m: { n: 'Armário de metal', spr: 'locker', g: [3, 4], k: [1, 3], t: 'militar' },
 };
 
@@ -241,6 +269,15 @@ const FOES = {
   gray: { n: 'Cinzento', hp: 70, spd: 105, dmg: 14, reach: 22, rate: .8, sight: 300, hear: 1, xp: 120, drop: [['gtissue', .45], ['implant', .03]] },
   psi: { n: 'Cinzento psíquico', hp: 60, spd: 85, dmg: 18, rate: 2.2, sight: 340, hear: 1.1, xp: 180, ranged: 1, drop: [['gtissue', .55], ['psicrystal', .06], ['implant', .05]] },
   elder: { n: 'Cinzento ancião', hp: 220, spd: 80, dmg: 26, reach: 24, rate: 1.6, sight: 380, hear: 1.2, xp: 450, ranged: 1, blink: 1, drop: [['gtissue', 1], ['implant', .35], ['alloy', .35], ['psicrystal', .25]] },
+};
+
+// ---------- animais (Etapa 4) ----------
+// sight/hear: alcance; pack: tamanho do grupo; agg: 1 ataca ao ver, .5 só se chegar perto ou for ferido, 0 foge; skin: [item, mín, máx]
+const FAUNA = {
+  lobo: { n: 'Lobo', hp: 48, spd: 142, dmg: 9, reach: 20, rate: 1.2, sight: 300, hear: 1.2, pack: [3, 4], agg: 1, xp: 60, r: 7, skin: [['carne', 2, 3], ['pele_lobo', 1, 1], ['gordura', 1, 1]] },
+  cao: { n: 'Cão feral', hp: 30, spd: 150, dmg: 6, reach: 18, rate: .8, sight: 260, hear: 1.2, pack: [2, 4], agg: 1, xp: 35, r: 6, skin: [['carne', 1, 2], ['pele_cao', 1, 1]] },
+  javali: { n: 'Javali', hp: 110, spd: 90, charge: 290, dmg: 20, reach: 20, rate: 2.4, sight: 220, hear: 1, pack: [1, 2], agg: .5, xp: 80, r: 8, skin: [['carne', 3, 5], ['couro_javali', 1, 1], ['gordura', 2, 3]] },
+  cervo: { n: 'Cervo', hp: 40, spd: 180, sight: 330, hear: 1.5, pack: [1, 3], agg: 0, xp: 40, r: 7, skin: [['carne', 3, 4], ['couro_cervo', 1, 1], ['gordura', 1, 1]] },
 };
 
 // ---------- comerciantes ----------
@@ -266,7 +303,7 @@ const TRADERS = {
     intro: 'Compro tudo, vendo tudo. Coisas deles pago em dobro. Quase.',
     stock: [[1, 'map_les', 1.2], [1, 'cig', 1.3], [1, 'matches', 1.3], [1, 'tape', 1.3], [1, 'nails', 1.3], [1, 'tabuas', 1.3], [1, 'firewood', 1.3], [1, 'bolts', 1.3], [1, 'crowbar', 1.2], [1, 'flashlight', 1.25], [1, 'samogon', 1.2], [1, 'knife', 1.2], [1, 'gorro', 1.25], [1, 'luvas_la', 1.25], [1, 'telogreika', 1.25], [1, 'primus', 1.25], [1, 'kerosene', 1.25], [1, 'sewkit', 1.25], [2, 'valenki', 1.25], [2, 'galocha', 1.25], [2, 'capa', 1.25], [1, 'gunkit', 1.25], [2, 'mag_ppsh71', 1.3], [2, 'mag_rpk545', 1.3], [3, 'mag_rpk75', 1.35], [3, 'mag_saiga8', 1.3], [3, 'mag_vss10', 1.3], [3, 'a939', 1.3], [3, 'pbs1', 1.35], [3, 'rpk', 1.3], [3, 'vss', 1.4],
       [2, 'key_sov', 1.3], [2, 'map_vos', 1.25], [2, 'wires', 1.3], [2, 'tube', 1.35], [2, 'fuel', 1.2], [2, 'machete', 1.2],
-      [3, 'key_post', 1.3], [3, 'circuit', 1.35], [3, 'battery', 1.3], [3, 'fireaxe', 1.2], [3, 'sledge', 1.2], [3, 'blueprint', 1.4]],
+      [3, 'key_post', 1.3], [2, 'key_kolk', 1.3], [2, 'key_cmd', 1.3], [3, 'key_fab', 1.3], [3, 'key_dir', 1.3], [3, 'circuit', 1.35], [3, 'battery', 1.3], [3, 'fireaxe', 1.2], [3, 'sledge', 1.2], [3, 'blueprint', 1.4]],
   },
 };
 const LL_REQ = [null, { lvl: 1, rep: 0 }, { lvl: 5, rep: .2 }, { lvl: 11, rep: .5 }];
@@ -362,6 +399,13 @@ const RECIPES = [
   { st: 'cozinha', lv: 1, in: [['potato', 3]], out: ['samogon', 1], t: 420 },
   { st: 'cozinha', lv: 1, in: [['potato', 2], ['tushonka', 1]], out: ['stew', 1], t: 300 },
   { st: 'cozinha', lv: 2, in: [['condmilk', 1], ['bread', 1], ['water', 1]], out: ['racao', 1], t: 480 },
+  { st: 'cozinha', lv: 1, in: [['carne', 1]], out: ['carne_a', 1], t: 40 },
+  { st: 'cozinha', lv: 1, in: [['carne', 1], ['potato', 1], ['gordura', 1]], out: ['stew', 2], t: 240 },
+  { st: 'bancada', lv: 1, in: [['gunparts', 1], ['gordura', 1], ['cloth', 1]], out: ['gunkit', 1], t: 300 },
+  { st: 'bancada', lv: 1, in: [['pele_lobo', 1], ['cloth', 1]], out: ['ushanka_l', 1], t: 300 },
+  { st: 'bancada', lv: 1, in: [['pele_cao', 1], ['cloth', 1]], out: ['luvas_pele', 1], t: 180 },
+  { st: 'bancada', lv: 2, in: [['couro_javali', 1], ['couro_cervo', 1], ['nails', 1]], out: ['unty', 1], t: 480 },
+  { st: 'bancada', lv: 2, in: [['pele_lobo', 2], ['couro_cervo', 1], ['cloth', 2]], out: ['tulup', 1], t: 900 },
 ];
 
 // ---------- personagem ----------
@@ -376,6 +420,7 @@ const SKILLS = {
   medic: { n: 'Primeiros Socorros', d: 'Tratar ferimentos. +3% de cura, -2% de tempo e -4% de chance de infecção por nível.' },
   busca: { n: 'Garimpo', d: 'Vasculhar. +3% de velocidade por nível.' },
   sobrev: { n: 'Sobrevivência', d: 'Frio, fogo e cozinha. -3% de perda de calor e +3% de rendimento da comida cozida por nível.' },
+  rastro: { n: 'Rastreamento', d: 'Caça e rastros. Pegadas de bichos mais visíveis fora da neve, -3% no tempo de esfolar e +5% de chance de carne extra por nível.' },
   artes: { n: 'Artesão', d: 'Produzir na base. -2% no tempo por nível.' },
 };
 const PERKS = {

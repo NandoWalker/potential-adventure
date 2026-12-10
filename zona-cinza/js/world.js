@@ -1,13 +1,14 @@
 'use strict';
 // ============ ZONA CINZA — mundo: tiles, construções, colisão, visão, renderização ============
 const SOL = { MOVE: 1, SIGHT: 2, BULLET: 4 };
+let WSEASON = 'outono'; // estação usada ao construir mapas e o pátio (zona.js)
 class World {
   constructor(W, H, seed, opts = {}) {
-    Object.assign(this, { W, H, seed, R: mulberry(seed), indoor: !!opts.indoor });
+    Object.assign(this, { W, H, seed, R: mulberry(seed), indoor: !!opts.indoor, season: opts.season || WSEASON });
     const N = W * H;
     this.g = new Uint8Array(N); this.gv = new Uint8Array(N); this.wall = new Uint8Array(N); this.wk = new Uint8Array(N);
     this.bld = new Int16Array(N).fill(-1); this.solid = new Uint8Array(N); this.fen = [];
-    this.objs = []; this.cols = []; this.conts = []; this.blds = []; this.zones = []; this.exits = []; this.spawns = []; this.foeSpawns = []; this.lamps = []; this.nests = []; this.decals = [];
+    this.objs = []; this.cols = []; this.conts = []; this.blds = []; this.zones = []; this.exits = []; this.spawns = []; this.foeSpawns = []; this.lamps = []; this.nests = []; this.decals = []; this.locks = []; this.hot = [];
     this.chunks = new Map();
     for (let i = 0; i < N; i++) this.gv[i] = this.R() < .9 ? Math.floor(this.R() * 8) : 8 + Math.floor(this.R() * 12);
   }
@@ -43,14 +44,14 @@ class World {
     const win = o.win ?? .4;
     for (let i = x + 1; i < x + w - 1; i++) for (const j of [y, y + h - 1]) { const k = this.idx(i, j); if (this.wk[k] === 0 && (i - x) % 2 === 0 && R() < win) this.wk[k] = R() < .25 ? 3 : 1; }
     for (let j = y + 1; j < y + h - 1; j++) for (const i of [x, x + w - 1]) { const k = this.idx(i, j); if (this.wk[k] === 0 && (j - y) % 2 === 1 && R() < win * .7) this.wk[k] = R() < .25 ? 3 : 1; }
-    if (!B.noRoof) B.roof = makeRoof(w * T, (h - 1) * T + 24, B.roofStyle, this.seed + bi * 13);
+    if (!B.noRoof) { B.roof = makeRoof(w * T, (h - 1) * T + 24, B.roofStyle, this.seed + bi * 13); if (this.season === 'inverno') B.roof = snowRoof(B.roof, this.seed + bi * 13); }
     return B;
   }
   fence(x0, y0, x1, y1, kind = 'wood', gaps = []) {
     const horiz = y0 === y1, n = horiz ? Math.abs(x1 - x0) : Math.abs(y1 - y0), sx = Math.sign(x1 - x0), sy = Math.sign(y1 - y0);
     for (let s = 0; s <= n; s++) { if (gaps.includes(s)) continue; const tx = x0 + sx * s, ty = y0 + sy * s; if (!this.inb(tx, ty) || this.wall[this.idx(tx, ty)]) continue; this.fen.push({ tx, ty, kind, horiz, v: s }); }
   }
-  tree(px, py, kind) { const v = Math.floor(hash2(px | 0, py | 0, this.seed) * 10), key = 'tr' + kind + v, t = ART[key] || (ART[key] = makeTree(kind, v * 7919 + kind.length * 31 + 5)); this.objs.push({ x: px, y: py, spr: t, tree: 1, kind: 'tree' }); if (t.r) this.cols.push({ x: px - t.r, y: py - t.r, w: t.r * 2, h: t.r * 2, m: 1, b: 0 }); }
+  tree(px, py, kind) { const v = Math.floor(hash2(px | 0, py | 0, this.seed) * 10), key = 'tr' + kind + v + this.season, t = ART[key] || (ART[key] = makeTreeS(kind, v * 7919 + kind.length * 31 + 5, this.season)), o = { x: px, y: py, spr: t, tree: 1, kind: 'tree' }; this.objs.push(o); if (t.r) this.cols.push(o.col = { x: px - t.r, y: py - t.r, w: t.r * 2, h: t.r * 2, m: 1, b: 0 }); }
   prop(px, py, kind, opt = {}) {
     const p = prop(kind, opt.v ?? Math.floor(this.R() * 4)); const o = { x: px, y: py, spr: { c: p.c, ax: p.ax, ay: p.ay }, kind, flat: opt.flat };
     this.objs.push(o);
@@ -59,7 +60,7 @@ class World {
   }
   cont(px, py, kind, opt = {}) {
     const K = CONT_KIND[kind], o = this.prop(px, py, opt.spr || K.spr, { b: 1, ...opt });
-    const c = { x: px, y: py - 6, kind, name: opt.name || K.n, table: K.t || kind, grid: newGrid(K.g[0], K.g[1]), k: K.k, lock: opt.lock || null, fixed: opt.fixed || null, searched: false, obj: o, b: opt.b ?? -1 };
+    const c = { x: px, y: py - 6, kind, name: opt.name || K.n, table: opt.table || K.t || kind, kk: opt.kk || null, grid: newGrid(K.g[0], K.g[1]), k: K.k, lock: opt.lock || null, fixed: opt.fixed || null, searched: false, obj: o, b: opt.b ?? -1 };
     this.conts.push(c); return c;
   }
   vehicle(px, py, kind, color, orient) { const v = vehicle(kind, color, orient, Math.floor(this.R() * 9)); this.objs.push({ x: px, y: py + v.h / 2, spr: { c: v.c, ax: v.w / 2, ay: v.h }, kind: 'veh' }); this.cols.push({ x: px - v.w / 2 + 2, y: py - v.h / 2 + 4, w: v.w - 4, h: v.h - 6, m: 1, b: 1 }); }
@@ -67,15 +68,19 @@ class World {
   finalize() {
     const W = this.W, H = this.H;
     for (let k = 0; k < W * H; k++) { this.solid[k] = 0; if (this.wall[k]) { const kind = this.wk[k]; this.solid[k] = kind === 2 ? 0 : kind === 1 ? SOL.MOVE : SOL.MOVE | SOL.SIGHT | SOL.BULLET; } }
+    for (const L of this.locks) if (L.open) { const k = this.idx(L.tx, L.ty); this.wk[k] = 2; this.solid[k] = 0; }
     for (const f of this.fen) { const k = this.idx(f.tx, f.ty); this.solid[k] |= f.kind === 'conc' ? SOL.MOVE | SOL.SIGHT | SOL.BULLET : SOL.MOVE; }
-    // segmentos de visão (bordas de tiles que bloqueiam a vista)
-    this.segs = []; const sb = (x, y) => !this.inb(x, y) || (this.solid[this.idx(x, y)] & SOL.SIGHT);
-    for (let y = 0; y <= H; y++) { let run = -1, dir = 0; for (let x = 0; x <= W; x++) { const a = y > 0 && x < W ? sb(x, y - 1) : false, b = y < H && x < W ? sb(x, y) : false, e = x < W && a !== b ? (a ? 1 : 2) : 0; if (e !== dir) { if (dir) this.segs.push([run * T, y * T, x * T, y * T]); run = x; dir = e; } } }
-    for (let x = 0; x <= W; x++) { let run = -1, dir = 0; for (let y = 0; y <= H; y++) { const a = x > 0 && y < H ? sb(x - 1, y) : false, b = x < W && y < H ? sb(x, y) : false, e = y < H && a !== b ? (a ? 1 : 2) : 0; if (e !== dir) { if (dir) this.segs.push([x * T, run * T, x * T, y * T]); run = y; dir = e; } } }
+    this.buildSegs();
     // grade espacial de colisores
     this.cg = new Map(); const C = 4 * T;
     this.cols.forEach((c, i) => { for (let gy = Math.floor(c.y / C); gy <= Math.floor((c.y + c.h) / C); gy++) for (let gx = Math.floor(c.x / C); gx <= Math.floor((c.x + c.w) / C); gx++) { const key = gx + gy * 1000; if (!this.cg.has(key)) this.cg.set(key, []); this.cg.get(key).push(c); } });
     this.objs.sort((a, b) => a.y - b.y);
+  }
+  // segmentos de visão (bordas de tiles que bloqueiam a vista); refeito quando uma porta trancada abre
+  buildSegs() {
+    const W = this.W, H = this.H; this.segs = []; const sb = (x, y) => !this.inb(x, y) || (this.solid[this.idx(x, y)] & SOL.SIGHT);
+    for (let y = 0; y <= H; y++) { let run = -1, dir = 0; for (let x = 0; x <= W; x++) { const a = y > 0 && x < W ? sb(x, y - 1) : false, b = y < H && x < W ? sb(x, y) : false, e = x < W && a !== b ? (a ? 1 : 2) : 0; if (e !== dir) { if (dir) this.segs.push([run * T, y * T, x * T, y * T]); run = x; dir = e; } } }
+    for (let x = 0; x <= W; x++) { let run = -1, dir = 0; for (let y = 0; y <= H; y++) { const a = x > 0 && y < H ? sb(x - 1, y) : false, b = x < W && y < H ? sb(x, y) : false, e = y < H && a !== b ? (a ? 1 : 2) : 0; if (e !== dir) { if (dir) this.segs.push([x * T, run * T, x * T, y * T]); run = y; dir = e; } } }
   }
   colsNear(x, y, r) { const C = 4 * T, out = new Set(); for (let gy = Math.floor((y - r) / C); gy <= Math.floor((y + r) / C); gy++) for (let gx = Math.floor((x - r) / C); gx <= Math.floor((x + r) / C); gx++) { const l = this.cg.get(gx + gy * 1000); if (l) for (const c of l) out.add(c); } return out; }
   solidAt(px, py, mask) { const tx = Math.floor(px / T), ty = Math.floor(py / T); if (!this.inb(tx, ty)) return true; return (this.solid[this.idx(tx, ty)] & mask) !== 0; }
@@ -138,6 +143,28 @@ function visPoly(Wd, px, py, R) {
 
 // ---------- renderização ----------
 const CH = 16; // tiles por chunk
+// neve contínua em coordenadas do mundo: ruído amostrado a cada 4 px e interpolado, sem emendas entre ladrilhos
+const SNOW_COV = { [G.ROAD]: .42, [G.RAIL]: .5, [G.GRAVEL]: .72, [G.MUD]: .85 };
+function snowLayer(Wd, cx, cy) {
+  const S = CH * T, n = S / 4 + 1, N = new Float32Array(n * n), ox = cx * S, oy = cy * S;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const wx = ox + i * 4, wy = oy + j * 4; N[j * n + i] = .72 * fbm(wx * .055, wy * .055, 77, 2) + .28 * vnoise(wx * .016, wy * .016, 91); }
+  const { c, x } = mk(S, S), im = x.createImageData(S, S), d = im.data;
+  for (let ty = 0; ty < CH; ty++) for (let tx = 0; tx < CH; tx++) {
+    const X = cx * CH + tx, Y = cy * CH + ty; if (!Wd.inb(X, Y)) continue; const k = Wd.idx(X, Y), t = Wd.g[k];
+    if (Wd.bld[k] >= 0 || Wd.wall[k] || t === G.ICE || t === G.WATER) continue;
+    const cov = SNOW_COV[t] ?? .95;
+    for (let py = 0; py < T; py++) for (let px = 0; px < T; px++) {
+      const lx = tx * T + px, ly = ty * T + py, gx = lx / 4, gy = ly / 4, i0 = gx | 0, j0 = gy | 0, fx = gx - i0, fy = gy - j0, b = j0 * n + i0, h = hash2(ox + lx, oy + ly, 13);
+      const q = (N[b] * (1 - fx) + N[b + 1] * fx) * (1 - fy) + (N[b + n] * (1 - fx) + N[b + n + 1] * fx) * fy + (h - .5) * .035;
+      if (q > cov) continue; const o = (ly * S + lx) * 4;
+      let r = 214, g = 222, bb = 228, a = 255;
+      if (q > cov - .035) { r = 176; g = 186; bb = 193; a = 200; } else if (q < .36) { r = 241; g = 244; bb = 246; } else if (q < .5) { r = 229; g = 234; bb = 238; }
+      if (h > .993) r = g = bb = 255;
+      d[o] = r; d[o + 1] = g; d[o + 2] = bb; d[o + 3] = a;
+    }
+  }
+  x.putImageData(im, 0, 0); return c;
+}
 function groundChunk(Wd, cx, cy) {
   const key = cx + ',' + cy; if (Wd.chunks.has(key)) return Wd.chunks.get(key);
   const { c, x } = mk(CH * T, CH * T);
@@ -146,8 +173,15 @@ function groundChunk(Wd, cx, cy) {
     let t = Wd.g[k]; if (Wd.wall[k] && Wd.wk[k] === 2) t = Wd.indoor ? G.FCONC : G.FWOOD;
     const nv = t === G.GRASS ? Wd.gv[k] : Wd.gv[k] % 8; x.drawImage(groundTile(t, t === G.ROAD || t === G.WATER ? (X * 3 + Y * 5) % 6 : nv), tx * T, ty * T);
   }
+  // estação: neve no inverno, tons no outono e na primavera (só ao ar livre)
+  const winter = Wd.season === 'inverno' && !Wd.indoor, tint = !Wd.indoor && { outono: 'rgba(150,105,35,.13)', primavera: 'rgba(70,150,50,.08)' }[Wd.season];
+  if (winter || tint) for (let ty = 0; ty < CH; ty++) for (let tx = 0; tx < CH; tx++) {
+    const X = cx * CH + tx, Y = cy * CH + ty; if (!Wd.inb(X, Y)) continue; const k = Wd.idx(X, Y), t = Wd.g[k]; if (Wd.bld[k] >= 0 || Wd.wall[k]) continue;
+    if (!winter && (t === G.GRASS || t === G.FIELD)) { x.fillStyle = tint; x.fillRect(tx * T, ty * T, T, T); }
+  }
+  if (winter) x.drawImage(snowLayer(Wd, cx, cy), 0, 0);
   // franjas de grama sobre terrenos vizinhos
-  for (let ty = 0; ty < CH; ty++) for (let tx = 0; tx < CH; tx++) {
+  if (!winter) for (let ty = 0; ty < CH; ty++) for (let tx = 0; tx < CH; tx++) {
     const X = cx * CH + tx, Y = cy * CH + ty; if (!Wd.inb(X, Y)) continue; const k = Wd.idx(X, Y), t = Wd.g[k];
     if (t === G.GRASS || Wd.wall[k] || Wd.bld[k] >= 0 || t === G.FIELD) continue;
     if (Wd.G(X, Y - 1) === G.GRASS && Wd.bld[Wd.idx(X, Math.max(0, Y - 1))] < 0) drawFringe(x, tx * T, ty * T, 0, Wd.seed);
@@ -173,7 +207,7 @@ function drawWorld(Wd, cam, ents, opt = {}) {
   const g = bx, x0 = Math.floor(cam.x), y0 = Math.floor(cam.y);
   g.setTransform(1, 0, 0, 1, -x0, -y0);
   const cx0 = Math.floor(x0 / (CH * T)), cy0 = Math.floor(y0 / (CH * T)), cx1 = Math.floor((x0 + VW) / (CH * T)), cy1 = Math.floor((y0 + VH) / (CH * T));
-  g.fillStyle = Wd.indoor ? '#0b0c0b' : '#1e2216'; g.fillRect(x0, y0, VW, VH);
+  g.fillStyle = Wd.indoor ? '#0b0c0b' : Wd.season === 'inverno' ? '#b9c3c9' : '#1e2216'; g.fillRect(x0, y0, VW, VH);
   for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) if (cx >= 0 && cy >= 0 && cx * CH < Wd.W && cy * CH < Wd.H) g.drawImage(groundChunk(Wd, cx, cy), cx * CH * T, cy * CH * T);
   if (opt.underlay) opt.underlay(g);
   // objetos planos

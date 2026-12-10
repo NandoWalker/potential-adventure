@@ -426,8 +426,9 @@ const NPC = {
 Object.assign(HO, {
   lv: 'sub', levels: {}, act: null, parts: [], dripT: DRIPS.map(() => rnd(0, 4)), radioT: 0, radioI: 0, steamT: 0, sleepAt: null,
   L() { return this.levels[this.lv]; },
-  build() { this.levels = { sub: buildSub(), sup: buildSup() }; this.Wd = this.levels[this.lv].Wd; },
-  rebuild(id) { this.levels[id] = id === 'sub' ? buildSub() : buildSup(); if (this.lv === id) this.Wd = this.levels[id].Wd; },
+  // o pátio acompanha a estação (neve, folhas); o bunker não muda
+  build() { this.sK = WSEASON = ZN.seasonAt().k; this.levels = { sub: buildSub(), sup: buildSup() }; this.Wd = this.levels[this.lv].Wd; },
+  rebuild(id) { if (id === 'sup') this.sK = WSEASON = ZN.seasonAt().k; this.levels[id] = id === 'sub' ? buildSub() : buildSup(); if (this.lv === id) this.Wd = this.levels[id].Wd; },
   enter(from) {
     BASE.sim(); this.build();
     GAME.mode = 'base'; GAME.paused = false; INV.hide(); closePanel(); setZoom(1.3); this.act = null; this.parts = [];
@@ -435,7 +436,7 @@ Object.assign(HO, {
     S.pockets.w = hasPerk('bolsos') ? 5 : 4; S.stash.h = [30, 30, 44, 60][S.mods.estoque] || 30;
     let irina = null; if (from !== 'new') { const tr = SV.treat(); SV.restore(); if (tr.length && from === 'raid') irina = [`Irina tratou você: ${tr.join(', ')}.`, 'good']; }
     if (from === 'raid') { this.goLevel('sup', GSPAWN); this.P.aim = Math.PI; AU.play('engine', .6); } else this.goLevel('sub', BSPAWN);
-    NPC.init(); this.hud(); save();
+    NPC.init(); this.hud(); ZN.seasonNews(); save();
     const N = BASE.news.splice(0), more = N.length > 4; if (irina) N.push(irina); if (N.length) { const show = N.slice(-(irina ? 5 : 4)); show.forEach(([m, c], i) => setTimeout(() => toast(m, c), 400 + i * 700)); if (more) setTimeout(() => toast(`… e mais ${N.length - show.length} novidade(s) enquanto você esteve fora.`), 400 + show.length * 700); }
   },
   goLevel(id, at) {
@@ -446,9 +447,10 @@ Object.assign(HO, {
   hum() { AU.setHum(GAME.mode === 'base' && BASE.powered() ? (this.lv === 'sub' ? .05 : .012) : 0); },
   hud() {
     if (GAME.mode !== 'base') return;
+    if (this.sK && ZN.seasonAt().k !== this.sK) { this.rebuild('sup'); NPC.needSnap = true; ZN.seasonNews(); const N = BASE.news.splice(0); N.forEach(([m, c]) => toast(m, c)); }
     $('#bh-lv').textContent = S.level; $('#bh-xp').style.width = (100 * S.xp / xpForLevel(S.level)).toFixed(1) + '%'; $('#bh-rub').textContent = fmt(money());
     const bt = S.bs.bt, pw = BASE.powered(), gl = S.mods.gerador ? `Diesel <b class="${S.bs.fuel < .3 ? 'bad' : ''}">${S.bs.fuel.toFixed(1).replace('.', ',')}/${BASE.tankMax()}</b>${pw ? '' : S.bs.on ? ' (parado)' : ' (desligado)'}` : 'Sem gerador';
-    $('#bh-vit').innerHTML = `<b>${SV.stamp()}</b> · Vida <b>${Math.round(S.hp)}/${maxHp()}</b> · Abrigo <b class="${bt < 8 ? 'bad' : bt < 14 ? 'am' : ''}">${Math.round(bt)} °C</b> · ${gl}${(c => c.meal || c.rest ? ` · Bônus: <b class="good">${[c.meal && 'refeição quente', c.rest && 'descansado'].filter(Boolean).join(', ')}</b>` : '')(UAZ.comfort())}`;
+    $('#bh-vit').innerHTML = `<b>${SV.stamp()}</b> · ${ZN.seasonLabel()} · Vida <b>${Math.round(S.hp)}/${maxHp()}</b> · Abrigo <b class="${bt < 8 ? 'bad' : bt < 14 ? 'am' : ''}">${Math.round(bt)} °C</b> · ${gl}${(c => c.meal || c.rest ? ` · Bônus: <b class="good">${[c.meal && 'refeição quente', c.rest && 'descansado'].filter(Boolean).join(', ')}</b>` : '')(UAZ.comfort())}`;
     const ch = SV.chipsHTML(false); if (this.chipsH !== ch) { this.chipsH = ch; $('#bh-st').innerHTML = ch; }
     const p = perkPts(); $('#bh-pts').textContent = p > 0 ? `${p} ponto(s) de talento — tecla C` : '';
   },

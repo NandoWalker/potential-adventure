@@ -4,9 +4,9 @@
 // Jogo fechado não avança o relógio.
 const CLOTH_SLOTS = ['hat', 'coat', 'gloves', 'boots'];
 const NIGHT_FROM = 20, NIGHT_TO = 6, TRAVEL_MIN = 60, RAID_TIME_MUL = 4, CLOCK_START = 7 * 60;
-const ROUGH = [G.MUD, G.FIELD, G.GRAVEL, G.RAIL, G.SAND];
+const ROUGH = [G.MUD, G.FIELD, G.GRAVEL, G.RAIL, G.SAND, G.ICE];
 // cozinhar na fogueira / fogareiro (na zona): t em segundos reais
-const COOK = { tea: { n: 2, water: 1, t: 6 }, kasha: { n: 2, water: 1, t: 9 }, potato: { n: 1, t: 7 }, tushonka: { n: 1, t: 4 } };
+const COOK = { tea: { n: 2, water: 1, t: 6 }, kasha: { n: 2, water: 1, t: 9 }, potato: { n: 1, t: 7 }, tushonka: { n: 1, t: 4 }, carne: { n: 1, t: 8 } };
 const newWounds = () => ({ lb: 0, hb: 0, fa: 0, fl: 0, pain: 0, pk: 0, inf: 0, sprain: 0, boneT: 0, sprT: 0 });
 
 const SV = {
@@ -20,6 +20,7 @@ const SV = {
   // minutos de espera para chegar à zona na hora h (0 se já cair no período pedido)
   waitFor(want, trip = TRAVEL_MIN) {
     if (want === 'now') return 0;
+    if (want.startsWith('w:')) return ZN.waitWin(+want.slice(2), trip); // janela de condição escolhida no UAZ
     const night = want === 'night'; if (this.isNight(S.clock + trip) === night) return 0;
     const target = (night ? 21 : 7) * 60 - trip, cur = ((S.clock % 1440) + 1440) % 1440;
     return (target - cur + 1440) % 1440;
@@ -27,7 +28,7 @@ const SV = {
   dv(k) { return S.diff && S.diff[k] != null ? S.diff[k] : 1; },
 
   // ---------- temperatura ----------
-  air(c = S.clock, inside = false) { return 4 + 4 * Math.cos((this.hour(c) - 14) / 24 * TAU) + (inside ? 5 : 0); },
+  air(c = S.clock, inside = false) { return ZN.air(c) + (inside ? 5 : 0); }, // estação + hora do dia (zona.js)
   clothIns(slot) {
     const it = S.eq[slot]; if (!it) return 0; const c = I[it.k].cl; if (!c) return 0;
     let v = c.ins * (.3 + .7 * clamp(it.dur / c.dur, 0, 1));
@@ -155,7 +156,8 @@ const SV = {
     w.pain = Math.max(0, w.pain - dt); if (w.pk > 0 && (w.pk -= dt) <= 0) { w.pk = 0; if (w.fa || w.fl || w.sprain) toast('O analgésico passou.', 'bad'); }
     if (w.inf) { const was = w.inf; w.inf = Math.min(100, w.inf + dt * .03); if (was < 10 && w.inf >= 10) toast('A ferida está quente e latejando: infecção. Antibiótico resolve.', 'bad'); if (was < 30 && w.inf >= 30) toast('Febre. A sede aumenta.', 'bad'); if (w.inf >= 70) S.hp -= .08 * dt; }
     // frio
-    const fire = ctx.fireHeat || 0, feel = this.feel(this.air(S.clock, ctx.inside), fire, P.moving, P.sprint), d = feel - 14;
+    const wx = RAID.wx || WX.limpo, out = !ctx.inside, airNow = this.air(S.clock, ctx.inside) + wx.dt - (out ? wx.wind : 0);
+    const fire = ctx.fireHeat || 0, feel = this.feel(airNow, fire, P.moving, P.sprint), d = feel - 14;
     const k = d < 0 ? this.dv('cold') * (1 - skl('sobrev') * .03) : 1.4, h0 = S.heat;
     S.heat = clamp(S.heat + d * .01 * k * dt, 0, 100); this.lastFeel = feel;
     if (S.heat < 60) gainSk('sobrev', .06 * dt); if (fire > 0) gainSk('sobrev', .03 * dt);
@@ -164,7 +166,8 @@ const SV = {
     if (S.heat < 12) S.hp -= .35 * dt;
     // molhado
     if (ctx.gt === G.WATER) S.wet = Math.min(100, S.wet + dt * 35 * (1 - .5 * this.wp('boots')));
-    else if (ctx.gt === G.MUD && P.moving) S.wet = Math.min(100, S.wet + dt * 3 * (1 - this.wp('boots')));
+    else if (ctx.gt === G.MUD && P.moving && RAID.season !== 'inverno') S.wet = Math.min(100, S.wet + dt * 3 * (1 - this.wp('boots')));
+    else if (wx.wet && out && !(ctx.fireDry > 0)) S.wet = Math.min(100, S.wet + dt * wx.wet * (1 - this.wp('coat')) * (1 - .4 * this.wp('hat')));
     else S.wet = Math.max(0, S.wet - dt * (.12 + (ctx.fireDry || 0)));
     // cansaço
     S.fat = clamp(S.fat + dt * (.012 + (P.sprint ? .04 : 0) + (ctx.band >= 1 && P.moving ? .015 * ctx.band : 0)) * this.dv('fat'), 0, 100);
@@ -207,7 +210,7 @@ const SV = {
     return this.states(raid).filter(s => raid || s[0] === 'p:st_weight').map(([ic, t, c, d]) => `<span class="${c}" title="${esc(d)}"><img src="${INV.iconURL(ic)}" class="pix">${t}</span>`).join('');
   },
   condHTML() {
-    const w = S.w, raid = GAME.mode === 'raid', air = raid ? this.air(S.clock, RAID.Wd.inside(RAID.P.x, RAID.P.y) >= 0) : 18;
+    const w = S.w, raid = GAME.mode === 'raid', air = raid ? ZN.airNow(RAID.Wd.inside(RAID.P.x, RAID.P.y) >= 0) : 18;
     const feel = raid ? this.lastFeel ?? this.feel(air, 0, false, false) : 18, ins = this.insulation();
     const row = (a, b, cls = '') => `<div class="stat"><span>${a}</span><b class="${cls}">${b}</b></div>`;
     const tC = this.bodyTemp();

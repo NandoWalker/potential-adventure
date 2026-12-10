@@ -65,8 +65,10 @@ const UAZ = {
     return warn;
   },
   open() {
-    const sel = this.sel, kits = this.kits(), when = sel.when || 'now', trip = this.trip(), wait = SV.waitFor(when, trip), arr = S.clock + wait + trip, night = SV.isNight(arr);
-    if (night && sel.kit >= 0) sel.kit = -1;
+    const sel = this.sel, kits = this.kits(), trip = this.trip();
+    if (String(sel.when).startsWith('w:') && (+sel.when.slice(2) + 1) * 240 <= S.clock + trip) sel.when = 'now'; // janela já passou
+    const when = sel.when || 'now', wait = SV.waitFor(when, trip), arr = S.clock + wait + trip, night = SV.isNight(arr), cond = ZN.condAt(sel.map, arr), kitLock = night || !!cond;
+    if (kitLock && sel.kit >= 0) sel.kit = -1;
     const kit = sel.kit, warn = this.warnings(kit), cf = this.comfort();
     let h = '<h3>Destino</h3><div class="cards">' + Object.entries(MAPS).map(([id, m]) => {
       const lock = S.level < m.lvl;
@@ -76,11 +78,12 @@ const UAZ = {
     h += `<h3>Hora · agora ${SV.stamp()}</h3><div class="tabs">${opt('now', 'Partir agora')}${opt('day', 'Chegar de dia')}${opt('night', 'Chegar à noite')}</div>
       <p class="mut" style="font-size:12px">De UAZ: 1 h para ir e 1 h para voltar. Chegada: <b>${SV.stamp(arr)}</b>, ${Math.round(SV.air(arr))} °C${night ? ' · noite: mais cinzentos, mais saque, +25% XP' : ''}.</p>
       <p style="font-size:12.5px">Conforto: <span class="${cf.meal ? 'good' : 'mut'}">${cf.meal ? '✓' : '—'} refeição quente</span> · <span class="${cf.rest ? 'good' : 'mut'}">${cf.rest ? '✓' : '—'} descansado</span> <span class="mut">(comida quente antes de sair: fome e sede pela metade na primeira meia hora; dormir 4 h no beliche com o bunker aquecido: +10% de fôlego)</span></p>`;
+    h += ZN.uazHTML(sel.map, arr, trip, when);
     // equipamento
     const w = S.eq.prim || S.eq.sec;
     h += `<h3>Equipamento</h3><div class="cards kits"><div class="card ${kit < 0 ? 'sel' : ''}"><h4>Meu equipamento</h4><p style="font-size:13px">${w ? I[w.k].n : 'sem arma de fogo'} · ${carryWeight().toFixed(1).replace('.', ',')} kg</p><div class="mut" style="font-size:12px">Se morrer: ${(DEATH_OPTS[S.diff.death] || DEATH_OPTS.pouch).toLowerCase()}. Dá para pôr seguro.</div><div class="row"><button data-act="ukit:-1">${kit < 0 ? 'Escolhido' : 'Escolher'}</button></div></div>`;
-    h += kits.map(i => `<div class="card ${kit === i ? 'sel' : ''} ${night ? 'lock' : ''}"><h4>Kit · ${KITS[i].n}</h4><p style="font-size:13px">${KITS[i].d}</p><div class="mut" style="font-size:12px">${this.kitText(i)}.<br>Grátis · saco de lona, sem bolso seguro · o que trouxer vai para o porta-malas; extraindo, o Volkov troca o saco por uma mochila.${night ? ' <b>Só de dia.</b>' : ''}</div><div class="row"><button ${night ? 'disabled' : ''} data-act="ukit:${i}">${kit === i ? 'Escolhido' : 'Escolher'}</button></div></div>`).join('') + '</div>';
-    h += `<p class="mut" style="font-size:12px">Os kits de saqueador mudam a cada 12 h. Com um kit, o seu equipamento fica guardado no abrigo e não corre risco.</p>`;
+    h += kits.map(i => `<div class="card ${kit === i ? 'sel' : ''} ${kitLock ? 'lock' : ''}"><h4>Kit · ${KITS[i].n}</h4><p style="font-size:13px">${KITS[i].d}</p><div class="mut" style="font-size:12px">${this.kitText(i)}.<br>Grátis · saco de lona, sem bolso seguro · o que trouxer vai para o porta-malas; extraindo, o Volkov troca o saco por uma mochila.${night ? ' <b>Só de dia.</b>' : cond ? ' <b>Bloqueado durante condição especial.</b>' : ''}</div><div class="row"><button ${kitLock ? 'disabled' : ''} data-act="ukit:${i}">${kit === i ? 'Escolhido' : 'Escolher'}</button></div></div>`).join('') + '</div>';
+    h += `<p class="mut" style="font-size:12px">Os kits de saqueador mudam a cada 12 h e só saem de dia, sem condição especial. Com um kit, o seu equipamento fica guardado no abrigo e não corre risco.</p>`;
     // seguro
     if (kit < 0) {
       const L = this.insList(), on = L.filter(x => sel.ins[x.it.u]), cost = Math.round(on.reduce((a, x) => a + x.v, 0) * INS_FEE), m = MAPS[sel.map];
@@ -96,7 +99,7 @@ const UAZ = {
   go() {
     const sel = this.sel, kit = sel.kit, trip = this.trip(), wait = SV.waitFor(sel.when || 'now', trip);
     if (S.level < MAPS[sel.map].lvl) return;
-    if (kit >= 0 && SV.isNight(S.clock + wait + trip)) { toast('Kit de saqueador só de dia.', 'bad'); return; }
+    if (kit >= 0 && (SV.isNight(S.clock + wait + trip) || ZN.condAt(sel.map, S.clock + wait + trip))) { toast('Kit de saqueador só de dia e sem condição especial.', 'bad'); return; }
     this.clearIns();
     let cost = 0, chosen = [];
     if (kit < 0) { chosen = this.insList().filter(x => sel.ins[x.it.u]); cost = Math.round(chosen.reduce((a, x) => a + x.v, 0) * INS_FEE); if (cost > money()) { toast('Rublos insuficientes para o seguro.', 'bad'); AU.play('deny'); return; } }
@@ -136,7 +139,7 @@ const UAZ = {
 
 Object.assign(ACT, {
   rsel(m) { UAZ.sel.map = m; UAZ.open(); },
-  rwhen(k) { UAZ.sel.when = k; UAZ.open(); },
+  rwhen(k, n) { UAZ.sel.when = n != null ? k + ':' + n : k; UAZ.open(); },
   ukit(i) { UAZ.sel.kit = +i; UAZ.open(); },
   uins(u) { UAZ.sel.ins[u] = !UAZ.sel.ins[u]; UAZ.open(); },
   uinsall(on) { UAZ.sel.ins = {}; if (+on) for (const x of UAZ.insList()) UAZ.sel.ins[x.it.u] = true; UAZ.open(); },

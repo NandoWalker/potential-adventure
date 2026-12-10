@@ -167,6 +167,8 @@ function prop(kind, v = 0) {
     case 'lamp': w = 14; h = 56; draw = x => { box(x, '#3a3d3b', 6, 6, 2, 50); box(x, '#3a3d3b', 6, 4, 7, 2); box(x, '#2a2b2d', 9, 5, 4, 3); box(x, '#8a8a70', 10, 7, 2, 1); box(x, '#2a2b2d', 4, 52, 6, 4); }; break;
     case 'sign': w = 14; h = 30; draw = x => { box(x, '#8a8f8f', 6, 12, 2, 18); box(x, '#c9c3b1', 0, 0, 14, 12); box(x, '#b3261e', 1, 1, 12, 10); box(x, '#c9c3b1', 3, 5, 8, 2); }; break;
     case 'nest': w = 44; h = 32; draw = x => { const P = ['#2b2836', '#454056', '#615a78', '#8a80a6']; for (let yy = 0; yy < 32; yy++) for (let xx = 0; xx < 44; xx++) { let best = 9; for (const [cx2, cy2, r] of [[12, 20, 10], [26, 18, 12], [36, 23, 7], [20, 12, 7]]) best = Math.min(best, Math.hypot(xx - cx2, (yy - cy2) * 1.2) / r); if (best < 1) { const l = clamp(Math.round(3 - best * 2.4 - yy / 20 + hash2(xx, yy, 3) - .5), 0, 3); x.fillStyle = P[l]; x.fillRect(xx, yy, 1, 1); } } box(x, '#c79bff', 24, 15, 3, 2); box(x, '#c79bff', 11, 18, 2, 2); }; break;
+    case 'mound': w = 22; h = 13; draw = x => { for (let yy = 0; yy < 9; yy++) for (let xx = 0; xx < 22; xx++) { const d = Math.hypot((xx - 11) / 11, (yy - 6) / 4.5); if (d < 1) box(x, d < .4 ? '#6a5640' : d < .75 ? '#5a4834' : '#47382a', xx, yy + 4, 1, 1); } box(x, '#3a2a1e', 15, 0, 2, 9); box(x, '#c9c3b1', 15, 0, 3, 2); box(x, '#2a2016', 6, 8, 2, 1); }; break;
+    case 'bricks': w = 18; h = 10; draw = x => { box(x, '#6e3528', 1, 5, 7, 4); box(x, '#7d4030', 9, 5, 7, 4); box(x, '#5e2d22', 5, 1, 7, 4); box(x, '#8a4636', 5, 1, 7, 1); box(x, '#4a3a33', 1, 8, 15, 1); box(x, '#9a5a46', 10, 5, 5, 1); }; break;
     case 'pod': w = 16; h = 22; draw = x => { const P = ['#2b2836', '#454056', '#615a78', '#8a80a6']; for (let yy = 0; yy < 22; yy++) for (let xx = 0; xx < 16; xx++) { const d = Math.hypot((xx - 8) / 7, (yy - 12) / 10); if (d < 1) { x.fillStyle = P[clamp(Math.round(3 - d * 2.6 + (xx < 7 ? .5 : -.3)), 0, 3)]; x.fillRect(xx, yy, 1, 1); } } box(x, '#d7b4ff', 6, 9, 4, 5); box(x, '#f0e0ff', 7, 10, 2, 2); }; break;
   }
   if (!draw) { w = 12; h = 12; draw = x => box(x, '#f0f', 0, 0, 12, 12); }
@@ -223,6 +225,8 @@ function procIcon(name) {
   const k = 'i' + name; if (ART[k]) return ART[k];
   const { c, x } = mk(32, 32), b = (col, a, bb, w, h) => { x.fillStyle = col; x.fillRect(a, bb, w, h); };
   switch (name) {
+    case 'pele': x.fillStyle = '#6e665c'; x.beginPath(); for (const [a, bb] of [[5, 6], [12, 9], [20, 9], [27, 6], [24, 13], [28, 21], [22, 22], [20, 28], [16, 25], [12, 28], [10, 22], [4, 21], [8, 13]]) x.lineTo(a, bb); x.closePath(); x.fill(); b('#8e867a', 11, 11, 10, 10); b('#a39a8c', 13, 13, 4, 6); b('#4e4840', 15, 9, 2, 16); break;
+    case 'gordura': b('#e8e0c8', 7, 12, 18, 13); b('#f4eedc', 8, 12, 8, 4); b('#d0c6a8', 7, 22, 18, 3); b('#c9a07a', 18, 15, 5, 5); b('#e0d6b8', 12, 18, 4, 3); break;
     case 'key': b('#b9a34a', 4, 12, 9, 9); b('#2a2a22', 7, 15, 3, 3); b('#b9a34a', 13, 15, 15, 3); b('#b9a34a', 22, 18, 2, 4); b('#b9a34a', 26, 18, 2, 3); b('#e0cc70', 5, 12, 6, 2); break;
     case 'keycard': b('#2f4a6a', 3, 9, 26, 15); b('#c9c3b1', 5, 12, 10, 2); b('#d9b13a', 20, 14, 6, 5); b('#e8e2d0', 5, 16, 8, 1); break;
     case 'map': b('#c9bf9a', 3, 6, 26, 21); b('#a89c74', 11, 6, 1, 21); b('#a89c74', 20, 6, 1, 21); b('#5b7a4a', 5, 9, 5, 6); b('#4a6a8a', 22, 16, 5, 7); b('#8a2f24', 13, 12, 6, 1); b('#8a2f24', 15, 13, 1, 6); break;

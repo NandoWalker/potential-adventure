@@ -6,6 +6,8 @@ function furnish(Wd, B, style) {
   const key = (x, y) => x + ',' + y;
   for (const [dx, dy] of B.doors) for (const [ax, ay] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { used.add(key(dx + ax, dy + ay)); used.add(key(dx + ax * 2, dy + ay * 2)); }
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (Wd.wall[Wd.idx(x, y)]) used.add(key(x, y));
+  for (const L of Wd.locks) for (const [ax, ay] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { used.add(key(L.tx + ax, L.ty + ay)); used.add(key(L.tx + ax * 2, L.ty + ay * 2)); }
+  for (const o of Wd.objs) if (!o.tree && o.x > B.x * T && o.x < (B.x + B.w) * T && o.y > B.y * T && o.y < (B.y + B.h) * T + 8) used.add(key(Math.floor(o.x / T), Math.floor((o.y - 20) / T))); // o que já foi posto à mão
   const spots = []; // posições junto às paredes
   for (let x = x0; x <= x1; x++) { spots.push([x, y0, 'N']); if (y1 > y0) spots.push([x, y1, 'S']); }
   for (let y = y0 + 1; y < y1; y++) { spots.push([x0, y, 'W']); if (x1 > x0) spots.push([x1, y, 'E']); }
@@ -45,15 +47,16 @@ function forest(Wd, density, avoid) {
 const nearG = (Wd, x, y, r, types) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (!Wd.inb(x + i, y + j)) continue; const k = Wd.idx(x + i, y + j); if (types.includes(Wd.g[k]) || Wd.bld[k] >= 0) return true; } return false; };
 
 // ======================= LESNOYE =======================
-function buildLesnoye() {
+function buildLesnoye(o = {}) {
   const Wd = new World(110, 90, 1994), R = Wd.R;
   // pântano NO
   Wd.blob(14, 14, 9, G.MUD, .5); Wd.blob(12, 12, 5, G.WATER, .6); Wd.blob(20, 18, 3, G.WATER, .5);
   // campos do kolkhoz
   Wd.rect(72, 8, 30, 14, G.FIELD);
   // estrada principal (asfalto) e ruas de terra
-  Wd.road(0, 46, 109, 46, 3); Wd.road(40, 46, 40, 12, 2, G.DIRT); Wd.road(18, 26, 72, 26, 2, G.DIRT); Wd.road(72, 26, 72, 46, 2, G.DIRT);
+  Wd.road(40, 46, 40, 12, 2, G.DIRT); Wd.road(18, 26, 72, 26, 2, G.DIRT); Wd.road(72, 26, 72, 46, 2, G.DIRT);
   Wd.road(72, 30, 100, 30, 2, G.DIRT); Wd.road(56, 46, 56, 74, 2, G.DIRT); Wd.road(24, 26, 24, 12, 2, G.DIRT);
+  Wd.road(0, 46, 109, 46, 3); // o asfalto por último: cruzamentos ficam de asfalto
   Wd.rect(0, 78, 110, 2, G.GRAVEL); for (let x = 0; x < 110; x++) Wd.g[Wd.idx(x, 78)] = G.RAIL;
   // isbás ao longo das ruas
   const izbas = [[27, 19], [33, 19], [44, 19], [51, 19], [58, 19], [64, 19], [27, 29], [33, 29], [44, 29], [51, 29], [58, 30], [30, 38], [46, 36], [20, 30], [16, 19]];
@@ -79,8 +82,14 @@ function buildLesnoye() {
   Wd.rect(76, 26, 32, 7, G.GRAVEL); Wd.fence(76, 25, 106, 25, 'conc', [2, 3, 20]); Wd.fence(107, 25, 107, 44, 'conc', [9, 10]);
   Wd.vehicle(84 * T, 28 * T, 'tractor', '#8a3a2a', 0); Wd.vehicle(96 * T, 28 * T, 'truck', '#5b6b4a', 0); Wd.prop(90 * T, 29 * T + 30, 'hay'); Wd.prop(102 * T, 29 * T, 'barrel'); Wd.prop(103 * T, 29 * T + 6, 'barrel');
   Wd.zone('kolkhoz', 'Kolkhoz Estrela Vermelha', 76, 26, 32, 18);
-  // posto militar (oeste, na estrada)
-  const post = Wd.building({ x: 8, y: 40, w: 6, h: 5, mat: WM.CONC, roof: 'flat', doors: [['S', 2]], floor: G.FCONC, kind: 'military', name: 'Posto' }); furnish(Wd, post, 'military');
+  // armazém do kolkhoz (trancado: chave do armazém)
+  const arm = Wd.building({ x: 63, y: 39, w: 7, h: 5, mat: WM.BRICK, roof: 'tin', doors: [['S', 3]], floor: G.FCONC, win: .15, kind: 'shed', name: 'Armazém do kolkhoz' });
+  ZN.lockDoor(Wd, arm.doors[0], 'kolk', 'Armazém do kolkhoz');
+  Wd.cont(64 * T + 16, 40 * T + 29, 'militar', { table: 'deposito', name: 'Caixa do armazém' }); Wd.cont(67 * T + 16, 40 * T + 29, 'caixa', { table: 'deposito' }); Wd.cont(68 * T + 16, 40 * T + 29, 'ferramentas');
+  furnish(Wd, arm, 'shed'); Wd.zone('armazem', 'Armazém do kolkhoz', 63, 39, 7, 5);
+  // posto militar (oeste, na estrada) — armário do comandante trancado
+  const post = Wd.building({ x: 8, y: 40, w: 6, h: 5, mat: WM.CONC, roof: 'flat', doors: [['S', 2]], floor: G.FCONC, kind: 'military', name: 'Posto' });
+  Wd.cont(12 * T + 16, 41 * T + 29, 'armario_m', { lock: 'cmd', table: 'comandante', name: 'Armário do comandante' }); furnish(Wd, post, 'military');
   Wd.fence(5, 49, 16, 49, 'conc', [4, 5, 6]); Wd.vehicle(12 * T, 47 * T + 8, 'btr', '#4b5a3c', 0); Wd.prop(17 * T, 44 * T, 'sign');
   Wd.cont(7 * T, 48 * T + 20, 'corpo', { name: 'Soldado do cordão', fixed: [['dogtag', 1]] });
   Wd.zone('posto', 'Posto militar abandonado', 5, 39, 13, 12);
@@ -108,11 +117,11 @@ function buildLesnoye() {
   ];
   Wd.spawns = [{ x: 3 * T, y: 47 * T, exits: ['ponte', 'motorista', 'sul', 'norte'] }, { x: 106 * T, y: 47 * T, exits: ['oeste', 'pantano', 'sul', 'norte'] }, { x: 60 * T, y: 87 * T, exits: ['oeste', 'pantano', 'motorista', 'norte'] }];
   Wd.foeSpawns = [[30, 22], [55, 24], [62, 33], [45, 52], [85, 38], [98, 18], [20, 60], [70, 72], [90, 66], [14, 14], [50, 13], [80, 52], [36, 70]].map(([x, y]) => ({ x: x * T, y: y * T }));
-  Wd.finalize(); return Wd;
+  ZN.decorate(Wd, 'lesnoye', o); Wd.finalize(); return Wd;
 }
 
 // ======================= VOSTOK-12 =======================
-function buildVostok() {
+function buildVostok(o = {}) {
   const Wd = new World(120, 100, 1212), R = Wd.R;
   Wd.rect(0, 0, 120, 100, G.GRASS);
   // malha urbana
@@ -126,6 +135,7 @@ function buildVostok() {
   blocks.forEach(([x, y]) => {
     const w = 22, h = 7, B = Wd.building({ x, y, w, h, mat: WM.PANEL, roof: 'flat', floor: G.FLINO, kind: 'flat', doors: [['S', 3], ['S', 11], ['S', 18]], win: .7,
       walls: [[x + 7, y + 1, x + 7, y + 5, x + 7, y + 3], [x + 15, y + 1, x + 15, y + 5, x + 15, y + 3]] });
+    if (x === 50 && y === 13) Wd.cont(69 * T + 16, 14 * T + 29, 'cofre', { lock: 'dir', name: 'Cofre do diretor', fixed: [['key_fab', 1]] }); // apartamento do diretor da fábrica
     furnish(Wd, B, 'flat');
     for (let i = 0; i < 3; i++) if (R() < .6) Wd.vehicle((x + 3 + i * 8) * T, (y + h + 1.5) * T, 'car', TINTS[Math.floor(R() * TINTS.length)], 0);
   });
@@ -135,7 +145,9 @@ function buildVostok() {
   // fábrica
   const fab = Wd.building({ x: 82, y: 37, w: 22, h: 18, mat: WM.CONC, roof: 'flat', floor: G.FCONC, win: .3, kind: 'shed', name: 'Fábrica', doors: [['W', 8], ['S', 10], ['N', 4]],
     walls: [[83, 46, 92, 46, 88, 46], [93, 38, 93, 53, 93, 42]] });
-  furnish(Wd, fab, 'shed'); furnish(Wd, fab, 'garage');
+  ZN.lockDoor(Wd, [93, 42], 'fab', 'Depósito da fábrica'); // a ala leste só abre com a chave do depósito
+  for (const [x, k] of [[95, 'militar'], [98, 'eletronica'], [101, 'militar']]) Wd.cont(x * T + 16, 38 * T + 29, k, { table: 'deposito', name: k === 'militar' ? 'Caixa do depósito' : 'Estante do depósito' });
+  furnish(Wd, fab, 'shed'); furnish(Wd, fab, 'garage'); Wd.zone('deposito', 'Depósito da fábrica', 94, 38, 9, 16);
   for (const [x, y] of [[86, 40], [88, 50], [98, 44], [100, 50]]) Wd.cont(x * T + 16, y * T + 29, R() < .5 ? 'ferramentas' : 'caixa');
   Wd.zone('fabrica', 'Fábrica de instrumentos nº 3', 82, 37, 22, 18);
   // instituto
@@ -163,6 +175,6 @@ function buildVostok() {
   ];
   Wd.spawns = [{ x: 4 * T, y: 60 * T, exits: ['rio', 'fabrica', 'norte'] }, { x: 112 * T, y: 4 * T, exits: ['posto', 'tunel', 'rio'] }, { x: 70 * T, y: 97 * T, exits: ['tunel', 'norte', 'fabrica'] }];
   Wd.foeSpawns = [[30, 30], [62, 46], [90, 30], [28, 46], [36, 50], [92, 46], [100, 50], [64, 66], [30, 66], [90, 76], [64, 88], [8, 30], [100, 90], [60, 20], [112, 40]].map(([x, y]) => ({ x: x * T, y: y * T }));
-  Wd.finalize(); return Wd;
+  ZN.decorate(Wd, 'vostok', o); Wd.finalize(); return Wd;
 }
 const MAP_BUILD = { lesnoye: buildLesnoye, vostok: buildVostok };

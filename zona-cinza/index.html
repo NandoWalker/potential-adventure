@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>ZONA CINZA</title>
-<meta name="claude:search" content="Jogo de extração 2D visto de cima em pixel art, ambientado numa Rússia rural dos anos 1990 tomada por alienígenas cinzentos. O jogador mora num bunker onde constrói módulos, produz itens, negocia e aceita missões, e depois entra na zona para vasculhar, lutar e extrair. Inventário em grade com pilhas e dez mochilas que definem espaço, bolsos seguros e atalhos, níveis, talentos e habilidades, mapas de vila e cidade fechada, relógio do jogo com dia e noite, e, só dentro da zona, frio e roupas, ferimentos e infecção, fome, sede, cansaço e comida cozida no fogo, faixas de peso e dificuldade ajustável. Armas soviéticas com pentes que guardam a própria munição, munição de qualidade incerta, travamentos, desgaste e conserto, e um armeiro para montar miras, silenciadores, coronhas, lanternas e lasers. O abrigo tem dois níveis, bunker e pátio com garagem: salas entulhadas que se abrem com trabalho, gerador a diesel, fogão a lenha, comida quente e descanso que dão bônus na incursão, lampiões, refugiados que saem em expedições e trazem saque, e um jipe UAZ de onde partem as incursões, com a médica tratando os ferimentos na volta, com seguro de equipamento e kits de saqueador. Gênero extraction shooter de sobrevivência, jogado com teclado e mouse.">
+<meta name="claude:search" content="Jogo de extração 2D visto de cima em pixel art, ambientado numa Rússia rural dos anos 1990 tomada por alienígenas cinzentos. O jogador mora num bunker onde constrói módulos, produz itens, negocia e aceita missões, e depois entra na zona para vasculhar, lutar e extrair. Inventário em grade com pilhas e dez mochilas que definem espaço, bolsos seguros e atalhos, níveis, talentos e habilidades, mapas de vila e cidade fechada, relógio do jogo com dia e noite, e, só dentro da zona, frio e roupas, ferimentos e infecção, fome, sede, cansaço e comida cozida no fogo, estações de sete dias com inverno de neve e rios congelados, chuva, neblina, vento e nevasca que mudam visão e ruído, condições anunciadas no jipe como ninho ativo, comboio abatido e tempestade psíquica que obriga a buscar abrigo, animais como lobos, cães, javalis e cervos para caçar e esfolar, roupas de pele, bilhetes que levam a esconderijos enterrados, chaves com usos que abrem portas e cofres, pontos quentes e corpos com equipamento, faixas de peso e dificuldade ajustável. Armas soviéticas com pentes que guardam a própria munição, munição de qualidade incerta, travamentos, desgaste e conserto, e um armeiro para montar miras, silenciadores, coronhas, lanternas e lasers. O abrigo tem dois níveis, bunker e pátio com garagem: salas entulhadas que se abrem com trabalho, gerador a diesel, fogão a lenha, comida quente e descanso que dão bônus na incursão, lampiões, refugiados que saem em expedições e trazem saque, e um jipe UAZ de onde partem as incursões, com a médica tratando os ferimentos na volta, com seguro de equipamento e kits de saqueador. Gênero extraction shooter de sobrevivência, jogado com teclado e mouse.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root { --cell: 46px; --bg: #0d0f0c; --pn: rgba(17,19,15,.96); --bd: #3b4131; --bd2: #5a624a; --tx: #d8d4c5; --mut: #8c8b7b; --amb: #d0a648; --red: #c0442f; --grn: #7fae55; --psi: #a987e0; }
@@ -185,6 +185,13 @@ h3 { font-size: 11.5px; text-transform: uppercase; color: var(--mut); margin: 10
 .sumgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; margin: 10px 0; } .sumgrid .stat { gap: 10px; } .sumgrid .stat b { text-align: right; }
 .big { font-size: 30px; letter-spacing: .12em; text-transform: uppercase; }
 .lore { font-size: 14px; line-height: 1.55; color: #cfcab8; }
+#h-alert { position: absolute; top: 62px; left: 50%; transform: translateX(-50%); font-size: 13.5px; letter-spacing: .04em; color: #e6d8ff; background: rgba(40,20,70,.78); border: 1px solid var(--psi); padding: 3px 14px; white-space: nowrap; }
+#h-alert.wave { color: #fff; background: rgba(90,30,140,.85); animation: pulse .7s ease-in-out infinite alternate; }
+@keyframes pulse { from { box-shadow: 0 0 0 rgba(169,135,224,0); } to { box-shadow: 0 0 18px rgba(169,135,224,.9); } }
+table.fc { width: 100%; border-collapse: collapse; font-size: 12px; margin: 6px 0 2px; }
+table.fc th { text-align: left; font-weight: 600; color: var(--mut); border-bottom: 1px solid var(--bd); padding: 2px 6px; }
+table.fc td { padding: 2px 6px; border-bottom: 1px dotted #2c2f26; } table.fc tr.on td { background: rgba(80,64,24,.35); }
+table.fc button { font-size: 11px; padding: 1px 6px; }
 kbd { background: #26291f; border: 1px solid #4a503c; padding: 0 5px; font: 12px monospace; }
 ::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-thumb { background: #3a3f30; } ::-webkit-scrollbar-track { background: transparent; }
 </style>
@@ -220,6 +227,7 @@ kbd { background: #26291f; border: 1px solid #4a503c; padding: 0 5px; font: 12px
 <div id="hud" class="hidden">
   <div id="h-timer">25:00</div>
   <div id="h-clock"></div>
+  <div id="h-alert" class="hidden"></div>
   <div id="h-exits"></div>
   <div id="h-vit">
     <div class="bar hp"><i></i><span>Vida</span></div>
@@ -264,6 +272,7 @@ kbd { background: #26291f; border: 1px solid #4a503c; padding: 0 5px; font: 12px
 <script src="js/hideout.js"></script>
 <script src="js/raid.js"></script>
 <script src="js/survival.js"></script>
+<script src="js/zona.js"></script>
 <script src="js/guns.js"></script>
 <script src="js/bunker.js"></script>
 <script src="js/uaz.js"></script>

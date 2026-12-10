@@ -6,7 +6,7 @@ let S = null;
 
 // ---------- salvamento ----------
 function newSave() {
-  const s = { v: 5, created: Date.now(), t: Date.now(), level: 1, xp: 0, perks: {}, sk: {}, hp: 100, en: 90, hy: 90,
+  const s = { v: 6, yr0: 0, wseed: rint(1, 999999), created: Date.now(), t: Date.now(), level: 1, xp: 0, perks: {}, sk: {}, hp: 100, en: 90, hy: 90,
     clock: CLOCK_START, fat: 10, heat: 100, wet: 0, warm: 0, w: newWounds(), diff: { ...DIFF.stalker, preset: 'stalker' },
     eq: { hat: null, helm: null, mask: null, coat: null, armor: null, rig: null, gloves: null, boots: null, pack: null, prim: null, sec: null, melee: null, q0: null, q1: null, q2: null, q3: null, q4: null, q5: null },
     pockets: newGrid(4, 1), stash: newGrid(10, 30), mods: { estoque: 1 }, crafts: {}, water: { t: CLOCK_START, n: 0 },
@@ -57,6 +57,10 @@ function fixSave(s) {
     for (const it of extra) gridAdd(s.stash, it); for (const k of bonus) addMany(s.stash, k, 1);
     s.v = 5; s.migrated = (s.migrated || 0) | 8; s.migBonus = bonus.length;
   }
+  // v6: estações, clima e mundo vivo (Etapa 4) — o ano começa no outono do dia atual
+  if (s.yr0 == null) s.yr0 = Math.floor((s.clock || 0) / 1440) * 1440;
+  if (!s.wseed) s.wseed = rint(1, 999999);
+  if ((s.v || 1) < 6) { s.v = 6; s.migrated = (s.migrated || 0) | 16; }
   for (let i = 0; i < QUICK_MAX; i++) if (!(('q' + i) in s.eq)) s.eq['q' + i] = null;
   for (const k in MODS) if (!(k in s.mods)) s.mods[k] = 0;
   for (const k in TRADERS) if (!(k in s.rep)) s.rep[k] = 0;
@@ -101,8 +105,8 @@ function gainXP(n, why = 'outros') {
 function traderLL(tr) { let ll = 1; for (let l = 2; l <= 3; l++) if (S.level >= LL_REQ[l].lvl && S.rep[tr] >= LL_REQ[l].rep) ll = l; return ll; }
 function playerLook() {
   const e = S.eq;
-  const coat = e.coat ? { telogreika: '#454c3a', sobretudo: '#5a5446', parka: '#506244', capa: '#4f5a3a' }[e.coat.k] : '#6a6455';
-  const hat = e.hat ? { ushanka: 'ushanka', gorro: 'gorro', balaclava: 'balaclava' }[e.hat.k] : null;
+  const coat = e.coat ? { telogreika: '#454c3a', sobretudo: '#5a5446', parka: '#506244', capa: '#4f5a3a', tulup: '#8a6a48' }[e.coat.k] : '#6a6455';
+  const hat = e.hat ? { ushanka: 'ushanka', ushanka_l: 'ushanka', gorro: 'gorro', balaclava: 'balaclava' }[e.hat.k] : null;
   return { jacket: coat || '#4b5638', pants: '#3b3f31', hat: e.helm ? null : hat, helm: e.helm ? I[e.helm.k].ic : null, mask: !!e.mask, armor: !!e.armor, pack: e.pack ? (I[e.pack.k].look || 'small') : null };
 }
 function gunKind(it) { if (!it) return null; const d = I[it.k]; return d.wp ? d.wp.cls : d.ml ? d.ml.spr : null; }
@@ -281,6 +285,11 @@ const HOWTO = `<h2>Como jogar</h2><ul>
 <li><b>Frio (na zona):</b> gorro, casaco, luvas e botas isolam; capacete sobre o gorro aquece menos; roupa molhada (lama, água) quase não aquece. Fogareiro ou lenha + fósforos acendem fogo na zona: aquece, seca e cozinha (E perto do fogo).</li>
 <li><b>Ferimentos:</b> sangramento leve (bandagem), hemorragia (torniquete ou kit cirúrgico), fraturas (tala), dor (analgésico), torção (bandagem), infecção (antibiótico). <kbd>H</kbd> trata o mais grave primeiro. Na volta ao abrigo, a Irina trata tudo.</li>
 <li><b>Peso:</b> leve, pesado, sobrecarregado e crítico. A mochila dá carga extra; comer e beber bem dá +4 kg; Vigor sobe a carga.</li>
+<li><b>Estações:</b> o ano tem 28 dias, 7 por estação, começando no outono. No inverno faz de −5 a −20 °C, mais frio à noite e com vento: com roupa de inverno (peles) dá para a incursão inteira; sem ela, o frio morde em 10–15 min. Neve marca pegadas (as suas e as dos bichos; Grays seguem rastro fresco) e os rios congelam.</li>
+<li><b>Tempo:</b> cada incursão tem o seu: chuva molha e abafa passos, neblina encurta a visão sua e a dos Grays, vento esfria e cobre ruído, nevasca faz tudo isso junto. A previsão de 7 janelas aparece no UAZ.</li>
+<li><b>Condições (UAZ):</b> ninho ativo, comboio abatido ou tempestade psíquica são anunciados antes de sair: mais saque (+1 item por contêiner) e XP, sem kit de saqueador. Na tempestade, uma sirene avisa 45 s antes de cada onda: fique sob um teto. Depois da onda caem cristais psíquicos.</li>
+<li><b>Caça:</b> lobos e cães atacam em bando, o javali investe (pode fraturar), o cervo foge. Com faca, facão ou machadinha, <kbd>E</kbd> na carcaça esfola: carne (cozinhe), gordura e pele. Peles viram roupa de inverno na bancada ou vão para a venda.</li>
+<li><b>Bilhetes e chaves:</b> bilhetes achados na zona apontam esconderijos enterrados; com o bilhete na bagagem o esconderijo aparece no lugar e no mapa. Chaves têm usos contados e abrem portas trancadas, armários e cofres. Pontos quentes (losangos no mapa) têm saque melhor e guarda; corpos de soldados e stalkers trazem o que usavam.</li>
 <li><b>Ícones</b> no canto só aparecem quando algo está fora do normal. Detalhes em Tab → Condição.</li></ul>`;
 
 function startNewGame(diff) {
@@ -297,6 +306,7 @@ Object.assign(ACT, {
       if (m & 2) h += `<h2>Atualização: armas</h2><p>Pentes agora são itens com a munição dentro: <kbd>R</kbd> troca pelo pente mais cheio do colete ou dos bolsos (duas vezes R: larga o vazio no chão, mais rápido). Arraste munição sobre o pente para enchê-lo.</p><p>Armas travam (<kbd>B</kbd> desengasga), gastam com o uso e aceitam acessórios (bancada → Armeiro). <kbd>T</kbd> confere a munição. Munição achada na zona pode ser velha ou úmida.</p><p>A munição que estava nas suas armas foi para pentes. No depósito: 2 pentes PM e um kit de reparo de campo.</p>`;
       if (m & 4) h += `<h2>Atualização: o abrigo</h2><p>O Posto 7 agora tem dois níveis: o bunker embaixo e o pátio com a garagem em cima (escada no salão). Salas fechadas precisam de trabalho: entulho (tábuas, pregos e pá) ou porta emperrada (parafusos e pé de cabra). As salas dos módulos que você já tinha foram abertas.</p><p>O gerador gasta diesel (cerca de 1 galão a cada 10 h com tudo ligado); sem diesel, a luz cai, a produção para e o bunker esfria. O fogão a lenha aquece sem eletricidade. Abrigo frio: sem cura e mais cansaço.</p><p>A incursão sai do UAZ, na garagem: escolha destino, horário, seguro (Volkov) ou um kit de saqueador. Refugiados chegam pelo rádio e por missões e trazem saque para o baú.</p><p>No depósito: pá de sapador, 2 tábuas e 1 galão de diesel.</p>`;
       if (m & 8) h += `<h2>Atualização: mochilas e preparo</h2><p>Fome, sede, cansaço e frio agora só existem na zona: toda incursão começa alimentado e descansado, e na volta a Irina trata os ferimentos. Comida quente antes de sair e uma noite no beliche com o bunker aquecido dão bônus na incursão. O UAZ não gasta mais diesel.</p><p>A mochila agora define a grade, os <b>bolsos seguros</b> (voltam com você se morrer), os <b>atalhos</b> (teclas 4 a 9: remédio, comida, granada) e a carga extra. Há três estilos: Saqueador (espaço), Combate (carga; o colete pesa metade) e Tática (atalhos). O antigo bolso seguro saiu: o conteúdo foi para o depósito${S.migBonus ? ', e a maleta virou uma Mochila de expedição' : ''}. Comida, remédios e materiais agora empilham; o depósito foi reorganizado.</p>`;
+      if (m & 16) h += `<h2>Atualização: o mundo</h2><p>O ano agora tem estações de 7 dias, começando no outono de hoje. O inverno é duro: neve, rios congelados e −5 a −20 °C. Cada incursão tem o seu tempo (chuva, neblina, vento, nevasca), e o UAZ mostra a previsão e as condições especiais: ninho ativo, comboio abatido e tempestade psíquica.</p><p>Na zona há lobos, cães, javalis e cervos para caçar e esfolar, bilhetes que levam a esconderijos, portas e cofres trancados que pedem chave (as chaves agora têm usos), pontos quentes e corpos com equipamento. A bancada faz roupas de pele.</p>`;
       delete S.migBonus; modal(h);
     }
   },

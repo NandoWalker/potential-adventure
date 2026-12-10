@@ -1,6 +1,6 @@
 'use strict';
 // ============ ZONA CINZA — pixel art procedural (terreno, paredes, telhados, árvores) ============
-const G = { GRASS: 0, DIRT: 1, ROAD: 2, GRAVEL: 3, FWOOD: 4, FCONC: 5, FLINO: 6, WATER: 7, MUD: 8, FIELD: 9, FTILE: 10, RAIL: 11, SAND: 12 };
+const G = { GRASS: 0, DIRT: 1, ROAD: 2, GRAVEL: 3, FWOOD: 4, FCONC: 5, FLINO: 6, WATER: 7, MUD: 8, FIELD: 9, FTILE: 10, RAIL: 11, SAND: 12, ICE: 13 };
 const WM = { NONE: 0, LOG: 1, PLANK: 2, BRICK: 3, WBRICK: 4, PANEL: 5, CONC: 6, METAL: 7, BUNK: 8 };
 const PAL = {
   dirt: ['#3d3021', '#4a3a28', '#56442f', '#625036'], mud: ['#2f281e', '#3a3124', '#463b2b'],
@@ -60,6 +60,7 @@ function groundTile(t, v) {
     case G.FTILE: c = pixCanvas(32, 32, (x, y) => { const r = hash2(x >> 3, y >> 3, s), r2 = hash2(x, y, s); let col = PAL.tile[r < .7 ? 0 : r < .9 ? 1 : 2]; if ((x & 7) === 7 || (y & 7) === 7) col = '#4a4e4a'; if (r2 > .985) col = '#3e423e'; return rgb(col); }); break;
     case G.FCONC: c = pixCanvas(32, 32, (x, y) => { const q = n(x, y, .15, 3), r = hash2(x, y, s); const P = PAL.conc; let col = P[q < .42 ? 2 : q < .55 ? 0 : q < .68 ? 1 : 3]; if (r > .99) col = '#3a3c37'; return rgb(col); }); break;
     case G.WATER: c = pixCanvas(32, 32, (x, y) => { const q = n(x, y + v * 4, .18, 2), r = hash2(x, y, s); const P = PAL.water; let col = P[q < .45 ? 0 : q < .58 ? 1 : q < .7 ? 2 : 3]; if (r > .992) col = '#4d6158'; return rgb(col); }); break;
+    case G.ICE: c = pixCanvas(32, 32, (x, y) => { const q = n(x, y, .12, 2), r = hash2(x, y, s); let col = q < .4 ? '#7d96a3' : q < .55 ? '#8ea7b3' : q < .7 ? '#a2b8c2' : '#b6c9d1'; if (r > .985) col = '#e4edf1'; if ((x * 2 + y + v * 5) % 29 === 0 && r > .45) col = '#5f7884'; return rgb(col); }); break;
     case G.RAIL: {
       const g = mk(32, 32); g.x.drawImage(groundTile(G.GRAVEL, v % 4), 0, 0);
       g.x.fillStyle = '#3a2a1e'; for (let i = 0; i < 4; i++) { g.x.fillRect(i * 8 + 1, 3, 5, 26); g.x.fillStyle = i % 2 ? '#3a2a1e' : '#45331f'; }
@@ -121,6 +122,12 @@ function wallFace(m, kind, v) { // kind: 0 parede, 1 janela, 2 porta, 3 janela t
       x.fillStyle = wood ? '#d8d2c0' : '#2a2b28'; x.fillRect(15, 4, 2, 10); x.fillRect(9, 8, 14, 1);
       if (v % 3 === 1) { x.fillStyle = '#25343a'; x.fillRect(17, 9, 5, 4); x.fillStyle = '#101618'; x.fillRect(18, 5, 1, 3); }
     }
+  } else if (kind === 4) { // porta trancada: tábuas, barra e cadeado
+    const wood = m === WM.LOG || m === WM.PLANK || m === WM.BRICK;
+    x.fillStyle = '#0c0d0c'; x.fillRect(6, 0, 20, 20); x.fillStyle = wood ? '#5b432f' : '#3a3d39'; x.fillRect(4, 0, 2, 20); x.fillRect(26, 0, 2, 20); x.fillRect(4, 0, 24, 2);
+    x.fillStyle = wood ? '#6b4c33' : '#4f5d63'; x.fillRect(6, 2, 20, 18); x.fillStyle = wood ? '#4e3725' : '#3e4a4f'; for (let i = 9; i < 26; i += 5) x.fillRect(i, 2, 1, 18);
+    x.fillStyle = '#2a2b2d'; x.fillRect(6, 9, 20, 2); x.fillStyle = '#8f969b'; x.fillRect(6, 9, 20, 1);
+    x.fillStyle = '#8a6a24'; x.fillRect(15, 7, 3, 3); x.fillStyle = '#c9a34a'; x.fillRect(14, 10, 5, 5); x.fillStyle = '#2a1f17'; x.fillRect(16, 12, 1, 2);
   } else if (kind === 2) { // porta aberta
     x.fillStyle = '#0c0d0c'; x.fillRect(6, 0, 20, 20); x.fillStyle = m === WM.LOG || m === WM.PLANK ? '#5b432f' : '#3a3d39'; x.fillRect(4, 0, 2, 20); x.fillRect(26, 0, 2, 20); x.fillRect(4, 0, 24, 2);
     x.fillStyle = '#1b1612'; x.fillRect(6, 2, 4, 18); x.fillStyle = '#2a211a'; x.fillRect(7, 3, 2, 16);
@@ -176,7 +183,7 @@ function makeRoof(w, h, style, seed) {
 }
 
 // ---------- árvores ----------
-function makeTree(kind, seed) {
+function makeTree(kind, seed, season = 'verao', opt = {}) {
   const R = mulberry(seed);
   if (kind === 'pine') {
     const h = 54 + Math.floor(R() * 26), w = Math.round(h * .62), tiers = 4 + Math.floor(R() * 2), top = 2, base = h - 9, cx = w / 2;
@@ -197,7 +204,8 @@ function makeTree(kind, seed) {
   if (kind === 'birch' || kind === 'oak') {
     const h = 50 + Math.floor(R() * 20), w = 40 + Math.floor(R() * 10), cx = w / 2, birch = kind === 'birch';
     const blobs = []; for (let i = 0; i < 7; i++) blobs.push([cx + (R() - .5) * w * .55, 12 + R() * (h * .42), 7 + R() * 7]);
-    const P = birch ? ['#2c3519', '#3c4720', '#525d29', '#6b7433', '#858b3e'] : ['#232c18', '#2f3b1e', '#3e4c25', '#4f5e2d', '#62703a'];
+    const PS = { outono: birch ? ['#4a3a12', '#6e5516', '#94711e', '#b8902a', '#d2ad3c'] : ['#3a2410', '#5c3514', '#80481c', '#9c5e26', '#b07434'], primavera: birch ? ['#2c4a1a', '#3c6422', '#52822c', '#6c9e38', '#8ab84a'] : ['#22361a', '#2e4a20', '#3e6228', '#507a32', '#66923e'] };
+    const P = PS[season] || (birch ? ['#2c3519', '#3c4720', '#525d29', '#6b7433', '#858b3e'] : ['#232c18', '#2f3b1e', '#3e4c25', '#4f5e2d', '#62703a']);
     const trunkTop = h * .45;
     const c = pixCanvas(w, h, (x, y) => {
       let inside = false, best = 9; for (const [bx2, by, br] of blobs) { const d = Math.hypot(x - bx2, (y - by) * 1.15) / (br + (hash2(x, y, seed) - .5) * 2); if (d < 1) { inside = true; best = Math.min(best, d); } }
@@ -210,15 +218,51 @@ function makeTree(kind, seed) {
   }
   if (kind === 'dead') {
     const h = 44 + Math.floor(R() * 18), w = 36, cx = w / 2, { c, x } = mk(w, h);
-    const br = (x0, y0, a, len, wd) => { if (len < 3 || wd < 1) return; let px = x0, py = y0; for (let i = 0; i < len; i++) { px += Math.cos(a); py += Math.sin(a); x.fillStyle = wd > 1.5 ? '#3a332c' : '#4a4239'; x.fillRect(Math.round(px), Math.round(py), Math.ceil(wd), Math.ceil(wd)); } if (R() < .8) br(px, py, a - .5 - R() * .4, len * .62, wd * .7); if (R() < .8) br(px, py, a + .5 + R() * .4, len * .6, wd * .7); };
+    const br = (x0, y0, a, len, wd) => { if (len < 3 || wd < 1) return; let px = x0, py = y0; for (let i = 0; i < len; i++) { px += Math.cos(a); py += Math.sin(a); x.fillStyle = opt.bark ? (wd > 1.5 ? (i % 5 === 0 ? '#3a3632' : '#d2cfc4') : '#8f8b80') : wd > 1.5 ? '#3a332c' : '#4a4239'; x.fillRect(Math.round(px), Math.round(py), Math.ceil(wd), Math.ceil(wd)); } if (R() < .8) br(px, py, a - .5 - R() * .4, len * .62, wd * .7); if (R() < .8) br(px, py, a + .5 + R() * .4, len * .6, wd * .7); };
     br(cx, h - 4, -Math.PI / 2 + (R() - .5) * .2, h * .45, 3);
     outline(c, '#151310');
     return { c, ax: Math.round(cx), ay: h - 4, r: 4, kind };
   }
   // arbusto
   const w = 26 + Math.floor(R() * 10), h = 20 + Math.floor(R() * 6), blobs = []; for (let i = 0; i < 5; i++) blobs.push([w / 2 + (R() - .5) * w * .5, h * .55 + (R() - .5) * h * .3, 5 + R() * 4]);
-  const P = ['#1f2814', '#2c381b', '#3a4823', '#4b5a2c'];
+  const P = { outono: ['#3a2a12', '#523a18', '#6c5020', '#86662a'], primavera: ['#1f3214', '#2c461c', '#3c5c24', '#4e722e'] }[season] || ['#1f2814', '#2c381b', '#3a4823', '#4b5a2c'];
   const c = pixCanvas(w, h, (x, y) => { let best = 9; for (const [bx2, by, br] of blobs) best = Math.min(best, Math.hypot(x - bx2, (y - by) * 1.2) / br); if (best > 1 + (hash2(x, y, seed) - .5) * .3) return null; return rgb(P[clamp(Math.round(3 - best * 1.5 - (y / h) * 1.5 + (hash2(x, y, seed + 2) - .5)), 0, 3)]); });
   outline(c, '#10140b');
   return { c, ax: Math.round(w / 2), ay: h - 3, r: 0, kind: 'bush' };
 }
+
+// ---------- estações (Etapa 4) ----------
+// árvore da estação: no inverno bétulas e carvalhos perdem as folhas e tudo ganha neve
+function makeTreeS(kind, seed, season) {
+  if (season === 'inverno') {
+    if (kind === 'birch' || kind === 'oak') return snowify(makeTree('dead', seed, season, { bark: kind === 'birch' }), .5, seed);
+    return snowify(makeTree(kind, seed, season), kind === 'pine' ? .9 : kind === 'bush' ? 1 : .45, seed);
+  }
+  return makeTree(kind, seed, season);
+}
+// neve sobre as bordas de cima de um sprite com contorno
+function snowify(t, amt, seed) {
+  const { c, x } = mk(t.c.width, t.c.height); x.drawImage(t.c, 0, 0);
+  const W = c.width, H = c.height, id = x.getImageData(0, 0, W, H), d = id.data, op = i => i >= 0 && d[i * 4 + 3] > 0;
+  const set = (i, r, g, b) => { d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b; };
+  for (let y = H - 1; y >= 2; y--) for (let xx = 0; xx < W; xx++) {
+    const i = y * W + xx; if (!op(i)) continue; const r = hash2(xx, y, seed + 1);
+    if (!op(i - 2 * W) && op(i - W) && r < amt + .2) set(i, 236, 241, 244);
+    else if (!op(i - 3 * W) && op(i - 2 * W) && op(i - W) && r < amt * .6) set(i, 214, 222, 228);
+  }
+  for (let y = 1; y < H; y++) for (let xx = 0; xx < W; xx++) { const i = y * W + xx; if (op(i) && !op(i - W) && hash2(xx, y, seed + 3) < amt) set(i, 120, 132, 140); }
+  x.putImageData(id, 0, 0); return { ...t, c };
+}
+// telhado coberto de neve (bordas e cumeeira continuam visíveis)
+function snowRoof(src, seed) {
+  const W = src.width, H = src.height, { c, x } = mk(W, H); x.drawImage(src, 0, 0);
+  const id = x.getImageData(0, 0, W, H), d = id.data;
+  for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) {
+    const i = (y * W + xx) * 4; if (!d[i + 3]) continue; const lum = (d[i] + d[i + 1] + d[i + 2]) / 3, q = fbm(xx * .07, y * .07, seed, 3), r = hash2(xx, y, seed);
+    if (xx < 2 || y < 2 || xx >= W - 2 || y >= H - 2 || q < .3) continue;
+    const v = lum < 40 ? 196 : q < .36 ? 210 : r < .5 ? 232 : 240, b = lum < 40 ? 206 : v + 6;
+    d[i] = v - 6; d[i + 1] = v; d[i + 2] = Math.min(255, b);
+  }
+  x.putImageData(id, 0, 0); return c;
+}
+// camada de neve sobre o chão (transparente onde a neve falha)

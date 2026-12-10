@@ -92,6 +92,9 @@ const AU = {
     this.windG = a.createGain(); this.windG.gain.value = .5; w.connect(wf); wf.connect(this.windG); this.windG.connect(this.amb); w.start();
     this.droneG = a.createGain(); this.droneG.gain.value = 0; this.droneG.connect(this.amb);
     for (const f of [55, 82.4, 110.7]) { const o = a.createOscillator(); o.type = 'sine'; o.frequency.value = f; const g = a.createGain(); g.gain.value = .18; const l = a.createOscillator(); l.frequency.value = .05 + Math.random() * .1; const lg2 = a.createGain(); lg2.gain.value = .12; l.connect(lg2); lg2.connect(g.gain); l.start(); o.connect(g); g.connect(this.droneG); o.start(); }
+    // chuva (Etapa 4): ruído filtrado, ligado pelo tempo da incursão
+    const rn = a.createBufferSource(); rn.buffer = this.nb; rn.loop = true; const rf = a.createBiquadFilter(); rf.type = 'bandpass'; rf.frequency.value = 2600; rf.Q.value = .4;
+    this.rainG = a.createGain(); this.rainG.gain.value = this.wxRain || 0; rn.connect(rf); rf.connect(this.rainG); this.rainG.connect(this.amb); rn.start();
     this.humG = a.createGain(); this.humG.gain.value = 0; this.humG.connect(this.amb);
     const hum = a.createOscillator(); hum.type = 'sawtooth'; hum.frequency.value = 50; const hf = a.createBiquadFilter(); hf.type = 'lowpass'; hf.frequency.value = 180; hum.connect(hf); hf.connect(this.humG); hum.start();
     this.setAmb(this.ambMode || 'menu');
@@ -101,8 +104,10 @@ const AU = {
     this.ambMode = mode; if (!this.a) return; const t = this.a.currentTime;
     const v = { menu: [.35, .25, 0], base: [.08, 0, .05], yard: [.4, .06, 0], raid: [.55, .22, 0], night: [.45, .4, 0], off: [0, 0, 0] }[mode] || [0, 0, 0];
     this.amb.gain.setTargetAtTime(this.musicVol, t, .5);
-    this.windG.gain.setTargetAtTime(v[0], t, 1.2); this.droneG.gain.setTargetAtTime(v[1], t, 2); this.humG.gain.setTargetAtTime(v[2], t, 1);
+    this.windG.gain.setTargetAtTime(v[0] * (this.wxWind || 1), t, 1.2); this.droneG.gain.setTargetAtTime(v[1], t, 2); this.humG.gain.setTargetAtTime(v[2], t, 1);
   },
+  // tempo da incursão: chuva (0 = sem) e multiplicador do vento
+  setWeather(rain, wind = 1) { this.wxRain = rain; this.wxWind = wind; if (!this.a) return; this.rainG.gain.setTargetAtTime(rain, this.a.currentTime, 1.5); this.setAmb(this.ambMode); },
   // zumbido do gerador no bunker (0 = desligado)
   setHum(v) { if (this.humG) this.humG.gain.setTargetAtTime(v, this.a.currentTime, .5); },
   out(pan) { if (!pan) return this.sfx; const p = this.a.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); p.connect(this.sfx); return p; },
@@ -171,6 +176,15 @@ const AU = {
       case 'gen': O(60, .5, 'sawtooth', .1 * v, 120); N(.6, 200, 1, .2 * v, 'lowpass'); break;
       case 'throw': N(.2, 900, 1, .2 * v, 'bandpass', 0, pan, 300); break;
       case 'boom': N(1.2, 200, .7, 1.2 * v, 'lowpass', 0, pan, 50, 1); O(50, .8, 'sine', .9 * v, 25, 0, pan); break;
+      case 'stepsnow': N(.09, 1100 + Math.random() * 300, 1.5, .16 * v, 'bandpass', 0, pan); N(.05, 3200, 2, .06 * v, 'bandpass', .03, pan); break;
+      case 'howl': O(330, .6, 'sine', .11 * v, 540, 0, pan, .2); O(540, 1.5, 'sine', .11 * v, 360, .55, pan, .05); O(545, 1.4, 'sine', .05 * v, 362, .6, pan, .05); break;
+      case 'growl': N(.5, 180, 3, .35 * v, 'bandpass', 0, pan); O(70, .5, 'sawtooth', .08 * v, 58, 0, pan, .05); break;
+      case 'bark': for (let i = 0; i < 2; i++) { N(.08, 750, 2, .4 * v, 'bandpass', i * .22, pan); O(320, .1, 'square', .07 * v, 180, i * .22, pan); } break;
+      case 'grunt': O(95, .28, 'sawtooth', .16 * v, 62, 0, pan, .02); N(.25, 320, 2, .25 * v, 'bandpass', 0, pan); break;
+      case 'snort': N(.18, 900, 1, .2 * v, 'bandpass', 0, pan, 400); break;
+      case 'yelp': O(900, .22, 'triangle', .12 * v, 380, 0, pan, .01); break;
+      case 'siren': for (let i = 0; i < 3; i++) { O(380, .9, 'sawtooth', .05 * v, 820, i * 1.8, 0, .3); O(820, .9, 'sawtooth', .05 * v, 380, i * 1.8 + .9, 0, .05); } break;
+      case 'storm': N(3, 120, .7, .9 * v, 'lowpass', 0, 0, 50); O(55, 3, 'sawtooth', .18 * v, 32, 0, 0, .3); O(300, 2.6, 'sine', .12 * v, 1400, .2, 0, .4); O(306, 2.6, 'sine', .12 * v, 1380, .2, 0, .4); break;
     }
   },
 };

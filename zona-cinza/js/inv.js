@@ -117,7 +117,7 @@ const INV = {
     if (d.mg) html += `<b class="n">${(it.rd || '').length}/${d.mg.cap}</b>`;
     if (d.am && GUN.qTag(it)) html += `<s class="aq q-${it.qk ? it.q : 'x'}">${GUN.qTag(it)}</s>`;
     if (d.ar || d.cl || d.wp) { const r = it.dur / (d.ar || d.cl ? (d.ar || d.cl).dur : 100); html += `<i class="bar"><i style="width:${100 * r}%;${r < .3 ? 'background:var(--red)' : ''}"></i></i>`; }
-    if (d.ch && it.ch != null) html += `<b class="n">${it.ch}/${d.ch}</b>`;
+    if (d.ch) html += `<b class="n">${it.ch ?? d.ch}/${d.ch}</b>`;
     if (d.med && d.med.res) html += `<b class="n">${Math.round(it.res)}</b>`;
     if (it.fir) html += '<s class="fir">✓</s>';
     if (it.price) html += `<b class="pr">${fmt(it.price)} ₽</b>`;
@@ -384,7 +384,8 @@ const INV = {
     if (d.cook) L.push(`Cozinhe no fogo (zona) ou na cozinha (abrigo): vira ${I[d.cook].n}`);
     if (d.cl) { const c = d.cl; L.push(`Isolamento +${c.ins} °C${d.slot === 'hat' && !c.under ? ' (sob capacete, 60%)' : ''} · protege da água ${Math.round(c.wp * 100)}%`, `Estado ${Math.round(it.dur)}/${c.dur} (gasta com golpes${d.slot === 'boots' ? ' e com a caminhada' : ''}; kit de costura remenda)`); }
     if (d.fire) L.push(`${d.fire.kind === 'fogueira' ? 'Fogueira' : 'Fogareiro'}: dura ${Math.round(d.fire.t / 60)} min, aquece num raio de ${Math.round(d.fire.r / T * 1.5)} m`);
-    if (d.ch && it.ch != null) L.push(`Usos restantes ${it.ch}/${d.ch}`);
+    if (d.ch) L.push(`Usos restantes ${it.ch ?? d.ch}/${d.ch}`);
+    if (it.k === 'bilhete') L.push(ZN.noteText(it));
     if (d.med) { const m = d.med; if (m.hbleed) L.push('Contém sangramento forte'); if (m.frac) L.push('Imobiliza fratura'); if (m.sprain) L.push('Enfaixa torção'); if (m.pk) L.push(`Tira a dor por ${Math.round(m.pk / 60)} min`); if (m.antib) L.push('Cura infecção'); if (m.fat) L.push(`Cansaço ${m.fat}`); if (m.dirty) L.push(`Risco de infecção ${Math.round(m.dirty * 100)}%`); }
     L.push(`Peso ${itemWeight(it).toFixed(2)} kg · valor ~${fmt(itemValue(it))} ₽`);
     if (it.fir) L.push('✓ Encontrado na zona');

@@ -13,7 +13,7 @@ function rollItem(k) {
   if (d.wp) { it.dmax = rint(70, 100); it.dur = Math.round(rnd(35, it.dmax)); const h = GUN.holder(it); if (h && chance(.35)) h.o.rd = GUN.lootQ().repeat(rint(1, h.cap)); }
   if (d.mg && chance(.4)) it.rd = GUN.lootQ().repeat(rint(1, d.mg.cap));
   if (d.am) { it.q = GUN.lootQ(); it.qk = false; }
-  if (d.ar) it.dur = Math.round(d.ar.dur * rnd(.35, 1)); if (d.med && d.med.res) it.res = Math.round(d.med.hp * rnd(.4, 1)); return it;
+  if (d.ar) it.dur = Math.round(d.ar.dur * rnd(.35, 1)); if (d.med && d.med.res) it.res = Math.round(d.med.hp * rnd(.4, 1)); if (k === 'bilhete') ZN.note(it); return it;
 }
 function groundIcon(it) {
   const d = I[it.k], key = 'gi' + d.ic + (d.tint || ''); if (ART[key]) return ART[key];
@@ -25,11 +25,11 @@ const keyName = lock => (Object.values(I).find(d => d.key === lock) || { n: 'cha
 const hasKey = lock => !!findCarry(it => I[it.k].key === lock);
 
 const RAID = {
-  Wd: null, P: null, foes: [], conts: [], ground: [], fx: [], parts: [], decals: [], proj: [], noises: [], xp: {}, cam: { x: 0, y: 0 },
-  start(mapId, night) {
+  Wd: null, P: null, foes: [], conts: [], ground: [], fx: [], parts: [], decals: [], proj: [], noises: [], xp: {}, cam: { x: 0, y: 0 }, fauna: [], tracks: [], stashes: {}, wx: null, cond: null, storm: null, condMul: 1,
+  start(mapId, night, opts = {}) {
     INV.hide(); closePanel(); hint(null);
     S.stats.raids++; SV.restore(); saveForRaid();
-    setZoom(1); this.map = mapId; this.night = night; const Wd = this.Wd = MAP_BUILD[mapId](), sp = pick(Wd.spawns);
+    setZoom(1); this.map = mapId; this.night = night; const zo = ZN.begin(this, mapId, opts), Wd = this.Wd = MAP_BUILD[mapId](zo), sp = pick(Wd.spawns);
     this.P = { x: sp.x, y: sp.y, aim: 0, moving: false, phase: 0, crouch: false, stam: maxStam(), buffs: {}, psi: 0, hurt: 0, wslot: S.eq.prim ? 'prim' : S.eq.sec ? 'sec' : 'melee', cd: 0, reload: 0, use: null, swing: 0, bloom: 0, light: false, stepT: 0, ads: false, sprint: false, rl: null, unjam: 0, chk: 0, chkShow: 0, fill: null };
     this.cam = { x: clamp(sp.x - VW / 2, 0, Wd.W * T - VW), y: clamp(sp.y - VH / 2, 0, Wd.H * T - VH) };
     this.exits = Wd.exits.filter(e => sp.exits.includes(e.id)).map(e => ({ ...e, paid: false }));
@@ -40,8 +40,8 @@ const RAID = {
     for (const c of Wd.cols) { if (c.w * c.h < 260) continue; for (let ty = Math.floor(c.y / T); ty <= Math.floor((c.y + c.h) / T); ty++) for (let tx = Math.floor(c.x / T); tx <= Math.floor((c.x + c.w) / T); tx++) { const cx = tx * T + 16, cy = ty * T + 16; if (Wd.inb(tx, ty) && cx > c.x && cx < c.x + c.w && cy > c.y && cy < c.y + c.h) this.block[Wd.idx(tx, ty)] = 1; } }
     this.flow = new Int16Array(Wd.W * Wd.H);
     // saque
-    for (const c of Wd.conts) this.fill(c);
-    this.conts = [...Wd.conts]; this.ground = [];
+    this.ground = []; for (const c of Wd.conts) this.fill(c);
+    this.conts = [...Wd.conts];
     let tries = 0; const nLoose = mapId === 'vostok' ? 36 : 26;
     while (this.ground.length < nLoose && tries++ < 4000) {
       const tx = rint(1, Wd.W - 2), ty = rint(1, Wd.H - 2), k = Wd.idx(tx, ty); if (Wd.bld[k] < 0 || Wd.wall[k] || this.block[k]) continue;
@@ -50,18 +50,21 @@ const RAID = {
     // cinzentos
     this.foes = []; const n0 = Math.round(((mapId === 'vostok' ? 15 : 10) + (night ? 5 : 0)) * SV.dv('foes'));
     for (let i = 0; i < n0; i++) this.spawnFoe(null, 520);
-    for (const ns of Wd.nests) for (let i = 0; i < 2; i++) this.spawnFoe(chance(.5) ? 'psi' : 'gray', 420, ns);
+    for (const ns of Wd.nests) for (let i = 0; i < (this.cond === 'ninho' ? 4 : 2); i++) this.spawnFoe(chance(.5) ? 'psi' : 'gray', 420, ns);
     if (mapId === 'vostok' && chance(.6)) this.spawnFoe('elder', 650);
+    ZN.start(this);
     GAME.mode = 'raid'; GAME.paused = false;
     $('#bhud').classList.add('hidden'); $('#hud').classList.remove('hidden'); $('#summary').classList.add('hidden');
     AU.setAmb(night ? 'night' : 'raid');
-    toast(`${MAPS[mapId].n} · ${SV.stamp()} (${night ? 'noite' : 'dia'}, ${Math.round(SV.air())} °C) — chegue a uma das saídas (canto superior direito).`);
+    toast(`${MAPS[mapId].n} · ${SV.stamp()} (${night ? 'noite' : 'dia'}, ${this.wx.n.toLowerCase()}, ${Math.round(ZN.airNow(false))} °C) — chegue a uma das saídas (canto superior direito).`);
+    if (this.cond) toast(`<b style="color:${CONDS[this.cond].col}">${CONDS[this.cond].n}.</b> ${CONDS[this.cond].d}`);
     if (night) toast(this.hasLight(true) ? 'L acende a lanterna.' : 'Está escuro. Uma lanterna ajudaria (L).');
   },
   fill(c) {
-    const K = CONT_KIND[c.kind], tab = LOOT[c.table].filter(e => e[1] > 0), n = rint(K.k[0], K.k[1]) + (this.night && chance(.5) ? 1 : 0);
+    const K = CONT_KIND[c.kind], tab = LOOT[c.table].filter(e => e[1] > 0), kk = c.kk || K.k, n = rint(kk[0], kk[1]) + (this.night && chance(.5) ? 1 : 0) + (this.cond ? 1 : 0);
     c.grid = newGrid(K.g[0], K.g[1]); c.searched = false;
     for (const [k, q] of c.fixed || []) addMany(c.grid, k, q, true);
+    ZN.bodyGear(this, c);
     for (let i = 0; i < n; i++) gridAdd(c.grid, rollItem(wpick(tab)));
     for (const e of c.grid.items) e.it.hidden = true;
   },
@@ -81,11 +84,13 @@ const RAID = {
   vol(x, y, r = 600) { return clamp(1 - dist(x, y, this.P.x, this.P.y) / r, 0, 1); },
   noise(x, y, r) { this.noises.push({ x, y, r }); },
   weapon() { return S.eq[this.P.wslot] || null; },
+  targets() { return this.fauna.length ? this.foes.concat(this.fauna) : this.foes; }, // cinzentos e animais
   hasLight(any) { if (findCarry(it => it.k === 'flashlight')) return true; if (any) return ['prim', 'sec'].some(s => GUN.has(S.eq[s], 'light')); return !!(this.ws && this.ws.light); },
   visCone() {
     const P = this.P, ws = this.ws;
-    if (this.night) return P.light ? (ws && ws.light ? [430, .34] : [340, .42]) : [0, 0];
-    return [ws && ws.scope && P.ads ? 780 : 620, P.ads ? (ws ? ws.cone : .5) : .78];
+    const wc = this.wx ? this.wx.cone : 1;
+    if (this.night) return P.light ? (ws && ws.light ? [430 * Math.max(.7, wc), .34] : [340 * Math.max(.7, wc), .42]) : [0, 0];
+    return [(ws && ws.scope && P.ads ? 780 : 620) * wc, P.ads ? (ws ? ws.cone : .5) : .78];
   },
   blood(x, y, n, cols = GRAY_BLOOD, a = 0) { for (let i = 0; i < n; i++) { const an = a + rnd(-1, 1), s = rnd(20, 90); this.parts.push({ x, y, z: 8, vx: Math.cos(an) * s, vy: Math.sin(an) * s * .6, vz: rnd(20, 70), t: rnd(.4, .8), col: pick(cols), s: 1 + (Math.random() < .3) }); } },
   decal(x, y, r, col, a = .7) { this.decals.push({ x, y, r, col, a, rx: rnd(.7, 1.3) }); if (this.decals.length > 160) this.decals.shift(); },
@@ -141,10 +146,10 @@ const RAID = {
       }
       if ((P.stepT -= dt * spd / 92) <= 0) {
         P.stepT = .36;
-        const snd = gt === G.FWOOD ? 'stepwood' : [G.ROAD, G.FCONC, G.FTILE, G.FLINO, G.GRAVEL, G.RAIL].includes(gt) ? 'stephard' : 'step';
+        const snd = gt === G.FWOOD ? 'stepwood' : gt === G.ICE ? 'stephard' : ZN.snowy(Wd, P.x, P.y) ? 'stepsnow' : [G.ROAD, G.FCONC, G.FTILE, G.FLINO, G.GRAVEL, G.RAIL].includes(gt) ? 'stephard' : 'step';
         AU.play(snd, P.crouch ? .2 : P.sprint ? .8 : .45);
         if (wade) for (let i = 0; i < 5; i++) this.parts.push({ x: P.x + rnd(-6, 6), y: P.y + rnd(-1, 2), z: 1, vx: rnd(-20, 20), vy: rnd(-8, 8), vz: rnd(10, 30), t: rnd(.2, .4), col: '#9ab8c8', s: 1 });
-        this.noise(P.x, P.y, (P.sprint ? 300 : P.crouch ? 55 : 150) * (1 - skl('furt') * .02) * (hasPerk('sombra') ? .7 : 1) * [1, 1.15, 1.3, 1.4][band] * (wade ? 1.4 : 1));
+        this.noise(P.x, P.y, (P.sprint ? 300 : P.crouch ? 55 : 150) * (1 - skl('furt') * .02) * (hasPerk('sombra') ? .7 : 1) * [1, 1.15, 1.3, 1.4][band] * (wade ? 1.4 : 1) * (this.wx ? this.wx.step : 1));
       }
     }
     const sw = SV.sway() + (P.psi > 0 ? .09 * Math.min(1, P.psi) : 0);
@@ -162,7 +167,7 @@ const RAID = {
     if (P.chk > 0 && (P.chk -= dt) <= 0) { P.chk = 0; P.chkShow = 4; gainSk('armas', .3); }
     P.chkShow = Math.max(0, P.chkShow - dt);
     if (P.fill) this.fillTick(dt);
-    if (P.use && P.use.still && P.moving) { P.use = null; toast('Interrompido: fique parado para mexer na arma.'); }
+    if (P.use && P.use.still && P.moving) { const u = P.use; P.use = null; toast(u.stillMsg || 'Interrompido: fique parado para mexer na arma.'); }
     if (P.use && (P.use.t -= dt) <= 0) { const u = P.use; P.use = null; if (u.fn) u.fn(); else if (locateItem(u.it)) applyItem(u.it); }
     if (!ui && !P.use) {
       const it = this.weapon(), d = it && I[it.k];
@@ -187,12 +192,14 @@ const RAID = {
     this.near = null; let bd = 46;
     for (const c of this.conts) { const d = dist(P.x, P.y, c.x, c.y + 4); if (d < bd) { bd = d; this.near = { k: 'c', c }; } }
     for (const g of this.ground) { const d = dist(P.x, P.y, g.x, g.y); if (d < Math.min(bd, 30)) { bd = d; this.near = { k: 'g', g }; } }
+    const nd = ZN.nearDoor(this, P); if (nd && nd.d < bd) { bd = nd.d; this.near = { k: 'door', L: nd.L }; }
     let inEx = null; for (const ex of this.exits) if (P.x > ex.x && P.x < ex.x + ex.w && P.y > ex.y && P.y < ex.y + ex.h) inEx = ex;
     const nf = SV.fireTick(dt, this); if (nf && (!this.near || bd > 30)) this.near = { k: 'fire', f: nf };
     if (inEx && inEx.pay && !inEx.paid) this.near = { k: 'pay', ex: inEx };
     if (!ui && this.near) {
       const n = this.near; let h;
-      if (n.k === 'c') h = n.c.lock && !hasKey(n.c.lock) ? `🔒 ${n.c.name} · precisa de ${keyName(n.c.lock)}` : `<b>E</b> ${n.c.searched ? 'Abrir' : 'Vasculhar'}: ${n.c.name}`;
+      if (n.k === 'c') h = n.c.lock && !hasKey(n.c.lock) && !n.c.unlocked ? `🔒 ${n.c.name} · precisa de ${keyName(n.c.lock)}` : n.c.carc && !n.c.skinned ? `<b>E</b> Esfolar: ${n.c.name}${ZN.blade() ? '' : ' <span class="bad">(precisa de faca)</span>'}` : `<b>E</b> ${n.c.searched ? 'Abrir' : n.c.stash ? 'Desenterrar' : 'Vasculhar'}: ${n.c.name}`;
+      else if (n.k === 'door') h = ZN.doorHint(n.L);
       else if (n.k === 'g') h = `<b>E</b> Pegar ${I[n.g.it.k].n}${n.g.it.n > 1 ? ' x' + n.g.it.n : ''} · <b>Tab</b> ver o chão`;
       else if (n.k === 'fire') h = `<b>E</b> ${n.f.kind === 'fogueira' ? 'Fogueira' : 'Fogareiro'}: cozinhar · ${Math.ceil(n.f.t)} s`;
       else h = `<b>E</b> Pagar ${fmt(n.ex.pay)} ₽ (${n.ex.n})`;
@@ -233,10 +240,11 @@ const RAID = {
       for (const z of Wd.zones) if (P.x > z.x && P.x < z.x + z.w && P.y > z.y && P.y < z.y + z.h && !this.visit[z.id]) { this.visit[z.id] = 1; toast(`<span class="mut">Local:</span> ${z.name}`); questProgress('visit', { map: this.map, zone: z.id }); }
     }
     // ---- ondas ----
-    if ((this.waveT -= dt) <= 0) { this.waveT = rnd(110, 170) * (this.night ? .75 : 1) / SV.dv('foes'); if (this.foes.length < 26) { const nb = Wd.nests.length && chance(.6) ? pick(Wd.nests) : null; for (let i = 0, n = rint(2, 3); i < n; i++) this.spawnFoe(null, 560, nb); } }
+    if ((this.waveT -= dt) <= 0) { this.waveT = rnd(110, 170) * (this.night ? .75 : 1) / SV.dv('foes'); if (this.foes.length < 26) { const nb = ZN.waveSpot(this); for (let i = 0, n = rint(2, 3); i < n; i++) this.spawnFoe(null, 560, nb); } }
     // ---- inimigos ----
     if ((this.flowT -= dt) <= 0) { this.flowT = .3; this.computeFlow(); }
-    for (const nz of this.noises) for (const e of this.foes) if (e.st !== 'chase' && dist(e.x, e.y, nz.x, nz.y) < nz.r * FOES[e.type].hear) { e.st = 'search'; e.tgt = { x: nz.x + rnd(-30, 30), y: nz.y + rnd(-30, 30) }; e.searchT = 10; }
+    ZN.update(this, dt);
+    for (const nz of this.noises) for (const e of this.foes) if (e.st !== 'chase' && dist(e.x, e.y, nz.x, nz.y) < nz.r * FOES[e.type].hear * (this.wx ? this.wx.hear : 1)) { e.st = 'search'; e.tgt = { x: nz.x + rnd(-30, 30), y: nz.y + rnd(-30, 30) }; e.searchT = 10; }
     this.noises.length = 0;
     for (const e of this.foes) this.updFoe(e, dt);
     for (let i = 0; i < this.foes.length; i++) for (let j = i + 1; j < this.foes.length; j++) { const a = this.foes[i], b = this.foes[j], dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy; if (d2 < 144 && d2 > .01) { const d = Math.sqrt(d2), p = (12 - d) / 2; Wd.move(a, -dx / d * p, -dy / d * p, 5); Wd.move(b, dx / d * p, dy / d * p, 5); } }
@@ -281,7 +289,7 @@ const RAID = {
     if (losP && ((this.night && e.charge > 0 && d < 320) || (this.muzzle > .02 && d < 230))) v = true;
     e.va += ((v ? 1 : 0) - e.va) * Math.min(1, dt * 10);
     // o inimigo vê o jogador?
-    const sight = F.sight * (this.night ? (P.light ? 1 : .55) : 1) * (P.crouch ? .72 : 1);
+    const sight = F.sight * (this.night ? (P.light ? 1 : .55) : 1) * (P.crouch ? .72 : 1) * (this.wx ? this.wx.sight : 1);
     const sees = losP && d < sight && (d < 70 || e.st === 'chase' || Math.abs(angDiff(e.face, ang)) < (e.st === 'idle' ? 1.1 : 2.2));
     if (sees) { if (e.st !== 'chase') { e.st = 'chase'; AU.play('grayalert', this.vol(e.x, e.y, 700) * .8, this.pan(e.x)); for (const o of this.foes) if (o !== e && o.st !== 'chase' && dist(o.x, o.y, e.x, e.y) < 220) { o.st = 'search'; o.tgt = { x: P.x, y: P.y }; o.searchT = 10; } } e.seen = 0; e.last = { x: P.x, y: P.y }; }
     else e.seen += dt;
@@ -350,13 +358,14 @@ const RAID = {
     if (S.hp <= 0) this.die(msg);
   },
   hitFoe(e, dmg, a) {
+    if (e.fa) { ZN.hitAnimal(this, e, dmg, a); return; }
     e.hp -= dmg; e.hurt = .15; this.blood(e.x, e.y - 10, 5, GRAY_BLOOD, a);
     if (e.st !== 'chase') { e.st = 'chase'; e.seen = 0; e.last = { x: this.P.x, y: this.P.y }; }
     if (e.hp <= 0) this.killFoe(e);
   },
   killFoe(e) {
     const F = FOES[e.type]; this.foes.splice(this.foes.indexOf(e), 1);
-    AU.play('graydie', this.vol(e.x, e.y, 700), this.pan(e.x)); gainXP(F.xp * (this.night ? 1.25 : 1), 'abates'); this.kills++; S.stats.kills++; if (e.type === 'elder') S.stats.elders++;
+    AU.play('graydie', this.vol(e.x, e.y, 700), this.pan(e.x)); gainXP(F.xp * (this.night ? 1.25 : 1) * this.condMul, 'abates'); this.kills++; S.stats.kills++; if (e.type === 'elder') S.stats.elders++;
     questProgress('kill', { foe: e.type, map: this.map });
     const g = newGrid(3, 3); for (const [k, p] of F.drop) if (chance(p)) addMany(g, k, 1, true); for (const x of g.items) x.it.hidden = true;
     this.conts.push({ x: e.x, y: e.y, kind: 'corpo', name: 'Corpo de ' + F.n.toLowerCase(), grid: g, searched: !g.items.length, corpse: { type: e.type, rot: chance(.5) ? Math.PI / 2 : -Math.PI / 2 } });
@@ -385,7 +394,7 @@ const RAID = {
     for (let i = 0, n = wp.pellets || 1; i < n; i++) {
       const a = P.aim + (Math.random() - .5) * spread * Math.PI / 180 * (n > 1 ? 1.7 : 1), cs = Math.cos(a), sn = Math.sin(a), r = this.Wd.ray(mx, my, a, ws.range);
       let best = r.d, tgt = null;
-      for (const e of this.foes) { const ex = e.x - mx, ey = e.y - 9 - my, t = ex * cs + ey * sn; if (t < 0 || t > best) continue; const px = ex - cs * t, py = ey - sn * t, rr = e.type === 'elder' ? 10 : 8; if (px * px + py * py < rr * rr) { best = t; tgt = e; } }
+      for (const e of this.targets()) { const ex = e.x - mx, ey = e.y - (e.fa ? 6 : 9) - my, t = ex * cs + ey * sn; if (t < 0 || t > best) continue; const px = ex - cs * t, py = ey - sn * t, rr = e.fa ? FAUNA[e.kind].r : e.type === 'elder' ? 10 : 8; if (px * px + py * py < rr * rr) { best = t; tgt = e; } }
       const x1 = mx + cs * best, y1 = my + sn * best; this.fx.push({ k: 'tr', x0: mx, y0: my, x1, y1, t: .06 });
       if (tgt) { this.hitFoe(tgt, ws.dmg * Q.dmg * CAL[wp.cal].dmg * (1 - .35 * best / ws.range), a); hit = true; }
       else if (r.wall) { for (let j = 0; j < 4; j++) this.parts.push({ x: x1, y: y1, z: 0, vx: rnd(-60, 60) - cs * 40, vy: rnd(-60, 60) - sn * 40, vz: 0, t: rnd(.1, .25), col: '#ffd890', s: 1, glow: 1 }); if (chance(.15)) AU.play('ric', .3 * this.vol(x1, y1), this.pan(x1)); }
@@ -403,7 +412,7 @@ const RAID = {
     const it = S.eq.melee, ml = it ? I[it.k].ml : { dmg: 9, rate: .5, reach: 20 };
     P.cd = ml.rate * SV.meleeMul(); P.swing = .25; P.swingK = it ? ml.spr : null; AU.play('swing'); this.noise(P.x, P.y, 80);
     let best = null, bd = 1e9;
-    for (const e of this.foes) { const d = dist(P.x, P.y, e.x, e.y); if (d > ml.reach + 14) continue; const a = Math.atan2(e.y - 9 - (P.y - 11), e.x - P.x); if (Math.abs(angDiff(P.aim, a)) < 1.05 && d < bd) { bd = d; best = e; } }
+    for (const e of this.targets()) { const d = dist(P.x, P.y, e.x, e.y); if (d > ml.reach + 14) continue; const a = Math.atan2(e.y - 9 - (P.y - 11), e.x - P.x); if (Math.abs(angDiff(P.aim, a)) < 1.05 && d < bd) { bd = d; best = e; } }
     if (best) { this.hitFoe(best, ml.dmg * (1 + skl('forca') * .02), P.aim); gainSk('forca', 1.5); AU.play('hit', .8); this.shake = Math.min(6, this.shake + 2); }
   },
   reloadTime(wp) { return wp.reload * (1 - skl('armas') * .02) * (hasPerk('maos') ? .8 : 1) * SV.reloadMul(); },
@@ -480,7 +489,7 @@ const RAID = {
     AU.play('boom', this.vol(x, y, 1200) + .2, this.pan(x)); this.noise(x, y, 1100); this.shake = 12; this.decal(x, y, 16, '#14120f', .75);
     this.fx.push({ k: 'boom', x, y, t: .45 }); for (let i = 0; i < 40; i++) { const a = rnd(TAU), s = rnd(40, 220); this.parts.push({ x, y, z: 4, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: rnd(20, 120), t: rnd(.3, .9), col: pick(['#ffd27a', '#ff9a3a', '#3a3632', '#5a5550']), s: 1 + (i % 3 === 0), glow: i % 2 }); }
     const R = I.f1.gr.r, D = I.f1.gr.dmg;
-    for (const e of [...this.foes]) { const d = dist(x, y, e.x, e.y); if (d < R && this.Wd.los(x, y - 4, e.x, e.y - 6)) this.hitFoe(e, D * (1 - d / R), Math.atan2(e.y - y, e.x - x)); }
+    for (const e of [...this.targets()]) { const d = dist(x, y, e.x, e.y); if (d < R && this.Wd.los(x, y - 4, e.x, e.y - 6)) this.hitFoe(e, D * (1 - d / R), Math.atan2(e.y - y, e.x - x)); }
     const dp = dist(x, y, this.P.x, this.P.y); if (dp < R && this.Wd.los(x, y - 4, this.P.x, this.P.y - 6)) this.hurtPlayer(D * .7 * (1 - dp / R), 'boom', 'A sua própria granada.');
   },
   quickHeal() {
@@ -506,7 +515,7 @@ const RAID = {
   startUse(it, o = null) {
     const P = this.P;
     P.rl = null; P.chk = 0;
-    if (o) { P.use = { it, t: o.t, max: o.t, name: o.name, fn: o.fn, still: o.still }; P.reload = 0; AU.play('search', .4); return; }
+    if (o) { P.use = { it, t: o.t, max: o.t, name: o.name, fn: o.fn, still: o.still, stillMsg: o.stillMsg }; P.reload = 0; AU.play('search', .4); return; }
     const d = I[it.k], base = d.med ? d.med.time : d.fd ? d.fd.time : 1;
     P.use = { it, t: base * (d.med ? (1 - skl('medic') * .02) * (hasPerk('cirurgiao') ? .7 : 1) : 1) * (packDef().t === 'tat' && quickItems().includes(it) ? .75 : 1), max: 0, name: d.n }; P.use.max = P.use.t; P.reload = 0;
     AU.play(d.fd ? 'eat' : 'heal', .5);
@@ -514,13 +523,16 @@ const RAID = {
   // ---------- interação ----------
   interact(n) {
     if (n.k === 'c') {
-      const c = n.c; if (c.lock && !hasKey(c.lock)) { AU.play('deny'); toast(`Trancado. Precisa de: ${keyName(c.lock)}.`, 'bad'); return; }
-      if (c.lock && !c.unlocked) { c.unlocked = true; AU.play('door'); toast(`Destrancado com ${keyName(c.lock)}.`); }
+      const c = n.c; if (c.lock && !c.unlocked && !hasKey(c.lock)) { AU.play('deny'); toast(`Trancado. Precisa de: ${keyName(c.lock)}.`, 'bad'); return; }
+      if (c.carc && !c.skinned) { ZN.skinStart(this, c); return; }
+      if (c.lock && !c.unlocked) { c.unlocked = true; AU.play('door'); toast(`Destrancado com ${keyName(c.lock)}.${ZN.useKey(c.lock)}`); }
+      if (c.stash) ZN.openStash(this, c);
       this.searching = c; if (!c.grid.items.some(e => e.it.hidden) && !c.searched) { c.searched = true; this.searchedN++; }
       INV.show({ title: c.name, sub: c.searched ? (c.grid.items.length ? '' : 'vazio') : 'vasculhando…', grid: c.grid, onClose: () => { this.searching = null; } });
       AU.play('search');
     } else if (n.k === 'g') this.pickUp(n.g);
     else if (n.k === 'fire') SV.firePanel(n.f);
+    else if (n.k === 'door') ZN.unlock(this, n.L);
     else if (n.k === 'pay') { const ex = n.ex; if (carryCount('rub') < ex.pay) { toast(`Você precisa de ${fmt(ex.pay)} ₽ na bagagem.`, 'bad'); AU.play('deny'); return; } carryTake('rub', ex.pay); ex.paid = true; AU.play('coins'); toast(`${ex.n}: pago. Espere no local.`, 'good'); }
   },
   pickUp(gi) {
@@ -550,12 +562,13 @@ const RAID = {
   },
   // ---------- fim ----------
   extract(ex) {
-    AU.play('extract'); gainXP(450 * MAPS[this.map].risk * (this.night ? 1.25 : 1), 'extração'); S.stats.surv++; questProgress('extract', { map: this.map });
-    this.finish('extract', `Você saiu por: ${ex.n}.`);
+    AU.play('extract'); gainXP(450 * MAPS[this.map].risk * (this.night ? 1.25 : 1) * this.condMul, 'extração'); S.stats.surv++; questProgress('extract', { map: this.map });
+    const km = ex.key ? ZN.useKey(ex.key) : '';
+    this.finish('extract', `Você saiu por: ${ex.n}.${km}`);
   },
   die(msg) { if (this.dying || this.done) return; this.dying = 1.6; this.deathMsg = msg; AU.play('death'); INV.hide(); closePanel(); hint(null); },
   finish(kind, msg) {
-    if (this.done) return; this.done = true; INV.hide(); closePanel(); hint(null); $('#mapov').classList.add('hidden');
+    if (this.done) return; this.done = true; INV.hide(); closePanel(); hint(null); $('#mapov').classList.add('hidden'); ZN.end();
     for (const s of ['prim', 'sec']) if (S.eq[s]) delete S.eq[s].jam; for (const g of carryGrids()) for (const e of g.items) delete e.it.jam;
     let firV = 0, firN = 0; const walk = g => { for (const e of g.items) { delete e.it.hidden; if (e.it.fir) { firV += itemValue(e.it); firN++; } if (e.it.g) walk(e.it.g); } };
     for (const g of carryGrids()) walk(g); for (const s in S.eq) if (S.eq[s] && S.eq[s].fir) { firV += itemValue(S.eq[s]); firN++; }
@@ -574,8 +587,8 @@ const RAID = {
     UAZ.afterRaid(kind);
     S.hp = Math.max(1, S.hp); const raidMin = S.clock - this.clock0; SV.advance(this.trip || TRAVEL_MIN, { travel: true });
     const xpT = Object.values(this.xp).reduce((a, b) => a + b, 0), m = Math.floor(this.t / 60), s = Math.floor(this.t % 60);
-    $('#sum-body').innerHTML = `<div class="big ${cls}">${title}</div><p class="mut">${MAPS[this.map].n} · ${this.night ? 'noite' : 'dia'} · ${m} min ${String(s).padStart(2, '0')} s · na zona ${SV.dur(raidMin)} · de volta: ${SV.stamp()}</p>${msg ? `<p>${esc(msg)}</p>` : ''}
-      <div class="sumgrid"><div class="stat"><span>Cinzentos abatidos</span><b>${this.kills}</b></div><div class="stat"><span>Contêineres vasculhados</span><b>${this.searchedN}</b></div>
+    $('#sum-body').innerHTML = `<div class="big ${cls}">${title}</div><p class="mut">${MAPS[this.map].n} · ${this.night ? 'noite' : 'dia'} · ${this.wx.n.toLowerCase()}${this.cond ? ' · ' + CONDS[this.cond].n.toLowerCase() : ''} · ${m} min ${String(s).padStart(2, '0')} s · na zona ${SV.dur(raidMin)} · de volta: ${SV.stamp()}</p>${msg ? `<p>${esc(msg)}</p>` : ''}
+      <div class="sumgrid"><div class="stat"><span>Cinzentos abatidos</span><b>${this.kills}</b></div><div class="stat"><span>Contêineres vasculhados</span><b>${this.searchedN}</b></div>${this.hunted ? `<div class="stat"><span>Animais abatidos</span><b>${this.hunted}</b></div>` : ''}
       ${kind === 'extract' ? `<div class="stat"><span>Itens da zona trazidos</span><b>${firN}</b></div><div class="stat"><span>Valor estimado</span><b>${fmt(firV)} ₽</b></div>` : `<div class="stat"><span>Equipamento</span><b class="bad">${this.lostText}</b></div>`}
       ${Object.entries(this.xp).map(([k, v]) => `<div class="stat"><span>XP · ${k}</span><b>${fmt(v)}</b></div>`).join('')}<div class="stat"><span>XP total</span><b class="am">${fmt(xpT)}</b></div></div>
       <div class="mrow"><button class="pri" data-act="sumclose">Voltar ao abrigo</button></div>`;
@@ -587,7 +600,8 @@ const RAID = {
     if (isOpen('#mapov')) { $('#mapov').classList.add('hidden'); return; }
     if (!findCarry(it => I[it.k].map === this.map)) { toast(`Você não tem o mapa de ${MAPS[this.map].n}.`); AU.play('deny'); return; }
     if (!this.mapC) {
-      const Wd = this.Wd, k = 4, { c, x } = mk(Wd.W * k, Wd.H * k), col = { [G.GRASS]: '#3a4430', [G.DIRT]: '#5a4a33', [G.ROAD]: '#56574f', [G.GRAVEL]: '#66625a', [G.WATER]: '#1f2e33', [G.MUD]: '#3a3226', [G.FIELD]: '#6a6036', [G.RAIL]: '#4a4138', [G.SAND]: '#6b5e44' };
+      const Wd = this.Wd, k = 4, { c, x } = mk(Wd.W * k, Wd.H * k), col = { [G.GRASS]: '#3a4430', [G.DIRT]: '#5a4a33', [G.ROAD]: '#56574f', [G.GRAVEL]: '#66625a', [G.WATER]: '#1f2e33', [G.MUD]: '#3a3226', [G.FIELD]: '#6a6036', [G.RAIL]: '#4a4138', [G.SAND]: '#6b5e44', [G.ICE]: '#8fa6b0' };
+      if (Wd.season === 'inverno') Object.assign(col, { [G.GRASS]: '#b4bdc2', [G.DIRT]: '#a7aeb2', [G.FIELD]: '#bfc6c9', [G.MUD]: '#9aa1a5', [G.SAND]: '#b9bfc1', [G.ROAD]: '#6e716d', [G.GRAVEL]: '#8a8c88' });
       for (let y = 0; y < Wd.H; y++) for (let xx = 0; xx < Wd.W; xx++) { const i = Wd.idx(xx, y); x.fillStyle = Wd.wall[i] ? '#1c1d1a' : Wd.bld[i] >= 0 ? '#7a705c' : col[Wd.g[i]] || '#3a4430'; x.fillRect(xx * k, y * k, k, k); }
       x.fillStyle = 'rgba(20,34,18,.55)'; for (const o of Wd.objs) if (o.tree) x.fillRect(o.x / T * k - 1, o.y / T * k - 2, 3, 3);
       for (const f of Wd.fen) { x.fillStyle = f.kind === 'conc' ? '#8a8c86' : '#5a5246'; x.fillRect(f.tx * k, f.ty * k + 1, k, 2); }
@@ -600,6 +614,7 @@ const RAID = {
     x.drawImage(this.mapC, 0, 0, mc.width, mc.height); x.font = '600 13px sans-serif'; x.textAlign = 'center';
     for (const ex of this.exits) { const X = ex.x / T * k * sc, Y = ex.y / T * k * sc, W = ex.w / T * k * sc, H = ex.h / T * k * sc; x.fillStyle = 'rgba(120,220,100,.35)'; x.fillRect(X, Y, W, H); x.strokeStyle = '#8fe07a'; x.strokeRect(X, Y, W, H); const tw = x.measureText(ex.n).width / 2 + 4, ly = Y < 30 ? Y + H + 16 : Y - 6; x.lineWidth = 3; x.strokeStyle = 'rgba(0,0,0,.75)'; x.strokeText(ex.n, clamp(X + W / 2, tw, mc.width - tw), clamp(ly, 14, mc.height - 6)); x.fillStyle = '#d8ffc8'; x.fillText(ex.n, clamp(X + W / 2, tw, mc.width - tw), clamp(ly, 14, mc.height - 6)); }
     if ((S.mods.radio || 0) >= 2) for (const n of Wd.nests) { x.fillStyle = '#b28cf0'; x.beginPath(); x.arc(n.x / T * k * sc, n.y / T * k * sc, 6, 0, TAU); x.fill(); }
+    ZN.drawMap(this, x, k, sc);
     x.font = '600 12px sans-serif';
     for (const z of Wd.zones) { const tw = x.measureText(z.name).width / 2 + 4, zx = clamp((z.x + z.w / 2) / T * k * sc, tw, mc.width - tw), zy = clamp((z.y + z.h / 2) / T * k * sc, 14, mc.height - 24); x.lineWidth = 3; x.strokeStyle = 'rgba(0,0,0,.7)'; x.strokeText(z.name, zx, zy); x.fillStyle = 'rgba(240,230,200,.85)'; x.fillText(z.name, zx, zy); }
     const P = this.P; x.fillStyle = '#ffdf6a'; x.beginPath(); x.arc(P.x / T * k * sc, P.y / T * k * sc, 5, 0, TAU); x.fill(); x.strokeStyle = '#000'; x.lineWidth = 2; x.stroke();
@@ -615,7 +630,8 @@ const RAID = {
     $('#h-vit .hp span').textContent = `Vida ${Math.ceil(S.hp)}`;
     const sh = SV.chipsHTML(true) + (P.crouch ? '<span>Agachado</span>' : '') + (P.light ? '<span>Lanterna</span>' : '');
     if (this.chipsH !== sh) { this.chipsH = sh; $('#h-status').innerHTML = sh; }
-    const ck = `${SV.stamp()} · ${Math.round(SV.air(S.clock, this.Wd.inside(P.x, P.y) >= 0))} °C`; if ($('#h-clock').textContent !== ck) $('#h-clock').textContent = ck;
+    const ck = `${SV.stamp()} · ${Math.round(ZN.airNow(this.Wd.inside(P.x, P.y) >= 0))} °C · ${this.wx.n}${this.cond ? ' · ' + CONDS[this.cond].n : ''}`; if ($('#h-clock').textContent !== ck) $('#h-clock').textContent = ck;
+    ZN.hud(this);
     $('#h-wn').textContent = d ? d.n : 'Mãos vazias';
     if (d && d.wp) {
       const wp = d.wp, more = wp.internal ? `+${GUN.avail(carryGrids(), wp.cal)} soltas` : `+${this.magCands(it).length} pente(s)`;
@@ -644,6 +660,7 @@ const RAID = {
     const Wd = this.Wd, P = this.P; if (!Wd) return;
     const cam = { x: this.cam.x + (Math.random() - .5) * this.shake + (P.psi > 0 ? Math.sin(this.t * 2.3) * 3 * P.psi : 0), y: this.cam.y + (Math.random() - .5) * this.shake };
     const ox = -Math.floor(cam.x), oy = -Math.floor(cam.y), ents = [], inB = Wd.inside(P.x, P.y);
+    ZN.ents(this, ents);
     for (const c of this.conts) if (c.corpse) ents.push({ y: c.y - 6, draw: g => { const F = grayFrame(c.corpse.type, 0, 0, false); g.save(); g.translate(Math.round(c.x), Math.round(c.y - 4)); g.rotate(c.corpse.rot); g.drawImage(F.c, -F.ox + 4, -F.oy + 6); g.restore(); } });
     for (const f of this.fires) ents.push({ y: f.y, draw: g => SV.drawFire(g, f, this.t) });
     for (const gi of this.ground) ents.push({ y: gi.y - 2, draw: g => { const ic = groundIcon(gi.it); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(gi.x - ic.width / 2 + 1, gi.y - 2, ic.width - 2, 3); g.drawImage(ic, Math.round(gi.x - ic.width / 2), Math.round(gi.y - ic.height)); if (this.near && this.near.g === gi) { g.fillStyle = `rgba(255,230,150,${.5 + Math.sin(this.t * 8) * .3})`; g.fillRect(Math.round(gi.x) - 1, Math.round(gi.y - ic.height - 5), 2, 2); } } });
@@ -655,7 +672,7 @@ const RAID = {
         if (this.gt === G.WATER) { g.fillStyle = 'rgba(38,58,66,.78)'; g.fillRect(Math.round(P.x) - 8, Math.round(P.y) - 7, 16, 8); g.strokeStyle = `rgba(170,200,210,${.45 + Math.sin(this.t * 5) * .15})`; g.lineWidth = 1; g.beginPath(); g.ellipse(P.x, P.y - 6, 9 + Math.sin(this.t * 3) * 1.5, 3, 0, 0, TAU); g.stroke(); }
       } });
     } else ents.push({ y: P.y, draw: g => { const F = humanFrame(playerLook(), 0, 0, false); g.save(); g.translate(Math.round(P.x), Math.round(P.y - 4)); g.rotate(Math.PI / 2 * Math.min(1, (1.6 - this.dying) * 2)); g.drawImage(F.c, -F.ox, -F.oy + 6); g.restore(); } });
-    drawWorld(Wd, cam, ents, { player: P, underlay: g => { for (const d of this.decals) { g.globalAlpha = d.a; g.fillStyle = d.col; g.beginPath(); g.ellipse(d.x, d.y, d.r * d.rx, d.r * .6, 0, 0, TAU); g.fill(); } g.globalAlpha = 1; } });
+    drawWorld(Wd, cam, ents, { player: P, underlay: g => { ZN.drawTracks(this, g); for (const d of this.decals) { g.globalAlpha = d.a; g.fillStyle = d.col; g.beginPath(); g.ellipse(d.x, d.y, d.r * d.rx, d.r * .6, 0, 0, TAU); g.fill(); } g.globalAlpha = 1; } });
     // efeitos no mundo
     const g = bx; g.setTransform(1, 0, 0, 1, ox, oy);
     for (const p of this.proj) if (p.k === 'gren') { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(p.x - 2, p.y - 1, 4, 2); g.fillStyle = '#3f4a33'; g.fillRect(p.x - 2, p.y - 3 - p.z, 4, 4); if ((p.t * 6 | 0) % 2) { g.fillStyle = '#ff5a3a'; g.fillRect(p.x, p.y - 4 - p.z, 1, 1); } }
@@ -698,6 +715,7 @@ const RAID = {
       bx.strokeStyle = `rgba(140,230,120,${.35 + Math.sin(this.t * 3) * .15})`; bx.setLineDash([4, 4]); bx.strokeRect(X + .5, Y + .5, ex.w - 1, ex.h - 1); bx.setLineDash([]);
       bx.fillStyle = 'rgba(140,230,120,.07)'; bx.fillRect(X, Y, ex.w, ex.h);
     }
+    ZN.drawWeather(this, cam);
     // vinhetas
     const vg = (col, a) => { const gr = bx.createRadialGradient(VW / 2, VH / 2, VH * .35, VW / 2, VH / 2, VW * .7); gr.addColorStop(0, col.replace('A', 0)); gr.addColorStop(1, col.replace('A', a)); bx.fillStyle = gr; bx.fillRect(0, 0, VW, VH); };
     if (this.red > 0) vg('rgba(160,20,10,A)', this.red * .7);
