@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>ZONA CINZA</title>
-<meta name="claude:search" content="Jogo de extração 2D visto de cima em pixel art, ambientado numa Rússia rural dos anos 1990 tomada por alienígenas cinzentos. O jogador mora num bunker onde constrói módulos, produz itens, negocia e aceita missões, e depois entra na zona para vasculhar, lutar e extrair. Inventário em grade com pilhas e dez mochilas que definem espaço, bolsos seguros e atalhos, níveis, talentos e habilidades, mapas de vila e cidade fechada, relógio do jogo com dia e noite, e, só dentro da zona, frio e roupas, ferimentos e infecção, fome, sede, cansaço e comida cozida no fogo, estações de sete dias com inverno de neve e rios congelados, chuva, neblina, vento e nevasca que mudam visão e ruído, condições anunciadas no jipe como ninho ativo, comboio abatido e tempestade psíquica que obriga a buscar abrigo, animais como lobos, cães, javalis e cervos para caçar e esfolar, roupas de pele, bilhetes que levam a esconderijos enterrados, chaves com usos que abrem portas e cofres, pontos quentes e corpos com equipamento, faixas de peso e dificuldade ajustável. Armas soviéticas com pentes que guardam a própria munição, munição de qualidade incerta, travamentos, desgaste e conserto, e um armeiro para montar miras, silenciadores, coronhas, lanternas e lasers. O abrigo tem dois níveis, bunker e pátio com garagem: salas entulhadas que se abrem com trabalho, gerador a diesel, fogão a lenha, comida quente e descanso que dão bônus na incursão, lampiões, refugiados que saem em expedições e trazem saque, e um jipe UAZ de onde partem as incursões, com a médica tratando os ferimentos na volta, com seguro de equipamento e kits de saqueador. Na zona há contaminação perto das colmeias, distorções psíquicas com fragmentos invisíveis que só um detector acha (presos no cinto, dão bônus e penalidade), pilhas para lanterna e aparelhos, estresse, arrombamento com gazua ou pé de cabra e desmontagem de itens; no bunker, um laboratório estuda os fragmentos e pesquisa receitas, e uma câmara limpa os itens contaminados. Gênero extraction shooter de sobrevivência, jogado com teclado e mouse.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:search" content="Jogo de extração 2D visto de cima em pixel art, ambientado numa Rússia rural dos anos 1990 tomada por alienígenas cinzentos. O jogador mora num bunker onde constrói módulos, produz itens, negocia e aceita missões, e depois entra na zona para vasculhar, lutar e extrair. Inventário em grade com pilhas e dez mochilas que definem espaço, bolsos seguros e atalhos, níveis, talentos e habilidades, mapas de vila e cidade fechada, relógio do jogo com dia e noite, e, só dentro da zona, frio e roupas, ferimentos e infecção, fome, sede, cansaço e comida cozida no fogo, estações de sete dias com inverno de neve e rios congelados, chuva, neblina, vento e nevasca que mudam visão e ruído, condições anunciadas no jipe como ninho ativo, comboio abatido e tempestade psíquica que obriga a buscar abrigo, animais como lobos, cães, javalis e cervos para caçar e esfolar, roupas de pele, bilhetes que levam a esconderijos enterrados, chaves com usos que abrem portas e cofres, pontos quentes e corpos com equipamento, faixas de peso e dificuldade ajustável. Armas soviéticas com pentes que guardam a própria munição, munição de qualidade incerta, travamentos, desgaste e conserto, e um armeiro para montar miras, silenciadores, coronhas, lanternas e lasers. O abrigo tem dois níveis, bunker e pátio com garagem: salas entulhadas que se abrem com trabalho, gerador a diesel, fogão a lenha, comida quente e descanso que dão bônus na incursão, lampiões, refugiados que saem em expedições e trazem saque, e um jipe UAZ de onde partem as incursões, com a médica tratando os ferimentos na volta, com seguro de equipamento e kits de saqueador. Na zona há contaminação perto das colmeias, distorções psíquicas com fragmentos invisíveis que só um detector acha (presos no cinto, dão bônus e penalidade), pilhas para lanterna e aparelhos, estresse, arrombamento com gazua ou pé de cabra e desmontagem de itens; no bunker, um laboratório estuda os fragmentos e pesquisa receitas, e uma câmara limpa os itens contaminados. Gênero extraction shooter de sobrevivência, jogado com teclado e mouse no PC ou com joysticks e botões na tela do celular deitado.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 :root { --cell: 46px; --bg: #0d0f0c; --pn: rgba(17,19,15,.96); --bd: #3b4131; --bd2: #5a624a; --tx: #d8d4c5; --mut: #8c8b7b; --amb: #d0a648; --red: #c0442f; --grn: #7fae55; --psi: #a987e0; }
 * { box-sizing: border-box; }
@@ -147,7 +148,7 @@ h3 { font-size: 11.5px; text-transform: uppercase; color: var(--mut); margin: 10
 #inv-tip { position: fixed; z-index: 98; pointer-events: none; background: rgba(12,13,10,.95); border: 1px solid var(--bd2); padding: 6px 10px; font-size: 12.5px; max-width: 240px; }
 /* ---------- painéis ---------- */
 #panel, #modal, #pause, #summary, #mapov { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.5); z-index: 45; }
-#modal { z-index: 70; } #pause { z-index: 80; } #summary { z-index: 75; background: rgba(0,0,0,.8); }
+#modal { z-index: 90; } #pause { z-index: 80; } #summary { z-index: 75; background: rgba(0,0,0,.8); }
 .pbox, .mbox2 { width: min(940px, 94vw); max-height: 90vh; overflow: auto; background: var(--pn); border: 1px solid var(--bd2); box-shadow: 0 10px 40px rgba(0,0,0,.7); padding: 14px 20px 18px; }
 .mbox2 { width: min(560px, 92vw); }
 .phead { display: flex; align-items: center; border-bottom: 1px solid var(--bd); padding-bottom: 8px; margin-bottom: 10px; }
@@ -196,6 +197,60 @@ table.fc th { text-align: left; font-weight: 600; color: var(--mut); border-bott
 table.fc td { padding: 2px 6px; border-bottom: 1px dotted #2c2f26; } table.fc tr.on td { background: rgba(80,64,24,.35); }
 table.fc button { font-size: 11px; padding: 1px 6px; }
 kbd { background: #26291f; border: 1px solid #4a503c; padding: 0 5px; font: 12px monospace; }
+/* ---------- celular (controles de toque) ---------- */
+#rotate { display: none; }
+@media (orientation: portrait) and (pointer: coarse) { #rotate { position: fixed; inset: 0; z-index: 300; background: #000; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--tx); font-size: 15px; line-height: 1.6; } #rotate b { font-size: 20px; letter-spacing: .1em; text-transform: uppercase; color: var(--amb); } }
+body.touch { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+body.touch canvas#game { touch-action: none; }
+.tz { position: fixed; top: 46px; bottom: 0; z-index: 9; touch-action: none; }
+#tz-l { left: 0; width: 45%; } #tz-r { right: 0; width: 55%; }
+.stk { position: fixed; z-index: 9; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; border: 2px solid rgba(216,212,197,.35); background: rgba(0,0,0,.18); pointer-events: none; }
+.stk i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(216,212,197,.42); border: 2px solid rgba(255,255,255,.5); }
+.stk.idle { opacity: .35; } #stk-mv.idle { left: 92px; top: calc(100% - 92px); } #stk-am.idle { left: calc(100% - 330px); top: calc(100% - 110px); }
+.stk.hot { border-color: rgba(208,166,72,.8); } #stk-am.hot { border-color: rgba(220,80,60,.9); } #stk-am.hot i { background: rgba(220,80,60,.55); }
+#tc .tb { position: relative; z-index: 16; pointer-events: auto; touch-action: none; background: rgba(20,22,16,.72); border: 1px solid rgba(140,146,120,.55); color: #e6e1d0; font-size: 11px; padding: 0 8px; min-width: 44px; height: 38px; letter-spacing: .03em; border-radius: 6px; }
+#tc .tb.on { border-color: var(--amb); color: #f3dca0; background: rgba(74,61,28,.8); } #tc .tb.bad { border-color: var(--red); color: #ff8b76; background: rgba(60,8,4,.75); }
+#tc .tb.pri { border-color: var(--amb); color: #f3dca0; background: rgba(74,61,28,.85); height: 48px; font-size: 12px; max-width: 170px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tc-top { position: fixed; z-index: 16; top: 6px; right: 8px; display: flex; gap: 6px; }
+#tc-top .tb { height: 32px; font-size: 10.5px; }
+#tc-col { position: fixed; z-index: 16; right: 8px; bottom: 8px; display: flex; flex-direction: column; gap: 6px; width: 92px; }
+#tc-col .tb.big { height: 54px; font-size: 12px; }
+#tc-ctx { position: fixed; z-index: 16; right: 108px; bottom: 72px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+#tc-rot { position: fixed; z-index: 120; left: 50%; top: 4px; transform: translateX(-50%); height: 56px; min-width: 96px; font-size: 14px; border-radius: 8px; background: rgba(74,61,28,.92); border-color: var(--amb); color: #f3dca0; touch-action: none; }
+body.touch.base-mode #tc-top { top: 34px; }
+body.touch #h-vit { left: 8px; top: 6px; bottom: auto; width: 170px; }
+body.touch #h-status span { pointer-events: none; }
+body.touch #h-weap { right: 108px; bottom: 6px; pointer-events: auto; }
+body.touch #h-ammo { font-size: 20px; } body.touch #h-ammo small { font-size: 12px; } body.touch #h-wn { font-size: 11px; } body.touch #h-wt { font-size: 10.5px; }
+body.touch #h-quick { pointer-events: auto; bottom: 6px; } body.touch #h-quick .qs { width: 44px; height: 44px; }
+body.touch #h-timer { font-size: 15px; top: 6px; } body.touch #h-clock { top: 30px; font-size: 10.5px; } body.touch #h-alert { top: 50px; font-size: 12px; }
+body.touch #prompt { top: auto; bottom: 64px; font-size: 12px; }
+body.touch #toasts { top: 44px; } body.touch .toast { font-size: 11.5px; padding: 3px 10px; max-width: 62vw; background: rgba(10,12,9,.82); }
+body.touch #bhud .keys { display: none; }
+body.touch #bhud .top { gap: 12px; font-size: 11.5px; padding: 5px 10px; flex-wrap: wrap; } body.touch .xpbar { width: 70px; }
+/* painéis e menus compactos */
+body.touch .pbox, body.touch .mbox2 { max-height: 96vh; padding: 8px 12px 10px; -webkit-overflow-scrolling: touch; }
+body.touch .pbox { width: 97vw; } body.touch .mbox2 { width: min(620px, 96vw); }
+body.touch .mbox2 .mrow { position: sticky; bottom: -10px; background: var(--pn); padding: 6px 0 4px; margin-top: 8px; z-index: 2; }
+body.touch .dsls { gap: 4px; margin: 6px 0; } body.touch #m-body h2 { font-size: 16px; } body.touch #m-body p { margin: 5px 0; }
+body.touch .phead { padding-bottom: 4px; margin-bottom: 6px; } body.touch .phead h2 { font-size: 15px; }
+body.touch button.x { font-size: 26px; padding: 0 14px; line-height: 36px; }
+body.touch .cards { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+body.touch .mbox h1 { font-size: 40px; } body.touch .mbox .sub { margin: 2px 0 14px; } body.touch .mbtns { gap: 6px; } body.touch .mbtns button { padding: 9px 16px; }
+body.touch .foot { bottom: 6px; }
+body.touch .dsl { grid-template-columns: 130px 1fr 44px; font-size: 12px; }
+body.touch .gs { grid-template-columns: 170px 1fr; } body.touch .gs-list { max-height: 70vh; }
+body.touch .perks { grid-template-columns: repeat(2, 1fr); }
+/* inventário */
+body.touch .ihead { padding: 4px 10px; gap: 10px; } body.touch .ihead h2 { font-size: 13px; } body.touch #inv-stats { font-size: 11.5px; }
+body.touch #inv-eq { width: calc(var(--cell) * 6 + 26px); } body.touch #inv-carry { max-width: calc(var(--cell) * 8 + 30px); } body.touch .inv-col h3 small { display: block; }
+body.touch.has-use #prompt { display: none; }
+body.touch #h-exits { right: 108px; top: 44px; }
+body.touch .ibody { overflow-x: auto; padding: 4px 8px 0; gap: 10px; }
+body.touch .ihelp { font-size: 10.5px; padding: 2px 10px 4px; }
+body.touch #inv-menu button { font-size: 14px; padding: 11px 14px; }
+body.touch #inv-tip { font-size: 12px; max-width: 220px; }
+body.touch .it.armed { border-color: var(--amb); box-shadow: 0 0 0 1px var(--amb) inset; }
 ::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-thumb { background: #3a3f30; } ::-webkit-scrollbar-track { background: transparent; }
 </style>
 </head>
@@ -281,5 +336,6 @@ kbd { background: #26291f; border: 1px solid #4a503c; padding: 0 5px; font: 12px
 <script src="js/uaz.js"></script>
 <script src="js/zona2.js"></script>
 <script src="js/main.js"></script>
+<script src="js/touch.js"></script>
 </body>
 </html>

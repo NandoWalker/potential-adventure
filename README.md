@@ -2,7 +2,7 @@
 
 Jogo de extração 2D visto de cima, em pixel art. Uma região rural da Rússia pós-soviética foi isolada depois do aparecimento dos **Grays**. Você vive num bunker, entra na zona, vasculha, luta e tenta extrair antes que o tempo acabe.
 
-**Para jogar:** abra `zona-cinza/index.html` no navegador do PC (teclado e mouse). Não precisa instalar nada; o progresso fica salvo no navegador.
+**Para jogar:** abra `zona-cinza/index.html` no navegador do PC (teclado e mouse) ou do celular deitado (controles na tela, ligados sozinhos em telas de toque). Não precisa instalar nada; o progresso fica salvo no navegador.
 
 ## Ciclo
 
@@ -78,6 +78,18 @@ Jogo de extração 2D visto de cima, em pixel art. Uma região rural da Rússia 
 | L · M · O | Lanterna · mapa (precisa do item) · lista de saídas |
 | J | Missões (no abrigo) |
 | Esc | Fechar janelas / pausa |
+
+### Celular (deitado)
+
+| Controle | Ação |
+|---|---|
+| Joystick esquerdo | Andar; até a borda, correr |
+| Joystick direito | Mirar; até a borda, atirar ou golpear. Solto, o personagem olha para onde anda. Assistência de mira leve (liga e desliga na pausa) |
+| Botões à direita | Recarregar (vira Desengasgar com a arma travada), trocar arma, mirar com precisão, golpe, agachar |
+| Botões de contexto | Interagir (mostra a ação), tratar ferimento, granada, mapa e lanterna aparecem só quando servem |
+| Rodapé | Toque nos atalhos; toque na munição para conferir |
+| Mochila | Toque: informações · toque duplo: transferir · segurar e arrastar: mover (botão Girar) · segurar parado: ações · deslize rápido: rolar |
+| Tela cheia | No menu e na pausa. No Android trava a tela deitada; no iPhone o navegador não trava, e em pé aparece um aviso e a incursão pausa |
 
 ## Arte
 

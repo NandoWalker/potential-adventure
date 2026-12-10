@@ -27,11 +27,11 @@ function shade(h, k) { const [r, g, b] = hexRgb(h), f = v => clamp(Math.round(k 
 // ---------- tela ----------
 const cvs = $('#game'), ctx = cvs.getContext('2d');
 const buf = document.createElement('canvas'), bx = buf.getContext('2d');
-let VW = 960, VH = 540, SC = 2, DPR = 1, ZOOM = 1;
+let VW = 960, VH = 540, SC = 2, DPR = 1, ZOOM = 1, TOUCHV = false; // TOUCHV: modo celular (controles na tela)
 function resize() {
-  DPR = Math.min(2, window.devicePixelRatio || 1);
+  DPR = Math.min(TOUCHV ? 1.5 : 2, window.devicePixelRatio || 1);
   cvs.width = Math.round(innerWidth * DPR); cvs.height = Math.round(innerHeight * DPR);
-  SC = Math.max(1, Math.sqrt(cvs.width * cvs.height / (820 * 460))) * ZOOM;
+  SC = Math.max(1, Math.sqrt(cvs.width * cvs.height / (TOUCHV ? 700 * 340 : 820 * 460))) * ZOOM; // no celular a câmera chega mais perto
   VW = Math.ceil(cvs.width / SC); VH = Math.ceil(cvs.height / SC);
   buf.width = VW; buf.height = VH; bx.imageSmoothingEnabled = false; ctx.imageSmoothingEnabled = false;
 }

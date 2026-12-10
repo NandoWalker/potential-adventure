@@ -575,11 +575,11 @@ Object.assign(HO, {
     if ((this.chkT -= dt) <= 0) { this.chkT = 2; for (const id in S.crafts) { const c = S.crafts[id]; if (c && !c.told && S.clock >= c.end) { c.told = 1; toast(`${MODS[id].n}: produção pronta.`, 'good'); AU.play('beep'); } } this.hum(); }
     let ax = 0, ay = 0;
     if (this.act) { const a = this.act; a.t += dt; P.moving = false; if (a.aim != null) P.aim = a.aim; if (a.t >= a.max) { this.act = null; a.fn(); } }
-    else if (!ui) { ax = (kd('KeyD') || kd('ArrowRight') ? 1 : 0) - (kd('KeyA') || kd('ArrowLeft') ? 1 : 0); ay = (kd('KeyS') || kd('ArrowDown') ? 1 : 0) - (kd('KeyW') || kd('ArrowUp') ? 1 : 0); }
+    else if (!ui) { ax = (kd('KeyD') || kd('ArrowRight') ? 1 : 0) - (kd('KeyA') || kd('ArrowLeft') ? 1 : 0); ay = (kd('KeyS') || kd('ArrowDown') ? 1 : 0) - (kd('KeyW') || kd('ArrowUp') ? 1 : 0); if (TOUCHV && TC.mv.m) { ax = TC.mv.x; ay = TC.mv.y; } }
     const spd = kd('ShiftLeft') ? 150 : 100; P.moving = !!(ax || ay);
     if (P.moving) { const l = Math.hypot(ax, ay); Wd.move(P, ax / l * spd * dt, ay / l * spd * dt, 6); P.phase += dt * spd / 14; if ((P.stepT -= dt * spd / 100) <= 0) { P.stepT = .38; AU.play(this.lv === 'sup' ? 'step' : 'stephard', .35); } }
     M.wx = this.cam.x + M.x / SC; M.wy = this.cam.y + M.y / SC;
-    if (!ui && !this.act) P.aim = Math.atan2(M.wy - (P.y - 11), M.wx - P.x);
+    if (!ui && !this.act) P.aim = TOUCHV ? TC.aimAngle(this, P, dt) : Math.atan2(M.wy - (P.y - 11), M.wx - P.x);
     // ponto de interação mais próximo
     let best = null, bd = 1e9; const spots = this.spotsNow(); this.spots = spots;
     for (const s of spots) { const d = dist(P.x, P.y, s.x, s.y); if (d < (s.r || 50) && d < bd) { bd = d; best = s; } }

@@ -125,7 +125,7 @@ const RAID = {
     M.wx = this.cam.x + M.x / SC; M.wy = this.cam.y + M.y / SC;
     // ---- jogador ----
     let ax = 0, ay = 0;
-    if (!ui) { ax = (kd('KeyD') || kd('ArrowRight') ? 1 : 0) - (kd('KeyA') || kd('ArrowLeft') ? 1 : 0); ay = (kd('KeyS') || kd('ArrowDown') ? 1 : 0) - (kd('KeyW') || kd('ArrowUp') ? 1 : 0); }
+    if (!ui) { ax = (kd('KeyD') || kd('ArrowRight') ? 1 : 0) - (kd('KeyA') || kd('ArrowLeft') ? 1 : 0); ay = (kd('KeyS') || kd('ArrowDown') ? 1 : 0) - (kd('KeyW') || kd('ArrowUp') ? 1 : 0); if (TOUCHV && TC.mv.m) { ax = TC.mv.x; ay = TC.mv.y; } }
     if (!ui && (kp('KeyC') || kp('ControlLeft'))) { P.crouch = !P.crouch; AU.play('step', .4); }
     P.ads = !ui && M.rdown;
     const wIt = this.weapon(); this.ws = wIt && I[wIt.k].wp ? GUN.stats(wIt) : null;
@@ -154,7 +154,7 @@ const RAID = {
       }
     }
     const sw = SV.sway() + (P.psi > 0 ? .09 * Math.min(1, P.psi) : 0);
-    if (!ui) P.aim = Math.atan2(M.wy - (P.y - 11), M.wx - P.x) + (sw ? (Math.sin(this.t * 1.7) * .7 + Math.sin(this.t * 4.3) * .3) * sw : 0);
+    if (!ui) P.aim = (TOUCHV ? TC.aimAngle(this, P, dt) : Math.atan2(M.wy - (P.y - 11), M.wx - P.x)) + (sw ? (Math.sin(this.t * 1.7) * .7 + Math.sin(this.t * 4.3) * .3) * sw : 0);
     // ---- armas ----
     if (!ui) {
       const sw = s => { if (S.eq[s] && P.wslot !== s) { P.wslot = s; P.reload = 0; P.rl = null; P.unjam = 0; P.chk = 0; P.chkShow = 0; P.cd = Math.max(P.cd, .3); AU.play('chamber', .5); } };

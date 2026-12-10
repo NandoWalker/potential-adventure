@@ -217,7 +217,7 @@ function rewardText(rw) { const L = []; if (rw.xp) L.push(`${fmt(rw.xp)} XP`); i
 // ---------- interface ----------
 function toast(msg, cls = '') {
   const box = $('#toasts'), el = document.createElement('div'); el.className = 'toast ' + cls; el.innerHTML = msg; box.appendChild(el);
-  setTimeout(() => el.remove(), 3600); while (box.children.length > 5) box.firstChild.remove();
+  setTimeout(() => el.remove(), 3600); while (box.children.length > (TOUCHV ? 3 : 5)) box.firstChild.remove();
 }
 function modal(html, btns = [['OK', null]]) {
   $('#m-body').innerHTML = html; const b = $('#m-btns'); b.innerHTML = '';
@@ -310,7 +310,7 @@ const HOWTO = `<h2>Como jogar</h2><ul>
 
 function startNewGame(diff) {
   S = newSave(); S.diff = diff; starterKit(); save(); $('#menu').classList.add('hidden'); HO.enter('new');
-  modal(INTRO, [['Entrar no abrigo', () => toast('Tab abre o inventário. Várias salas estão entulhadas: leve tábuas, pregos e a pá até a porta (E). O colchonete fica no salão; a escada sobe para o pátio e a garagem do UAZ.'), 'pri']]);
+  modal(INTRO, [['Entrar no abrigo', () => toast((TOUCHV ? 'O botão Mochila abre o inventário.' : 'Tab abre o inventário.') + ' Várias salas estão entulhadas: leve tábuas, pregos e a pá até a porta' + (TOUCHV ? '' : ' (E)') + '. O colchonete fica no salão; a escada sobe para o pátio e a garagem do UAZ.'), 'pri']]);
 }
 // ---------- ações dos botões ----------
 Object.assign(ACT, {
@@ -370,6 +370,7 @@ let lastT = performance.now();
 function frame(now) {
   const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; GAME.t += dt;
   try {
+    if (TOUCHV) TC.frame(dt);
     globalKeys();
     if (GAME.mode === 'base') { if (!isOpen('#pause') && !isOpen('#modal')) SV.advance(dt, { base: true }); HO.update(dt); HO.draw(); }
     else if (GAME.mode === 'raid') { if (!GAME.paused) RAID.update(dt); RAID.draw(); }

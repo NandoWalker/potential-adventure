@@ -156,7 +156,7 @@ const INV = {
     if (!this.open) return;
     if (this.drag) { this.dirty = true; return; }
     this.dirty = false; this.grids = {}; fixQuick();
-    CELL = innerWidth >= 1760 ? 46 : innerWidth >= 1460 ? 42 : innerWidth >= 1200 ? 38 : 34; document.documentElement.style.setProperty('--cell', CELL + 'px');
+    CELL = TOUCHV ? (innerHeight < 480 ? 32 : 38) : innerWidth >= 1760 ? 46 : innerWidth >= 1460 ? 42 : innerWidth >= 1200 ? 38 : 34; document.documentElement.style.setProperty('--cell', CELL + 'px');
     const root = $('#inv'), inRaid = GAME.mode === 'raid';
     $('#inv-title').textContent = inRaid ? 'Inventário' : 'Equipamento e depósito';
     const w = carryWeight(), cap = carryCap();
@@ -165,7 +165,7 @@ const INV = {
     // equipamento
     const eq = $('#inv-eq'); eq.innerHTML = '<h3>Personagem</h3>';
     const sg = document.createElement('div'); sg.className = 'slots'; for (const [s, l] of SLOTS) sg.appendChild(this.slotEl(s, l)); eq.appendChild(sg);
-    const qh = document.createElement('h3'); qh.innerHTML = `Atalhos <small>teclas 4–${3 + quickN()} · remédio, comida, granada</small>`; eq.appendChild(qh);
+    const qh = document.createElement('h3'); qh.innerHTML = `Atalhos <small>${TOUCHV ? "toque no rodapé da tela" : "teclas 4–" + (3 + quickN())} · remédio, comida, granada</small>`; eq.appendChild(qh);
     const qs = document.createElement('div'); qs.className = 'slots quick'; for (let i = 0; i < quickN(); i++) qs.appendChild(this.slotEl('q' + i, String(i + 4))); eq.appendChild(qs);
     const h = document.createElement('h3'); h.textContent = 'Bolsos'; eq.appendChild(h); eq.appendChild(this.gridEl('pockets', S.pockets));
     const ch = document.createElement('h3'); ch.textContent = 'Condição'; eq.appendChild(ch); const cd = document.createElement('div'); cd.className = 'cond'; cd.innerHTML = SV.condHTML(); eq.appendChild(cd);
@@ -274,11 +274,23 @@ const INV = {
     const r = el.getBoundingClientRect(), gx = Math.floor((e.clientX - r.left) / CELL), gy = Math.floor((e.clientY - r.top) / CELL);
     const gh = el.cloneNode(true); gh.classList.add('ghost'); gh.style.left = r.left + 'px'; gh.style.top = r.top + 'px'; document.body.appendChild(gh);
     el.classList.add('dragging');
-    this.drag = { f, el, gh, r: f.it.r, gx: f.slot ? 0 : gx, gy: f.slot ? 0 : gy, ox: e.clientX - r.left, oy: e.clientY - r.top, sx: e.clientX, sy: e.clientY, moved: false };
+    const D = this.drag = { f, el, gh, r: f.it.r, gx: f.slot ? 0 : gx, gy: f.slot ? 0 : gy, ox: e.clientX - r.left, oy: e.clientY - r.top, sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, pid: e.pointerId, touch: e.pointerType === 'touch', t0: performance.now() };
+    if (D.touch) { // toque: deslize rápido rola, segurar e arrastar move, segurar parado abre as ações
+      gh.style.display = 'none'; el.classList.remove('dragging');
+      D.arm = setTimeout(() => { if (this.drag === D && !D.moved) el.classList.add('armed'); }, 170);
+      D.lp = setTimeout(() => { if (this.drag !== D || D.moved) return; this.cancelDrag(); this.openMenu({ clientX: D.sx, clientY: D.sy }, el); AU.play('ui', .5); }, 520);
+    }
   },
   moveDrag(e) {
     const D = this.drag; if (!D) return;
-    if (!D.moved && Math.hypot(e.clientX - D.sx, e.clientY - D.sy) < 5) return; D.moved = true;
+    if (D.scroll) { const c = D.scroll; c.v.scrollTop = c.t0 - (e.clientY - D.sy); if (c.h) c.h.scrollLeft = c.l0 - (e.clientX - D.sx); return; }
+    if (!D.moved && Math.hypot(e.clientX - D.sx, e.clientY - D.sy) < (D.touch ? 9 : 5)) return;
+    if (D.touch && !D.moved) {
+      clearTimeout(D.lp); clearTimeout(D.arm);
+      if (performance.now() - D.t0 < 170) { const v = D.el.closest('.inv-col, .pbox') || D.el.parentNode, h = D.el.closest('.ibody'); D.scroll = { v, h, t0: v.scrollTop, l0: h ? h.scrollLeft : 0 }; D.el.classList.remove('armed'); return this.moveDrag(e); }
+      D.gh.style.display = ''; D.el.classList.add('dragging'); D.el.classList.remove('armed');
+    }
+    D.moved = true; D.lx = e.clientX; D.ly = e.clientY;
     const [w, h] = D.r ? [I[D.f.it.k].h, I[D.f.it.k].w] : [I[D.f.it.k].w, I[D.f.it.k].h];
     D.gh.style.width = w * CELL - 2 + 'px'; D.gh.style.height = h * CELL - 2 + 'px';
     const img = D.gh.querySelector('img'); if (img) { const ww = w * CELL - 8, hh = h * CELL - 8; img.style.transform = D.r ? 'rotate(90deg)' : ''; img.style.width = (D.r ? hh : ww) + 'px'; img.style.height = (D.r ? ww : hh) + 'px'; }
@@ -287,7 +299,7 @@ const INV = {
   },
   target(e, D = this.drag) {
     D.gh.style.display = 'none'; const el = document.elementFromPoint(e.clientX, e.clientY); D.gh.style.display = '';
-    if (!el) return null;
+    if (!el || el.closest('#tc-rot')) return null;
     const sl = el.closest('[data-slot]'); if (sl) return { slot: sl.dataset.slot, el: sl };
     const ge = el.closest('.grid'); if (!ge) return { out: !el.closest('#inv .panel, .inv-col') };
     const r = ge.getBoundingClientRect(); return { gid: ge.dataset.gid, el: ge, x: Math.floor((e.clientX - r.left) / CELL) - D.gx, y: Math.floor((e.clientY - r.top) / CELL) - D.gy };
@@ -299,8 +311,15 @@ const INV = {
     if (t.gid) { const g = this.grids[t.gid], d = I[D.f.it.k], [w, h] = D.r ? [d.h, d.w] : [d.w, d.h], ok = g && this.canHold(t.gid, D.f.it) && fits(g, t.x, t.y, w, h, D.f.it); const p = document.createElement('div'); p.className = 'pv ' + (ok ? 'ok' : 'no'); p.style.cssText = `left:${t.x * CELL}px;top:${t.y * CELL}px;width:${w * CELL}px;height:${h * CELL}px`; t.el.appendChild(p); }
   },
   endDrag(e) {
-    const D = this.drag; if (!D) return; this.drag = null; D.gh.remove(); D.el.classList.remove('dragging'); $$('.grid .pv').forEach(x => x.remove()); $$('.slot.ok,.slot.no').forEach(x => x.classList.remove('ok', 'no'));
-    if (!D.moved) { if (e.shiftKey) { if (this.quick(D.f)) AU.play('ui'); this.render(); } return; }
+    const D = this.drag; if (!D) return; this.drag = null; D.gh.remove(); D.el.classList.remove('dragging', 'armed'); clearTimeout(D.lp); clearTimeout(D.arm); $$('.grid .pv').forEach(x => x.remove()); $$('.slot.ok,.slot.no').forEach(x => x.classList.remove('ok', 'no'));
+    if (D.scroll) { if (this.dirty) this.render(); return; }
+    if (!D.moved && D.touch) { // toque simples mostra a ficha; toque duplo transfere
+      const now = performance.now(), L = this.lastTap;
+      if (L && L.u === D.f.it.u && now - L.t < 340) { this.lastTap = null; this.tip(e, null); if (this.quick(D.f)) AU.play('ui'); this.render(); }
+      else { this.lastTap = { u: D.f.it.u, t: now }; this.tip(e, D.el); if (this.dirty) this.render(); }
+      return;
+    }
+    if (!D.moved) { if (e.shiftKey) { if (this.quick(D.f)) AU.play('ui'); this.render(); } if (this.dirty) this.render(); return; }
     const t = this.target(e, D); let ok = false;
     if (t && t.slot) { const tw = S.eq[t.slot], c = tw && tw !== D.f.it && D.f.gid !== 'other' ? GUN.combine(D.f, tw) : null; ok = c !== null ? c : D.f.gid === 'other' && this.other && this.other.onBuy ? this.other.onBuy(D.f, t) : this.equip(D.f, t.slot); }
     else if (t && t.gid) {
@@ -312,7 +331,7 @@ const INV = {
     AU.play(ok ? 'ui' : 'deny', ok ? 1 : .6);
     this.render(); if (typeof onInvChange === 'function') onInvChange();
   },
-  cancelDrag() { if (this.drag) { this.drag.gh.remove(); this.drag.el.classList.remove('dragging'); this.drag = null; } },
+  cancelDrag() { const D = this.drag; if (D) { clearTimeout(D.lp); clearTimeout(D.arm); D.gh.remove(); D.el.classList.remove('dragging', 'armed'); this.drag = null; $$('.grid .pv').forEach(x => x.remove()); if (this.dirty) this.render(); } },
   // ---- menu de contexto ----
   closeMenu() { $('#inv-menu').classList.add('hidden'); this.menu = null; },
   openMenu(e, el) {
@@ -419,12 +438,15 @@ const INV = {
 // eventos globais do inventário
 document.addEventListener('pointerdown', e => {
   if (!e.target.closest('#inv-menu')) INV.closeMenu();
-  const el = e.target.closest('.it'); if (!el || !e.target.closest('#inv, .trade')) return;
+  if (e.target.closest('#tc-rot')) return;
+  if (INV.drag) return; // segundo dedo durante o arraste
+  const el = e.target.closest('.it'); if (!el || !e.target.closest('#inv, .trade')) { if (e.pointerType === 'touch') INV.tip(e, null); return; }
   if (e.button === 2) { e.preventDefault(); INV.openMenu(e, el); return; }
   if (e.button === 0) { e.preventDefault(); INV.startDrag(e, el); }
 });
-document.addEventListener('pointermove', e => { if (INV.drag) INV.moveDrag(e); else if (INV.open || $('.trade:not(.hidden)')) INV.tip(e, e.target.closest && e.target.closest('.it')); });
-document.addEventListener('pointerup', e => { if (INV.drag) INV.endDrag(e); });
+document.addEventListener('pointermove', e => { if (INV.drag) { if (e.pointerId === INV.drag.pid) INV.moveDrag(e); } else if (e.pointerType !== 'touch' && (INV.open || $('.trade:not(.hidden)'))) INV.tip(e, e.target.closest && e.target.closest('.it')); });
+document.addEventListener('pointerup', e => { if (INV.drag && e.pointerId === INV.drag.pid) INV.endDrag(e); });
+document.addEventListener('pointercancel', e => { if (INV.drag && e.pointerId === INV.drag.pid) INV.cancelDrag(); });
 document.addEventListener('contextmenu', e => { if (e.target.closest('#inv, .trade, #inv-menu')) e.preventDefault(); });
 document.addEventListener('click', e => {
   const m = e.target.closest('[data-m]'); if (m) { INV.menuAct(m.dataset.m); return; }
