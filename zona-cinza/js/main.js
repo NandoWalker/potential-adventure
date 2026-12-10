@@ -1,0 +1,274 @@
+'use strict';
+// ============ ZONA CINZA — estado, salvamento, missões, interface geral e laço principal ============
+const SAVE_KEY = 'zonacinza.save.v1';
+const GAME = { mode: 'load', paused: false, t: 0 };
+let S = null;
+
+// ---------- salvamento ----------
+function newSave() {
+  const s = { v: 1, created: Date.now(), t: Date.now(), level: 1, xp: 0, perks: {}, sk: {}, hp: 100, en: 90, hy: 90,
+    eq: { helm: null, mask: null, armor: null, rig: null, pack: null, pouch: null, prim: null, sec: null, melee: null },
+    pockets: newGrid(4, 1), stash: newGrid(10, 30), mods: { estoque: 1 }, crafts: {}, water: { t: Date.now(), n: 0 },
+    rep: { volkov: 0, irina: 0, tolik: 0 }, quests: {}, stats: { raids: 0, surv: 0, deaths: 0, mia: 0, kills: 0, elders: 0, earned: 0 }, intro: false };
+  return fixSave(s);
+}
+function fixSave(s) {
+  for (const k in SKILLS) if (!s.sk[k]) s.sk[k] = { lv: 0, xp: 0 };
+  for (const k in MODS) if (!(k in s.mods)) s.mods[k] = 0;
+  for (const k in TRADERS) if (!(k in s.rep)) s.rep[k] = 0;
+  // novos ids para evitar colisão com o contador desta sessão
+  const walk = g => { for (const e of g.items) { e.it.u = uid(); delete e.it.hidden; delete e.it.price; if (e.it.g) walk(e.it.g); } };
+  walk(s.stash); walk(s.pockets); for (const k in s.eq) if (s.eq[k]) { s.eq[k].u = uid(); if (s.eq[k].g) walk(s.eq[k].g); }
+  return s;
+}
+function starterKit() {
+  S.eq.sec = mkItem('makarov'); S.eq.sec.ammo = 8;
+  S.eq.melee = mkItem('pipe'); S.eq.pack = mkItem('sacola'); S.eq.pouch = mkItem('pouch');
+  gridAdd(S.pockets, mkItem('bandage', 1)); gridAdd(S.pockets, mkItem('a918', 24));
+  addMany(S.eq.pack.g, 'water', 1); addMany(S.eq.pack.g, 'tushonka', 1);
+  for (const [k, n] of [['rub', 15000], ['a918', 60], ['bandage', 3], ['ai2', 1], ['water', 2], ['tushonka', 2], ['hardhat', 1], ['firewood', 2], ['nails', 2], ['tape', 1], ['cloth', 2], ['matches', 2], ['knife', 1]]) addMany(S.stash, k, n);
+}
+function save() { if (!S || GAME.mode === 'raid') return; S.t = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
+function saveForRaid() { S.t = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
+function loadSave() { try { const j = localStorage.getItem(SAVE_KEY); return j ? fixSave(JSON.parse(j)) : null; } catch (e) { return null; } }
+
+// ---------- personagem ----------
+const hasPerk = k => !!(S && S.perks[k]);
+const skl = k => S.sk[k].lv;
+const maxHp = () => 100 + (hasPerk('coracao') ? 20 : 0);
+const carryCap = () => 32 + skl('forca') + (hasPerk('mula') ? 12 : 0);
+const maxStam = () => 100 * (1 + skl('resist') * .02) * (hasPerk('pulmao') ? 1.3 : 1);
+const perkPts = () => S.level - 1 - Object.keys(S.perks).length;
+const skNeed = lv => 40 + lv * 30;
+function gainSk(k, a) {
+  const s = S.sk[k]; if (!s || s.lv >= 20) return;
+  s.xp += a * (S.mods.ventilacao ? 1.2 : 1);
+  if (s.xp >= skNeed(s.lv)) { s.xp -= skNeed(s.lv); s.lv++; toast(`${SKILLS[k].n} subiu para o nível ${s.lv}`, 'xp'); AU.play('quest', .5); }
+}
+function gainXP(n, why = 'outros') {
+  n = Math.round(n); if (n <= 0) return;
+  if (GAME.mode === 'raid') RAID.xp[why] = (RAID.xp[why] || 0) + n;
+  S.xp += n;
+  while (S.xp >= xpForLevel(S.level)) { S.xp -= xpForLevel(S.level); S.level++; toast(`<b>Nível ${S.level}!</b> +1 ponto de talento (C)`, 'xp'); AU.play('level'); }
+}
+function traderLL(tr) { let ll = 1; for (let l = 2; l <= 3; l++) if (S.level >= LL_REQ[l].lvl && S.rep[tr] >= LL_REQ[l].rep) ll = l; return ll; }
+function playerLook() {
+  const e = S.eq;
+  return { jacket: '#4b5638', pants: '#3b3f31', hat: e.helm ? null : 'ushanka', helm: e.helm ? I[e.helm.k].ic : null, mask: !!e.mask, armor: !!e.armor, pack: e.pack ? (I[e.pack.k].look || 'small') : null };
+}
+function gunKind(it) { if (!it) return null; const d = I[it.k]; return d.wp ? d.wp.cls : d.ml ? d.ml.spr : null; }
+
+// ---------- itens: usar, localizar ----------
+function locateItem(it) {
+  for (const s in S.eq) if (S.eq[s] === it) return { slot: s, it };
+  for (const g of [...carryGrids(), S.stash]) if (g.items.some(e => e.it === it)) return { g, it };
+  return null;
+}
+function removeOne(it) { if (it.n > 1) { it.n--; return; } const f = locateItem(it); if (!f) return; if (f.slot) S.eq[f.slot] = null; else gridRemove(f.g, it); }
+const haveCount = (k, fir) => gridCount(S.stash, k, fir) + carryCount(k, fir);
+function takeItems(k, n, fir) { for (const g of [S.stash, ...carryGrids()]) { n = gridTake(g, k, n, fir); if (!n) break; } return n; }
+function useItem(it, f) {
+  const d = I[it.k]; if (!d.med && !d.fd) return;
+  if (d.med && d.med.hp && !d.med.regen && !d.med.stim && !d.med.psiImm && S.hp >= maxHp() - .5 && !(GAME.mode === 'raid' && RAID.P.bleed && d.med.bleed)) { toast('Vida já está cheia.'); return; }
+  if (GAME.mode === 'raid') { RAID.startUse(it); return; }
+  applyItem(it);
+}
+function applyItem(it) {
+  const d = I[it.k], mh = maxHp(), mult = 1 + skl('medic') * .03 + (hasPerk('cirurgiao') ? .3 : 0), raid = GAME.mode === 'raid';
+  let consume = true;
+  if (d.med) {
+    const m = d.med;
+    if (m.bleed && raid) RAID.P.bleed = 0;
+    if (m.hp) {
+      const need = mh - S.hp;
+      if (m.res) { const used = Math.min(it.res, Math.max(0, need) / mult); S.hp = Math.min(mh, S.hp + used * mult); it.res -= used; consume = it.res <= .5; }
+      else S.hp = Math.min(mh, S.hp + m.hp * mult);
+    }
+    if (raid) { const B = RAID.P.buffs; if (m.regen) B.regen = Math.max(B.regen || 0, m.regen); if (m.stim) B.stim = Math.max(B.stim || 0, m.stim); if (m.psiImm) B.psiImm = Math.max(B.psiImm || 0, m.psiImm); }
+    gainSk('medic', 4); AU.play('heal');
+  }
+  if (d.fd) {
+    const f = d.fd; S.en = clamp(S.en + (f.en || 0), 0, 100); S.hy = clamp(S.hy + (f.hy || 0), 0, 100);
+    if (f.psiImm && raid) RAID.P.buffs.psiImm = Math.max(RAID.P.buffs.psiImm || 0, f.psiImm);
+    gainSk('metab', 3); AU.play(f.hy > 20 ? 'drink' : 'eat');
+  }
+  if (consume) removeOne(it);
+  if (INV.open) INV.render(); onInvChange();
+}
+function dropToGround(f) { if (GAME.mode !== 'raid') return false; return RAID.drop(f); }
+function onPickup(it) { }
+let saveTimer = 0;
+function onInvChange() { if (GAME.mode === 'base') { saveTimer = .5; HO.hud(); } else if (GAME.mode === 'raid') RAID.hudT = 0; }
+
+// ---------- missões ----------
+const zoneText = (map, z) => z === 'posto' ? 'o posto militar' : z;
+function questVisible(q) { return !q.req || q.req.every(r => S.quests[r] && S.quests[r].st === 'done'); }
+function questReady(q) { const st = S.quests[q.id]; return st && st.st === 'active' && q.obj.every((o, i) => st.p[i] >= (o.n || 1)); }
+function objText(q, i) {
+  const o = q.obj[i], st = S.quests[q.id], p = st ? st.p[i] : 0, n = o.n || 1;
+  switch (o.t) {
+    case 'kill': return `Matar ${o.foe ? FOES[o.foe].n.toLowerCase() : 'cinzentos'}${o.map ? ' em ' + MAPS[o.map].n : ''}: ${p}/${n}`;
+    case 'hand': return `Entregar ${I[o.item].n}${o.fir ? ' <span class="good">(✓ encontrado na zona)</span>' : ''}: ${p}/${n}`;
+    case 'visit': return `Visitar ${zoneText(o.map, o.zone)} em ${MAPS[o.map].n}: ${p ? 'feito' : 'pendente'}`;
+    case 'extract': return `Sobreviver e sair de ${MAPS[o.map].n}: ${p}/${n}`;
+  }
+  return '';
+}
+function questProgress(type, data) {
+  for (const q of QUESTS) {
+    const st = S.quests[q.id]; if (!st || st.st !== 'active') continue;
+    q.obj.forEach((o, i) => {
+      if (o.t !== type || st.p[i] >= (o.n || 1)) return;
+      if (type === 'kill' && ((o.foe && o.foe !== data.foe) || (o.map && o.map !== data.map))) return;
+      if ((type === 'visit' && (o.map !== data.map || o.zone !== data.zone)) || (type === 'extract' && o.map !== data.map)) return;
+      st.p[i]++; toast(`Missão "${q.n}": ${objText(q, i)}`, 'good'); if (questReady(q)) { toast(`Missão "${q.n}" pronta para entregar a ${TRADERS[q.tr].n}`, 'xp'); AU.play('quest', .6); }
+    });
+  }
+}
+function questAccept(id) { const q = QUESTS.find(q => q.id === id); S.quests[id] = { st: 'active', p: q.obj.map(() => 0) }; AU.play('ui'); toast(`Missão aceita: ${q.n}`); save(); }
+function questHand(id, i) {
+  const q = QUESTS.find(q => q.id === id), o = q.obj[i], st = S.quests[id], need = (o.n || 1) - st.p[i], have = haveCount(o.item, o.fir);
+  const n = Math.min(need, have); if (!n) { toast(`Você não tem ${I[o.item].n}${o.fir ? ' encontrado na zona' : ''}.`, 'bad'); AU.play('deny'); return; }
+  takeItems(o.item, n, o.fir); st.p[i] += n; AU.play('coins'); toast(`Entregue: ${I[o.item].n} x${n}`); save();
+}
+function questClaim(id) {
+  const q = QUESTS.find(q => q.id === id), rw = q.rw;
+  const test = JSON.parse(JSON.stringify(S.stash)); let fail = 0;
+  if (rw.rub) fail += addMany(test, 'rub', rw.rub); for (const [k, n] of rw.items || []) fail += addMany(test, k, n);
+  if (fail) { toast('Libere espaço no depósito para receber a recompensa.', 'bad'); AU.play('deny'); return; }
+  if (rw.rub) earn(rw.rub); for (const [k, n] of rw.items || []) addMany(S.stash, k, n);
+  S.rep[q.tr] = Math.min(1, S.rep[q.tr] + (rw.rep || 0)); S.quests[id].st = 'done'; gainXP(rw.xp || 0, 'missões');
+  AU.play('quest'); toast(`Missão concluída: <b>${q.n}</b>`, 'xp'); save();
+}
+function rewardText(rw) { const L = []; if (rw.xp) L.push(`${fmt(rw.xp)} XP`); if (rw.rub) L.push(`${fmt(rw.rub)} ₽`); for (const [k, n] of rw.items || []) L.push(`${I[k].n}${n > 1 ? ' x' + n : ''}`); if (rw.rep) L.push(`+${(rw.rep * 100).toFixed(0)} reputação`); return L.join(' · '); }
+
+// ---------- interface ----------
+function toast(msg, cls = '') {
+  const box = $('#toasts'), el = document.createElement('div'); el.className = 'toast ' + cls; el.innerHTML = msg; box.appendChild(el);
+  setTimeout(() => el.remove(), 3600); while (box.children.length > 5) box.firstChild.remove();
+}
+function modal(html, btns = [['OK', null]]) {
+  $('#m-body').innerHTML = html; const b = $('#m-btns'); b.innerHTML = '';
+  btns.forEach(([l, fn, cls]) => { const e = document.createElement('button'); e.textContent = l; if (cls) e.className = cls; e.onclick = () => { closeModal(); if (fn) fn(); }; b.appendChild(e); });
+  $('#modal').classList.remove('hidden');
+}
+const closeModal = () => $('#modal').classList.add('hidden');
+const PANEL = { refresh: null, id: null };
+function panel(title, html, refresh = null, id = null) { $('#p-title').textContent = title; $('#p-body').innerHTML = html; $('#panel').classList.remove('hidden'); PANEL.refresh = refresh; PANEL.id = id; }
+function closePanel() { $('#panel').classList.add('hidden'); PANEL.refresh = null; PANEL.id = null; }
+const isOpen = s => !$(s).classList.contains('hidden');
+function uiOpen() { return INV.open || isOpen('#panel') || isOpen('#modal') || isOpen('#pause') || isOpen('#summary') || isOpen('#mapov') || isOpen('#menu'); }
+function icon(k) { const d = I[k]; return `<img src="${INV.iconURL(d.ic)}" class="${d.ic.startsWith('p:') ? 'pix' : ''}" style="${d.tint ? 'filter:' + d.tint : ''}">`; }
+function reqChips(list, fir) {
+  return '<div class="req">' + list.map(([k, n]) => { const h = haveCount(k, fir); return `<span class="${h >= n ? 'ok' : 'no'}">${icon(k)}${esc(I[k].n)} ${Math.min(h, n)}/${n}</span>`; }).join('') + '</div>';
+}
+function hint(html) { const p = $('#prompt'); if (!html) { if (!p.classList.contains('hidden')) p.classList.add('hidden'); return; } if (p.innerHTML !== html) p.innerHTML = html; p.classList.remove('hidden'); }
+
+// ---------- luz ----------
+const lightC = document.createElement('canvas'), lx = lightC.getContext('2d');
+function lightReset(ambient) {
+  if (lightC.width !== VW || lightC.height !== VH) { lightC.width = VW; lightC.height = VH; }
+  lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalCompositeOperation = 'source-over'; lx.clearRect(0, 0, VW, VH); lx.fillStyle = ambient; lx.fillRect(0, 0, VW, VH);
+  lx.globalCompositeOperation = 'destination-out';
+}
+function lightHole(x, y, r, a, inner = 0) { const g = lx.createRadialGradient(x, y, r * inner, x, y, r); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(x - r, y - r, r * 2, r * 2); }
+function glow(x, y, r, col, a) { const g = bx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col.replace('A', a)); g.addColorStop(1, col.replace('A', 0)); bx.fillStyle = g; bx.fillRect(x - r, y - r, r * 2, r * 2); }
+function blit() { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(buf, 0, 0, VW, VH, 0, 0, VW * SC, VH * SC); }
+function label(text, sx, sy, col = '#e8e2cc', size = 12) {
+  ctx.font = `600 ${Math.round(size * DPR)}px "Segoe UI", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  const hw = ctx.measureText(text).width / 2 + 6 * DPR; sx = clamp(sx, hw, cvs.width - hw); sy = Math.max(sy, (size + 6) * DPR);
+  ctx.lineWidth = 3 * DPR; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(text, sx, sy); ctx.fillStyle = col; ctx.fillText(text, sx, sy);
+}
+
+// ---------- menu inicial ----------
+const MENU = {
+  Wd: null, t: 0,
+  show() {
+    GAME.mode = 'menu'; setZoom(1); $('#menu').classList.remove('hidden'); $('#bhud').classList.add('hidden'); $('#hud').classList.add('hidden'); hint(null);
+    $('#b-cont').disabled = !localStorage.getItem(SAVE_KEY); AU.setAmb('menu');
+    if (!this.Wd) setTimeout(() => { this.Wd = buildLesnoye(); }, 60);
+  },
+  draw(dt) {
+    this.t += dt; bx.setTransform(1, 0, 0, 1, 0, 0); bx.fillStyle = '#000'; bx.fillRect(0, 0, VW, VH);
+    if (this.Wd) {
+      const Wd = this.Wd, cam = { x: clamp(20 * T + this.t * 9 % (Wd.W * T - VW - 40 * T), 0, Wd.W * T - VW), y: clamp(30 * T + Math.sin(this.t * .05) * 260, 0, Wd.H * T - VH) };
+      drawWorld(Wd, cam, [], {}); drawRoofs(Wd, cam, -1);
+      lightReset('rgba(6,8,14,.55)'); lightHole(VW * .7, VH * .45, VW * .5, .5); bx.drawImage(lightC, 0, 0);
+      bx.globalAlpha = .07; bx.fillStyle = '#b9a6e0'; for (let i = 0; i < 3; i++) { const fx = (this.t * 14 * (i + 1) + i * 300) % (VW + 400) - 200; bx.beginPath(); bx.ellipse(fx, VH * (.3 + i * .22), 260, 50, 0, 0, TAU); bx.fill(); } bx.globalAlpha = 1;
+    }
+    blit();
+  },
+};
+const INTRO = `<h2>Outubro de 1994</h2><div class="lore">
+<p>Há seis meses, numa noite sem lua, uma luz cinzenta desceu sobre <b>Vostok-12</b>, uma cidade fechada que nem aparecia nos mapas. Quando o exército chegou, a cidade estava vazia. Não havia corpos. Só pegadas pequenas, de três dedos.</p>
+<p>Agora o oblast inteiro está atrás do cordão. Lá dentro andam <b>eles</b>: pequenos, cinzentos, de olhos negros. Alguns leem pensamentos. Os mais velhos atravessam o espaço num piscar.</p>
+<p>Você é um batedor do <b>Posto 7</b>, um velho bunker de defesa civil na borda da zona. Entre, pegue o que puder e saia vivo. O que você traz de volta paga a comida, as armas e as melhorias do abrigo.</p></div>`;
+const HOWTO = `<h2>Como jogar</h2><ul>
+<li><kbd>WASD</kbd> anda · <kbd>Shift</kbd> corre · <kbd>C</kbd> agacha (na zona) · mouse mira · clique atira · botão direito mira com precisão</li>
+<li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> trocam a arma · <kbd>R</kbd> recarrega · <kbd>F</kbd> golpe rápido · <kbd>G</kbd> granada · <kbd>H</kbd> cura rápida</li>
+<li><kbd>E</kbd> interage e vasculha · <kbd>Tab</kbd> inventário · <kbd>L</kbd> lanterna · <kbd>M</kbd> mapa (precisa do item) · <kbd>O</kbd> mostra as extrações</li>
+<li><b>Extração:</b> vá até uma das saídas listadas no canto e fique 7 s dentro dela. Algumas pedem chave ou pagamento.</li>
+<li><b>Morte:</b> perde tudo o que levou, menos o que está no <b>bolso seguro</b>. O tempo da incursão acabou? Desaparecido: mesma regra.</li>
+<li><b>✓ encontrado na zona:</b> itens trazidos da zona. Algumas missões só aceitam esses.</li>
+<li><b>Abrigo:</b> construa módulos com materiais e rublos, produza itens, negocie com 3 comerciantes e cumpra missões. Ganhe níveis para talentos; as habilidades sobem com o uso.</li>
+<li><b>Grays:</b> os comuns atacam de perto; os psíquicos atacam a mente à distância (máscara de gás reduz); os anciões se teleportam.</li></ul>`;
+
+// ---------- ações dos botões ----------
+Object.assign(ACT, {
+  continue() { S = loadSave(); if (!S) return; $('#menu').classList.add('hidden'); HO.enter(true); },
+  newgame() {
+    const go = () => { S = newSave(); starterKit(); save(); $('#menu').classList.add('hidden'); HO.enter(false); modal(INTRO, [['Entrar no abrigo', () => toast('Tab abre o inventário. A oficina fica embaixo, à esquerda: construa a bancada.'), 'pri']]); };
+    if (localStorage.getItem(SAVE_KEY)) modal('<h2>Novo jogo</h2><p>Isto apaga o progresso salvo. Continuar?</p>', [['Cancelar'], ['Apagar e começar', go, 'pri']]); else go();
+  },
+  howto() { modal(HOWTO); },
+  closeinv() { INV.hide(); }, closepanel() { closePanel(); },
+  resume() { $('#pause').classList.add('hidden'); GAME.paused = false; },
+  mute() { AU.setMute(!AU.muted); try { localStorage.setItem('zonacinza.mute', AU.muted ? '1' : ''); } catch (e) { } pauseMenu(); },
+  tomenu() { save(); $('#pause').classList.add('hidden'); GAME.paused = false; MENU.show(); },
+  abandon() { $('#pause').classList.add('hidden'); GAME.paused = false; RAID.finish('dead', 'Você abandonou a incursão.'); },
+  sumclose() { $('#summary').classList.add('hidden'); HO.enter(false); },
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; AU.init();
+  const [a, ...args] = b.dataset.act.split(':'); if (ACT[a]) { ACT[a](...args); AU.play('ui', .6); }
+});
+function pauseMenu() {
+  const raid = GAME.mode === 'raid';
+  $('#pause-btns').innerHTML = `<button class="pri" data-act="resume">Continuar</button><button data-act="mute">Som: ${AU.muted ? 'desligado' : 'ligado'}</button>` +
+    (raid ? '<button data-act="abandon">Abandonar a incursão (conta como morte)</button>' : '<button data-act="tomenu">Salvar e voltar ao menu</button>') + '<button data-act="howto">Como jogar</button>';
+  $('#pause').classList.remove('hidden'); GAME.paused = raid;
+}
+
+// ---------- teclas globais ----------
+function globalKeys() {
+  if (kp('Escape')) {
+    if (isOpen('#modal')) closeModal();
+    else if (INV.open) INV.hide();
+    else if (isOpen('#mapov')) $('#mapov').classList.add('hidden');
+    else if (isOpen('#panel')) closePanel();
+    else if (isOpen('#pause')) ACT.resume();
+    else if (GAME.mode === 'base' || GAME.mode === 'raid') pauseMenu();
+  }
+  if (GAME.mode !== 'base' && GAME.mode !== 'raid') return;
+  if (isOpen('#modal') || isOpen('#pause') || isOpen('#summary')) return;
+  if (kp('Tab') || kp('KeyI')) { if (INV.open) INV.hide(); else if (!isOpen('#panel')) { if (GAME.mode === 'raid') RAID.openInv(); else INV.show(null); } }
+}
+
+// ---------- laço ----------
+let lastT = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; GAME.t += dt;
+  try {
+    globalKeys();
+    if (GAME.mode === 'base') { HO.update(dt); HO.draw(); }
+    else if (GAME.mode === 'raid') { if (!GAME.paused) RAID.update(dt); RAID.draw(); }
+    else if (GAME.mode === 'menu') MENU.draw(dt);
+    if (saveTimer > 0 && (saveTimer -= dt) <= 0) save();
+    if (PANEL.refresh && (PANEL.rt = (PANEL.rt || 0) - dt) <= 0) { PANEL.rt = 1; if (isOpen('#panel')) PANEL.refresh(); }
+  } catch (err) { console.error(err); }
+  endFrameInput();
+  requestAnimationFrame(frame);
+}
+addEventListener('beforeunload', () => save());
+try { AU.muted = !!localStorage.getItem('zonacinza.mute'); } catch (e) { }
+loadImages(() => { $('#loading').classList.add('hidden'); MENU.show(); requestAnimationFrame(frame); });

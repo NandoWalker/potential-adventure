@@ -1,3 +1,46 @@
+# ZONA CINZA — extração na Rússia de 1994
+
+Jogo de extração 2D visto de cima, em pixel art. Uma região rural da Rússia pós-soviética foi isolada depois do aparecimento dos **Grays**. Você vive num bunker, entra na zona, vasculha, luta e tenta extrair antes que o tempo acabe.
+
+**Para jogar:** abra `zona-cinza/index.html` no navegador do PC (teclado e mouse). Não precisa instalar nada; o progresso fica salvo no navegador.
+
+## Ciclo
+
+1. **Abrigo (andável)**: construa e melhore 10 módulos (gerador, bancada, posto médico, cozinha, beliches, rádio, ventilação, coletor de água, estande de tiro, depósito), produza itens, negocie com 3 comerciantes e cumpra missões.
+2. **Incursão**: escolha o mapa (Lesnoye ou Vostok-12) e se vai de dia ou de noite. Cada entrada sai por um lado do mapa e tem saídas próprias; algumas pedem chave ou pagamento.
+3. **Na zona**: vasculhe contêineres (os itens aparecem aos poucos), mate Grays e junte saque marcado como "encontrado na zona".
+4. **Extração**: fique 7 s numa saída. Se morrer ou o tempo acabar, perde tudo, menos o **bolso seguro**.
+
+## Sistemas
+
+- **Inventário em grade** com mochila, colete, bolsos, bolso seguro e depósito. Arrastar, girar (R), transferência rápida (Shift+clique) e menu de contexto.
+- **Personagem**: nível com pontos de talento, e 9 habilidades que sobem com o uso (pontaria, manuseio, força, resistência, furtividade, busca, medicina, metabolismo, artesão).
+- **Vitais**: vida, energia, água, estamina, sangramento e ataque psíquico.
+- **Grays**: comum (corpo a corpo), psíquico (ataque à distância contra a mente; a máscara de gás reduz) e ancião (se teleporta).
+- **Visão e luz**: só se vê o que está no campo de visão; à noite, só o que a lanterna alcança.
+
+## Controles
+
+| Tecla | Ação |
+|---|---|
+| WASD | Andar |
+| Shift | Correr |
+| C | Agachar (na zona) · ficha do personagem (no abrigo) |
+| Mouse / clique / botão direito | Mirar / atirar / mirar com precisão |
+| 1 · 2 · 3 · roda do mouse | Trocar arma |
+| R · F · G · H | Recarregar · golpe rápido · granada · cura rápida |
+| E | Interagir, vasculhar, pagar |
+| Tab | Inventário |
+| L · M · O | Lanterna · mapa (precisa do item) · lista de saídas |
+| J | Missões (no abrigo) |
+| Esc | Fechar janelas / pausa |
+
+## Arte
+
+Pacotes livres (CC0) e arte desenhada em código. Lista completa em `zona-cinza/CREDITOS.md`.
+
+---
+
 # GEADA — Sobrevivência no Apocalipse Alienígena
 
 Jogo 2D visto de cima, no estilo extração: você parte da base, vasculha zonas da cidade congelada e precisa voltar antes da nevasca.

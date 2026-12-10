@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>ZONA CINZA</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root { --cell: 46px; --bg: #0d0f0c; --pn: rgba(17,19,15,.96); --bd: #3b4131; --bd2: #5a624a; --tx: #d8d4c5; --mut: #8c8b7b; --amb: #d0a648; --red: #c0442f; --grn: #7fae55; --psi: #a987e0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; color: var(--tx); font: 14px/1.35 "Segoe UI", "Trebuchet MS", Roboto, sans-serif; overflow: hidden; user-select: none; }
+canvas#game { position: fixed; inset: 0; width: 100vw; height: 100vh; image-rendering: pixelated; cursor: crosshair; }
+.hidden { display: none !important; }
+button { font: inherit; color: var(--tx); background: #232719; border: 1px solid var(--bd2); padding: 7px 14px; cursor: pointer; text-transform: uppercase; letter-spacing: .04em; font-size: 12.5px; }
+button:hover:not(:disabled) { background: #313722; border-color: var(--amb); color: #fff; }
+button:disabled { opacity: .45; cursor: default; }
+button.pri { background: #4a3d1c; border-color: var(--amb); color: #f3dca0; }
+button.mini { padding: 1px 7px; font-size: 11px; }
+button.x { padding: 0 10px; font-size: 20px; line-height: 30px; background: none; border: 0; }
+h1, h2, h3 { font-weight: 600; letter-spacing: .05em; margin: 0; }
+h3 { font-size: 11.5px; text-transform: uppercase; color: var(--mut); margin: 10px 0 5px; }
+.mut { color: var(--mut); } .bad { color: var(--red); } .good { color: var(--grn); } .am { color: var(--amb); }
+#loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; letter-spacing: .3em; color: var(--mut); background: #000; z-index: 100; }
+/* ---------- menu ---------- */
+.screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: flex-start; padding-left: 9vw; z-index: 30; background: linear-gradient(90deg, rgba(0,0,0,.82), rgba(0,0,0,.25) 60%, rgba(0,0,0,0)); }
+.mbox h1 { font-size: 64px; letter-spacing: .18em; color: #e3decb; text-shadow: 0 0 24px rgba(169,135,224,.35), 0 3px 0 #000; }
+.mbox .sub { color: var(--mut); letter-spacing: .14em; text-transform: uppercase; font-size: 12px; margin: 4px 0 34px; }
+.mbtns { display: flex; flex-direction: column; gap: 10px; width: 260px; }
+.mbtns button { padding: 12px 18px; text-align: left; font-size: 14px; }
+.foot { position: fixed; left: 9vw; bottom: 18px; font-size: 11px; color: #6c6b5f; }
+/* ---------- HUD base ---------- */
+#bhud .top { position: fixed; top: 0; left: 0; right: 0; display: flex; gap: 22px; align-items: center; padding: 8px 16px; background: linear-gradient(rgba(0,0,0,.75), rgba(0,0,0,0)); font-size: 13px; z-index: 10; pointer-events: none; }
+.xpbar { width: 140px; height: 6px; background: #222; border: 1px solid #444; display: inline-block; }
+.xpbar i { display: block; height: 100%; background: var(--amb); }
+#bhud .keys { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); font-size: 12px; color: var(--mut); background: rgba(0,0,0,.55); padding: 4px 12px; pointer-events: none; z-index: 10; }
+/* ---------- HUD raid ---------- */
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+#h-timer { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); font: 600 18px monospace; letter-spacing: .1em; background: rgba(0,0,0,.5); padding: 2px 12px; }
+#h-timer.low { color: var(--red); }
+#h-exits { position: absolute; top: 10px; right: 12px; text-align: right; font-size: 12.5px; background: rgba(0,0,0,.5); padding: 6px 10px; transition: opacity .6s; }
+#h-exits b { color: var(--amb); font-weight: 600; } #h-exits .off { color: #777; text-decoration: line-through; }
+#h-vit { position: absolute; left: 14px; bottom: 14px; width: 220px; }
+.bar { position: relative; height: 14px; background: rgba(0,0,0,.6); border: 1px solid #333; margin-top: 4px; }
+.bar i { position: absolute; inset: 0; right: auto; width: 100%; }
+.bar span { position: absolute; left: 6px; top: -1px; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; text-shadow: 0 1px 0 #000; }
+.bar.hp i { background: #8e2d22; } .bar.en i { background: #8a6a2a; } .bar.hy i { background: #2f5d80; } .bar.st { height: 5px; } .bar.st i { background: #bdb9a8; }
+#h-status { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+#h-status span { font-size: 11px; padding: 1px 6px; background: rgba(0,0,0,.65); border: 1px solid #444; }
+#h-status .b { border-color: var(--red); color: #ff8b76; } #h-status .p { border-color: var(--psi); color: #d8c4ff; } #h-status .g { border-color: var(--grn); color: #bde39a; } #h-status .y { border-color: var(--amb); color: #f3d68a; }
+#h-weap { position: absolute; right: 16px; bottom: 14px; text-align: right; }
+#h-wn { font-size: 13px; color: var(--mut); text-transform: uppercase; letter-spacing: .05em; }
+#h-ammo { font: 600 28px monospace; } #h-ammo small { font-size: 15px; color: var(--mut); }
+#h-wt { font-size: 11.5px; color: var(--mut); }
+#prompt { position: fixed; z-index: 12; pointer-events: none; left: 50%; top: 62%; transform: translateX(-50%); background: rgba(0,0,0,.7); border: 1px solid var(--bd2); padding: 4px 12px; font-size: 13px; }
+#prompt b { color: var(--amb); }
+#h-prog { position: absolute; left: 50%; top: 68%; transform: translateX(-50%); width: 220px; height: 18px; background: rgba(0,0,0,.7); border: 1px solid #555; }
+#h-prog i { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(208,166,72,.6); }
+#h-prog span { position: absolute; inset: 0; text-align: center; font-size: 11.5px; line-height: 16px; z-index: 1; }
+#h-extract { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); font-size: 20px; letter-spacing: .08em; color: #bde39a; text-shadow: 0 2px 0 #000; text-align: center; }
+#toasts { position: fixed; left: 50%; top: 52px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 60; pointer-events: none; }
+.toast { background: rgba(10,12,9,.9); border: 1px solid var(--bd2); padding: 5px 14px; font-size: 13px; animation: tin .2s ease-out; }
+.toast.good { border-color: var(--grn); } .toast.bad { border-color: var(--red); } .toast.xp { border-color: var(--amb); color: #f3dca0; }
+@keyframes tin { from { opacity: 0; transform: translateY(-6px); } }
+/* ---------- inventário ---------- */
+#inv { position: fixed; inset: 0; background: rgba(6,7,5,.9); z-index: 40; display: flex; flex-direction: column; }
+.ihead { display: flex; align-items: center; gap: 20px; padding: 8px 16px; border-bottom: 1px solid var(--bd); }
+.ihead h2 { font-size: 16px; text-transform: uppercase; } .ihead .x { margin-left: auto; }
+#inv-stats b.bad { color: var(--red); }
+.ibody { flex: 1; display: flex; gap: 14px; padding: 6px 16px 0; overflow: hidden; }
+.inv-col { overflow-y: auto; overflow-x: hidden; padding-right: 6px; padding-bottom: 20px; flex: none; }
+.inv-col:empty { display: none; }
+#inv-stash, #inv-other { min-width: calc(var(--cell) * 8 + 20px); }
+.ihelp { font-size: 11.5px; color: var(--mut); padding: 4px 16px 8px; }
+.slots { display: grid; grid-template-columns: repeat(3, calc(var(--cell) * 2)); gap: 6px; }
+.slot { position: relative; height: calc(var(--cell) * 2); background: rgba(0,0,0,.4); border: 1px solid var(--bd); }
+.slot-prim, .slot-sec, .slot-melee { grid-column: span 3; height: calc(var(--cell) * 1.3); }
+.slot .sl { position: absolute; left: 4px; top: 1px; font-size: 9.5px; color: #6d6c5f; text-transform: uppercase; pointer-events: none; }
+.slot.has .sl { display: none; }
+.slot.ok { outline: 2px solid var(--grn); } .slot.no { outline: 2px solid var(--red); }
+.grid { position: relative; background-color: rgba(0,0,0,.42); background-image: linear-gradient(rgba(255,255,255,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.055) 1px, transparent 1px); background-size: var(--cell) var(--cell); border: 1px solid var(--bd); }
+.it { position: absolute; margin: 1px; border: 1px solid rgba(255,255,255,.13); background: rgba(64,68,55,.6); display: flex; align-items: center; justify-content: center; cursor: grab; overflow: hidden; touch-action: none; }
+.it:hover { border-color: rgba(255,255,255,.4); }
+.it img { object-fit: contain; pointer-events: none; filter: drop-shadow(0 1px 0 rgba(0,0,0,.6)); }
+.it img.pix { image-rendering: pixelated; }
+.it .n { position: absolute; right: 3px; bottom: 0; font-size: 11px; font-weight: 600; text-shadow: 0 1px 0 #000, 0 0 3px #000; pointer-events: none; }
+.it .nm { position: absolute; left: 3px; top: 0; right: 3px; font-size: 9px; font-style: normal; color: #cfcab8; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; text-shadow: 0 1px 0 #000; }
+.it .pr { position: absolute; left: 3px; top: 1px; font-size: 10px; font-weight: 600; color: var(--amb); text-shadow: 0 1px 0 #000, 0 0 3px #000; pointer-events: none; white-space: nowrap; }
+.it.has-pr .nm { display: none; }
+.it .fir { position: absolute; left: 3px; bottom: 0; color: var(--grn); text-decoration: none; font-size: 10px; pointer-events: none; }
+.it .bar { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 3px; border: 0; margin: 0; background: #222; }
+.it .bar i { background: var(--grn); }
+.it.hid { background: #151712; cursor: default; } .it .unk { font-size: 22px; color: #555; }
+.it.dragging { opacity: .25; }
+.it.ghost { position: fixed; pointer-events: none; z-index: 99; opacity: .88; margin: 0; }
+.cat-arma { background: rgba(70,74,82,.6); } .cat-branca { background: rgba(78,70,62,.6); } .cat-munio { background: rgba(92,78,40,.55); } .cat-granada { background: rgba(70,82,52,.6); }
+.cat-proteo { background: rgba(58,74,58,.6); } .cat-equipamento { background: rgba(62,66,50,.6); } .cat-seguro { background: rgba(84,64,32,.65); }
+.cat-mdico { background: rgba(98,52,50,.55); } .cat-proviso { background: rgba(60,80,60,.55); } .cat-material { background: rgba(66,66,66,.55); }
+.cat-escambo { background: rgba(90,80,52,.55); } .cat-dinheiro { background: rgba(60,82,50,.6); } .cat-aliengena { background: rgba(74,58,104,.65); }
+.cat-misso { background: rgba(100,84,40,.65); } .cat-chave { background: rgba(96,84,40,.6); } .cat-mapa { background: rgba(84,80,60,.6); }
+.pv { position: absolute; pointer-events: none; z-index: 5; } .pv.ok { background: rgba(110,180,80,.3); outline: 1px solid var(--grn); } .pv.no { background: rgba(190,60,40,.3); outline: 1px solid var(--red); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+#inv-other h3 small { display: block; text-transform: none; color: var(--amb); margin-top: 2px; font-weight: 400; }
+#inv-menu { position: fixed; z-index: 100; background: #161812; border: 1px solid var(--bd2); display: flex; flex-direction: column; min-width: 180px; box-shadow: 0 6px 18px rgba(0,0,0,.6); }
+#inv-menu button { border: 0; text-align: left; text-transform: none; letter-spacing: 0; font-size: 13px; padding: 7px 12px; background: none; }
+#inv-menu button:hover { background: #2c3120; }
+#inv-tip { position: fixed; z-index: 98; pointer-events: none; background: rgba(12,13,10,.95); border: 1px solid var(--bd2); padding: 6px 10px; font-size: 12.5px; max-width: 240px; }
+/* ---------- painéis ---------- */
+#panel, #modal, #pause, #summary, #mapov { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.5); z-index: 45; }
+#modal { z-index: 70; } #pause { z-index: 80; } #summary { z-index: 75; background: rgba(0,0,0,.8); }
+.pbox, .mbox2 { width: min(940px, 94vw); max-height: 90vh; overflow: auto; background: var(--pn); border: 1px solid var(--bd2); box-shadow: 0 10px 40px rgba(0,0,0,.7); padding: 14px 20px 18px; }
+.mbox2 { width: min(560px, 92vw); }
+.phead { display: flex; align-items: center; border-bottom: 1px solid var(--bd); padding-bottom: 8px; margin-bottom: 10px; }
+.phead h2 { font-size: 17px; text-transform: uppercase; } .phead .x { margin-left: auto; }
+.mrow { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+#m-body h2 { font-size: 18px; margin-bottom: 4px; } #m-body ul { padding-left: 18px; margin: 8px 0; } #m-body p { margin: 8px 0; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.card { border: 1px solid var(--bd); background: rgba(0,0,0,.3); padding: 10px 12px; }
+.card.sel { border-color: var(--amb); } .card.lock { opacity: .5; }
+.card h4 { margin: 0 0 4px; font-size: 14px; letter-spacing: .03em; }
+.card h4 img { width: 26px; height: 26px; object-fit: contain; vertical-align: middle; margin-right: 4px; } .card h4 img.pix { image-rendering: pixelated; }
+.req { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.req span { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 2px 6px 2px 2px; background: rgba(0,0,0,.4); border: 1px solid #333; }
+.req span.ok { border-color: #4f6b3a; } .req span.no { border-color: #6b3328; color: #e39a8a; }
+.req img { width: 22px; height: 22px; object-fit: contain; }
+.req img.pix { image-rendering: pixelated; }
+.prog { height: 8px; background: #222; border: 1px solid #444; margin: 6px 0; position: relative; }
+.prog i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--amb); }
+.tabs { display: flex; gap: 6px; margin-bottom: 10px; } .tabs button.on { border-color: var(--amb); color: #f3dca0; }
+.q { border-left: 3px solid var(--bd2); padding: 6px 10px; margin-bottom: 10px; background: rgba(0,0,0,.25); }
+.q.active { border-color: var(--amb); } .q.ready { border-color: var(--grn); } .q.done { opacity: .5; } .q.locked { opacity: .45; }
+.q h4 { margin: 0; font-size: 14px; } .q p { margin: 4px 0; font-size: 13px; color: #bdb9a8; }
+.q .obj { font-size: 12.5px; } .q .rw { font-size: 12px; color: var(--amb); }
+.sk { display: grid; grid-template-columns: 130px 34px 1fr; gap: 8px; align-items: center; font-size: 13px; margin: 3px 0; }
+.perks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.perk { border: 1px solid var(--bd); padding: 6px 8px; font-size: 12.5px; background: rgba(0,0,0,.3); }
+.perk.on { border-color: var(--amb); background: rgba(80,64,24,.35); } .perk b { display: block; font-size: 13px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.stat { display: flex; justify-content: space-between; font-size: 13px; padding: 2px 0; border-bottom: 1px dotted #2c2f26; }
+#mapov { background: rgba(0,0,0,.75); flex-direction: column; }
+#mapc { image-rendering: pixelated; border: 1px solid var(--bd2); max-width: 92vw; max-height: 84vh; }
+#mapov p { color: var(--mut); font-size: 12px; }
+.sumgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; margin: 10px 0; }
+.big { font-size: 30px; letter-spacing: .12em; text-transform: uppercase; }
+.lore { font-size: 14px; line-height: 1.55; color: #cfcab8; }
+kbd { background: #26291f; border: 1px solid #4a503c; padding: 0 5px; font: 12px monospace; }
+::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-thumb { background: #3a3f30; } ::-webkit-scrollbar-track { background: transparent; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="loading">CARREGANDO…</div>
+
+<div id="menu" class="screen hidden">
+  <div class="mbox">
+    <h1>ZONA CINZA</h1>
+    <p class="sub">Oblast fechado de Vostok · outubro de 1994</p>
+    <div class="mbtns">
+      <button class="pri" data-act="continue" id="b-cont">Continuar</button>
+      <button data-act="newgame">Novo jogo</button>
+      <button data-act="howto">Como jogar</button>
+    </div>
+  </div>
+  <p class="foot">Arte: Project Cordon Sprites e OpenGameArt (CC0) + pixel art procedural · ver CREDITOS.md</p>
+</div>
+
+<div id="bhud" class="hidden">
+  <div class="top">
+    <span>Nível <b id="bh-lv">1</b></span><span class="xpbar"><i id="bh-xp"></i></span>
+    <span>₽ <b id="bh-rub">0</b></span>
+    <span id="bh-vit"></span>
+    <span id="bh-pts" class="am"></span>
+  </div>
+  <div class="keys"><kbd>E</kbd> interagir · <kbd>Tab</kbd> inventário · <kbd>C</kbd> personagem · <kbd>J</kbd> missões · <kbd>Esc</kbd> menu</div>
+</div>
+
+<div id="hud" class="hidden">
+  <div id="h-timer">25:00</div>
+  <div id="h-exits"></div>
+  <div id="h-vit">
+    <div class="bar hp"><i></i><span>Vida</span></div>
+    <div class="bar en"><i></i><span>Energia</span></div>
+    <div class="bar hy"><i></i><span>Água</span></div>
+    <div class="bar st"><i></i></div>
+    <div id="h-status"></div>
+  </div>
+  <div id="h-weap"><div id="h-wn"></div><div id="h-ammo"></div><div id="h-wt"></div></div>
+  <div id="h-prog" class="hidden"><span></span><i></i></div>
+  <div id="h-extract" class="hidden"></div>
+</div>
+<div id="prompt" class="hidden"></div>
+<div id="toasts"></div>
+
+<div id="inv" class="hidden">
+  <div class="ihead"><h2 id="inv-title"></h2><span id="inv-stats"></span><button class="x" data-act="closeinv">×</button></div>
+  <div class="ibody">
+    <div class="inv-col" id="inv-eq"></div>
+    <div class="inv-col" id="inv-carry"></div>
+    <div class="inv-col" id="inv-stash"></div>
+    <div class="inv-col" id="inv-other"></div>
+  </div>
+  <div class="ihelp">Arraste para mover · <kbd>R</kbd> gira durante o arraste · <kbd>Shift</kbd>+clique transfere · botão direito: ações · munição sobre a arma carrega</div>
+</div>
+<div id="inv-menu" class="hidden"></div>
+<div id="inv-tip" class="hidden"></div>
+
+<div id="panel" class="hidden"><div class="pbox"><div class="phead"><h2 id="p-title"></h2><button class="x" data-act="closepanel">×</button></div><div id="p-body"></div></div></div>
+<div id="modal" class="hidden"><div class="mbox2"><div id="m-body"></div><div class="mrow" id="m-btns"></div></div></div>
+<div id="mapov" class="hidden"><canvas id="mapc"></canvas><p>M fecha o mapa</p></div>
+<div id="summary" class="hidden"><div class="mbox2" id="sum-body"></div></div>
+<div id="pause" class="hidden"><div class="mbox2"><h2>Pausa</h2><div class="mbtns" style="width:100%;margin-top:12px" id="pause-btns"></div></div></div>
+
+<script src="js/assets.js"></script>
+<script src="js/core.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/sprites2.js"></script>
+<script src="js/data.js"></script>
+<script src="js/inv.js"></script>
+<script src="js/world.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/hideout.js"></script>
+<script src="js/raid.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
