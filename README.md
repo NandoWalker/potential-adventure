@@ -25,6 +25,11 @@ Jogo de extração 2D visto de cima, em pixel art. Uma região rural da Rússia 
 - **Dificuldade**: Turista, Stalker ou Veterano, com ajuste fino de fome, frio, cansaço, ferimentos, quantidade de cinzentos e regra de morte.
 - **Grays**: comum (corpo a corpo), psíquico (ataque à distância contra a mente; a máscara de gás reduz) e ancião (se teleporta).
 - **Visão e luz**: só se vê o que está no campo de visão; à noite, só o que a lanterna alcança.
+- **Armas (17)**: pistolas (PM, PSM, TT, Nagant, Stechkin APS), submetralhadoras e carabinas (PPSh-41, Bizon, AKS-74U, SKS, Saiga-12, IZh-81), fuzis e metralhadora (AKM, AK-74, RPK, VSS Vintorez) e de precisão (Mosin, SVD).
+- **Pentes**: são itens que guardam a própria munição. R troca pelo pente mais cheio do colete ou dos bolsos; o vazio vai para a mochila. R duas vezes larga o vazio no chão e é mais rápido. Arraste munição sobre o pente para enchê-lo (no abrigo, na hora; na zona, bala a bala, e atirar interrompe). Nagant, IZh-81, SKS e Mosin carregam bala a bala.
+- **Munição**: o HUD mostra só se o pente está cheio, na metade ou no fim; T confere o número exato. A munição achada na zona pode ser nova, velha ou úmida, e só se sabe examinando ou usando. Velha, úmida e artesanal (feita na bancada) falham e travam mais. Comerciantes vendem sempre nova.
+- **Travamento e desgaste**: falha de disparo ou arma travada; B desengasga (1 a 2 s). A arma gasta trava mais e vale menos. Kit de reparo de campo conserta em qualquer lugar, mas baixa o estado máximo; a bancada e o Volkov restauram sem perda.
+- **Armeiro** (bancada ou Tab → arma → Armeiro): 5 encaixes (mira, boca do cano, coronha, tático e pente) com colimador, lunetas PSO-1 e PU, silenciadores, quebra-chamas, compensador, coronhas, lanterna tática, mira laser, empunhadura e pentes estendidos ou tambores. Mostra dano, dispersão, recuo, ruído, clarão, alcance, peso, estado e chance de travar. Na zona, cada troca leva 3 s parado.
 
 ## Controles
 
@@ -35,7 +40,8 @@ Jogo de extração 2D visto de cima, em pixel art. Uma região rural da Rússia 
 | C | Agachar (na zona) · ficha do personagem (no abrigo) |
 | Mouse / clique / botão direito | Mirar / atirar / mirar com precisão |
 | 1 · 2 · 3 · roda do mouse | Trocar arma |
-| R · F · G · H | Recarregar · golpe rápido · granada · tratar o ferimento mais grave |
+| R · F · G · H | Trocar o pente (duas vezes: rápido) · golpe rápido · granada · tratar o ferimento mais grave |
+| B · T | Desengasgar a arma · conferir a munição |
 | E | Interagir, vasculhar, pagar, cozinhar no fogo |
 | Tab | Inventário |
 | L · M · O | Lanterna · mapa (precisa do item) · lista de saídas |

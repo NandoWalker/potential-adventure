@@ -269,6 +269,27 @@ function procIcon(name) {
     case 'primus': b('#b8923a', 7, 17, 18, 10); b('#d9b45a', 8, 17, 4, 10); b('#8a6a24', 7, 26, 18, 2); b('#3a3d3b', 8, 7, 2, 11); b('#3a3d3b', 22, 7, 2, 11); b('#3a3d3b', 6, 7, 20, 2); b('#6a6d6b', 14, 10, 4, 7); b('#4a8adf', 13, 8, 6, 2); b('#2a2b2d', 24, 20, 5, 2); break;
     case 'kerosene': b('#7a2a22', 9, 8, 14, 20); b('#9a3a2e', 10, 8, 3, 20); b('#d9b13a', 9, 14, 14, 6); b('#2a2b2d', 12, 16, 8, 2); b('#8f969b', 18, 4, 4, 4); break;
     case 'sewkit': b('#6b4c33', 5, 10, 22, 14); b('#7d5a3d', 5, 10, 22, 3); b('#c9c3b1', 9, 15, 4, 6); b('#b3261e', 15, 15, 4, 6); b('#2f4a6a', 21, 15, 3, 6); b('#e8e2d0', 8, 4, 1, 8); b('#e8e2d0', 7, 4, 3, 1); break;
+    // ---- pentes ----
+    case 'mag_pistol': b('#2a2b2d', 12, 4, 8, 24); b('#3e4446', 13, 4, 2, 24); b('#1a1b1d', 11, 26, 10, 3); b('#b88a4a', 14, 2, 4, 3); break;
+    case 'mag_pistol_l': b('#2a2b2d', 12, 1, 8, 30); b('#3e4446', 13, 1, 2, 30); b('#1a1b1d', 11, 28, 10, 3); b('#6c7377', 13, 10, 6, 1); b('#6c7377', 13, 18, 6, 1); break;
+    case 'mag_box': b('#2a2b2d', 10, 2, 12, 28); b('#3e4446', 11, 2, 3, 28); b('#1a1b1d', 9, 27, 14, 3); b('#b88a4a', 13, 0, 6, 3); for (let i = 0; i < 4; i++) b('#4a4c4e', 18, 6 + i * 6, 3, 2); break;
+    case 'mag_box_s': b('#2a2b2d', 10, 6, 12, 22); b('#3e4446', 11, 6, 3, 22); b('#1a1b1d', 9, 25, 14, 3); b('#b88a4a', 13, 4, 6, 3); break;
+    case 'mag_ak': x.fillStyle = '#5a3a22'; x.beginPath(); x.moveTo(10, 2); x.lineTo(20, 2); x.quadraticCurveTo(22, 18, 28, 29); x.lineTo(18, 30); x.quadraticCurveTo(12, 18, 10, 2); x.fill(); x.fillStyle = '#7a5232'; x.beginPath(); x.moveTo(11, 3); x.lineTo(14, 3); x.quadraticCurveTo(16, 18, 21, 29); x.lineTo(19, 29); x.quadraticCurveTo(13, 18, 11, 3); x.fill(); b('#b88a4a', 12, 0, 6, 3); break;
+    case 'mag_ak_l': x.fillStyle = '#4a3a2a'; x.beginPath(); x.moveTo(11, 0); x.lineTo(19, 0); x.quadraticCurveTo(21, 20, 27, 31); x.lineTo(19, 31); x.quadraticCurveTo(13, 20, 11, 0); x.fill(); x.fillStyle = '#6a5440'; x.beginPath(); x.moveTo(12, 1); x.lineTo(14, 1); x.quadraticCurveTo(16, 20, 21, 31); x.lineTo(20, 31); x.quadraticCurveTo(14, 20, 12, 1); x.fill(); break;
+    case 'mag_drum': x.fillStyle = '#2a2b2d'; x.beginPath(); x.arc(16, 18, 13, 0, TAU); x.fill(); x.fillStyle = '#3e4446'; x.beginPath(); x.arc(16, 18, 9, 0, TAU); x.fill(); x.fillStyle = '#1a1b1d'; x.beginPath(); x.arc(16, 18, 3, 0, TAU); x.fill(); b('#2a2b2d', 13, 1, 7, 7); b('#b88a4a', 14, 0, 5, 2); break;
+    case 'mag_helix': b('#2a2b2d', 2, 11, 28, 11); b('#3e4446', 2, 11, 28, 3); for (let i = 0; i < 6; i++) b('#4a4c4e', 4 + i * 4, 15, 2, 6); b('#1a1b1d', 28, 9, 3, 15); break;
+    // ---- acessórios ----
+    case 'att_dot': b('#2a2b2d', 6, 12, 20, 10); b('#3e4446', 6, 12, 20, 2); b('#1a1b1d', 4, 22, 24, 3); b('#5a7a8a', 8, 14, 5, 6); b('#ff3a2a', 10, 16, 2, 2); break;
+    case 'att_scope': b('#1a1b1d', 2, 11, 6, 10); b('#1a1b1d', 24, 10, 7, 12); b('#2a2b2d', 6, 13, 20, 6); b('#3e4446', 6, 13, 20, 2); b('#2a2b2d', 13, 8, 6, 5); b('#2a2b2d', 12, 19, 8, 6); b('#4a7aaa', 29, 12, 2, 8); break;
+    case 'att_sup': b('#2a2b2d', 2, 12, 28, 9); b('#3e4446', 2, 12, 28, 2); b('#1a1b1d', 28, 12, 3, 9); b('#4a4c4e', 10, 14, 1, 6); b('#4a4c4e', 18, 14, 1, 6); break;
+    case 'att_fh': b('#2a2b2d', 6, 12, 20, 9); b('#3e4446', 6, 12, 20, 2); for (let i = 0; i < 3; i++) b('#0d0e0c', 14 + i * 4, 14, 2, 7); break;
+    case 'att_comp': b('#2a2b2d', 6, 12, 20, 9); b('#3e4446', 6, 12, 20, 2); for (let i = 0; i < 3; i++) b('#0d0e0c', 12 + i * 4, 12, 2, 3); b('#1a1b1d', 24, 10, 3, 13); break;
+    case 'att_stock': x.fillStyle = '#6b4c33'; x.beginPath(); x.moveTo(2, 12); x.lineTo(14, 12); x.lineTo(30, 14); x.lineTo(30, 24); x.lineTo(14, 18); x.lineTo(2, 18); x.fill(); b('#7d5a3d', 2, 12, 12, 2); b('#2a2b2d', 28, 14, 3, 10); break;
+    case 'att_stockf': b('#2a2b2d', 2, 12, 26, 3); b('#2a2b2d', 2, 21, 26, 3); b('#2a2b2d', 26, 12, 4, 12); b('#2a2b2d', 2, 12, 3, 12); b('#4a4c4e', 3, 13, 24, 1); break;
+    case 'att_light': b('#2a2b2d', 4, 12, 18, 9); b('#3e4446', 4, 12, 18, 2); b('#4a4c4e', 21, 10, 7, 13); b('#e8e0a0', 27, 11, 2, 11); b('#1a1b1d', 8, 9, 6, 3); break;
+    case 'att_laser': b('#2a2b2d', 6, 12, 16, 9); b('#3e4446', 6, 12, 16, 2); b('#1a1b1d', 8, 9, 6, 3); b('#ff3a2a', 22, 15, 9, 2); break;
+    case 'att_grip': b('#1a1b1d', 6, 4, 20, 5); b('#2a2b2d', 11, 8, 10, 21); b('#3e4446', 12, 8, 3, 21); for (let i = 0; i < 4; i++) b('#1a1b1d', 11, 12 + i * 4, 10, 1); break;
+    case 'gunkit': b('#3f4a33', 2, 9, 28, 17); b('#4e5b3f', 2, 9, 28, 3); b('#2c3424', 2, 23, 28, 3); b('#8f969b', 6, 14, 12, 2); b('#6c7377', 16, 12, 3, 6); b('#c9a34a', 21, 13, 6, 6); b('#2a2b2d', 12, 5, 8, 4); break;
     // ---- ícones de estado (HUD) ----
     case 'st_cold': x.strokeStyle = '#bfe4ff'; x.lineWidth = 3; for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; x.beginPath(); x.moveTo(16 - Math.cos(a) * 12, 16 - Math.sin(a) * 12); x.lineTo(16 + Math.cos(a) * 12, 16 + Math.sin(a) * 12); x.stroke(); } b('#ffffff', 14, 14, 4, 4); break;
     case 'st_wet': for (const [a, bb] of [[8, 6], [18, 12], [10, 18]]) { b('#5aa8e0', a + 2, bb, 2, 3); b('#5aa8e0', a + 1, bb + 3, 4, 3); b('#5aa8e0', a, bb + 6, 6, 4); b('#bfe4ff', a + 1, bb + 6, 2, 2); } break;
@@ -284,7 +305,7 @@ function procIcon(name) {
     case 'st_pk': b('#e8e2d0', 6, 10, 20, 12); b('#4a8adf', 6, 10, 10, 12); b('#bfe4ff', 8, 12, 3, 3); break;
     case 'st_psi': x.strokeStyle = '#c79bff'; x.lineWidth = 2; for (let r = 4; r < 15; r += 4) { x.beginPath(); x.arc(16, 16, r, 0, TAU); x.stroke(); } b('#f0e0ff', 15, 15, 3, 3); break;
     case 'st_heart': b('#c83a2e', 6, 8, 8, 8); b('#c83a2e', 18, 8, 8, 8); b('#c83a2e', 5, 12, 22, 6); b('#c83a2e', 8, 18, 16, 4); b('#c83a2e', 11, 22, 10, 3); b('#c83a2e', 14, 25, 4, 2); b('#ff8b76', 8, 10, 3, 3); break;
-    default: if (name.startsWith('ammo_')) { const col = { a918: '#b8a36a', a762: '#b88a4a', a545: '#7a8a5a', a12: '#a02a22', a762r: '#8a6a3a' }[name.slice(5)] || '#999'; b('#4a4433', 4, 10, 24, 16); b('#5e5640', 4, 10, 24, 3); for (let i = 0; i < 5; i++) { b(col, 6 + i * 4, 4 + (i % 2), 3, 7); b('#d9b13a', 6 + i * 4, 9 + (i % 2), 3, 2); } b('#c9c3b1', 8, 17, 16, 3); }
+    default: if (name.startsWith('ammo_')) { const col = { a918: '#b8a36a', a762: '#b88a4a', a545: '#7a8a5a', a12: '#a02a22', a762r: '#8a6a3a', a54518: '#c9b87a', a939: '#5a6a4a' }[name.slice(5)] || '#999'; b('#4a4433', 4, 10, 24, 16); b('#5e5640', 4, 10, 24, 3); for (let i = 0; i < 5; i++) { b(col, 6 + i * 4, 4 + (i % 2), 3, 7); b('#d9b13a', 6 + i * 4, 9 + (i % 2), 3, 2); } b('#c9c3b1', 8, 17, 16, 3); }
       else b('#f0f', 8, 8, 16, 16);
   }
   outline(c, '#111');

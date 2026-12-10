@@ -6,7 +6,7 @@ let S = null;
 
 // ---------- salvamento ----------
 function newSave() {
-  const s = { v: 2, created: Date.now(), t: Date.now(), level: 1, xp: 0, perks: {}, sk: {}, hp: 100, en: 90, hy: 90,
+  const s = { v: 3, created: Date.now(), t: Date.now(), level: 1, xp: 0, perks: {}, sk: {}, hp: 100, en: 90, hy: 90,
     clock: CLOCK_START, fat: 10, heat: 100, wet: 0, warm: 0, w: newWounds(), diff: { ...DIFF.stalker, preset: 'stalker' },
     eq: { hat: null, helm: null, mask: null, coat: null, armor: null, rig: null, gloves: null, boots: null, pack: null, pouch: null, prim: null, sec: null, melee: null },
     pockets: newGrid(4, 1), stash: newGrid(10, 30), mods: { estoque: 1 }, crafts: {}, water: { t: CLOCK_START, n: 0 },
@@ -22,20 +22,36 @@ function fixSave(s) {
   for (const id in s.crafts) { const c = s.crafts[id]; if (c && c.end > 1e9) c.end = s.clock + Math.max(0, (c.end - Date.now()) / 1000); }
   if (!s.water || s.water.t > 1e9) s.water = { t: s.clock, n: s.water ? s.water.n : 0 };
   if ((s.v || 1) < 2) { for (const [k, n] of [['gorro', 1], ['telogreika', 1], ['luvas_la', 1], ['coturno', 1], ['primus', 1], ['kasha', 2], ['tea', 2], ['tourniquet', 1], ['splint', 1], ['pills', 1]]) addMany(s.stash, k, n); s.v = 2; s.migrated = 1; }
+  // v3: pentes como itens, qualidade de munição, desgaste e acessórios
+  if ((s.v || 1) < 3) {
+    const fixW = it => {
+      const d = I[it.k]; if (!d) return;
+      if (d.wp) {
+        const n = it.ammo || 0; delete it.ammo; if (it.dur == null) { it.dur = 100; it.dmax = 100; } if (it.dmax == null) it.dmax = 100;
+        if (!it.att) { it.att = {}; for (const sl in d.wp.def || {}) it.att[sl] = mkItem(d.wp.def[sl]); }
+        if (d.wp.internal) { if (it.rd == null) it.rd = 'N'.repeat(Math.min(n, d.wp.mag)); }
+        else if (it.mag === undefined) { it.mag = mkItem(d.wp.mags[0]); it.mag.rd = 'N'.repeat(Math.min(n, I[d.wp.mags[0]].mg.cap)); }
+      }
+      if (it.g) for (const e of it.g.items) fixW(e.it);
+    };
+    for (const g of [s.stash, s.pockets]) for (const e of g.items) fixW(e.it); for (const k in s.eq) if (s.eq[k]) fixW(s.eq[k]);
+    for (const [k, n] of [['mag_pm', 2], ['gunkit', 1]]) addMany(s.stash, k, n);
+    s.v = 3; s.migrated = (s.migrated || 0) | 2;
+  }
   for (const k in MODS) if (!(k in s.mods)) s.mods[k] = 0;
   for (const k in TRADERS) if (!(k in s.rep)) s.rep[k] = 0;
   // novos ids para evitar colisão com o contador desta sessão
-  const walk = g => { for (const e of g.items) { e.it.u = uid(); delete e.it.hidden; delete e.it.price; if (e.it.g) walk(e.it.g); } };
-  walk(s.stash); walk(s.pockets); for (const k in s.eq) if (s.eq[k]) { s.eq[k].u = uid(); if (s.eq[k].g) walk(s.eq[k].g); }
+  const walk = g => { for (const e of g.items) { reUid(e.it); delete e.it.hidden; delete e.it.price; } };
+  walk(s.stash); walk(s.pockets); for (const k in s.eq) if (s.eq[k]) reUid(s.eq[k]);
   return s;
 }
 function starterKit() {
-  S.eq.sec = mkItem('makarov'); S.eq.sec.ammo = 8;
+  S.eq.sec = mkItem('makarov'); S.eq.sec.mag.rd = 'N'.repeat(8);
   S.eq.hat = mkItem('gorro'); S.eq.coat = mkItem('telogreika'); S.eq.gloves = mkItem('luvas_la'); S.eq.boots = mkItem('coturno');
   S.eq.melee = mkItem('pipe'); S.eq.pack = mkItem('sacola'); S.eq.pouch = mkItem('pouch');
-  gridAdd(S.pockets, mkItem('bandage', 1)); gridAdd(S.pockets, mkItem('a918', 24));
+  const m2 = mkItem('mag_pm'); m2.rd = 'N'.repeat(8); gridAdd(S.pockets, m2); gridAdd(S.pockets, mkItem('bandage', 1)); gridAdd(S.pockets, mkItem('a918', 24));
   addMany(S.eq.pack.g, 'water', 1); addMany(S.eq.pack.g, 'tushonka', 1);
-  for (const [k, n] of [['rub', 15000], ['a918', 60], ['bandage', 3], ['ai2', 1], ['water', 3], ['tushonka', 2], ['kasha', 2], ['tea', 2], ['coffee', 1], ['hardhat', 1], ['firewood', 2], ['nails', 2], ['tape', 1], ['cloth', 2], ['matches', 2], ['knife', 1], ['primus', 1], ['tourniquet', 1], ['splint', 1], ['pills', 1]]) addMany(S.stash, k, n);
+  for (const [k, n] of [['rub', 15000], ['a918', 60], ['mag_pm', 1], ['bandage', 3], ['ai2', 1], ['water', 3], ['tushonka', 2], ['kasha', 2], ['tea', 2], ['coffee', 1], ['hardhat', 1], ['firewood', 2], ['nails', 2], ['tape', 1], ['cloth', 2], ['matches', 2], ['knife', 1], ['primus', 1], ['tourniquet', 1], ['splint', 1], ['pills', 1]]) addMany(S.stash, k, n);
 }
 function save() { if (!S || GAME.mode === 'raid') return; S.t = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
 function saveForRaid() { S.t = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
@@ -221,7 +237,9 @@ const INTRO = `<h2>Outubro de 1994</h2><div class="lore">
 <p>Você é um batedor do <b>Posto 7</b>, um velho bunker de defesa civil na borda da zona. Entre, pegue o que puder e saia vivo. O que você traz de volta paga a comida, as armas e as melhorias do abrigo.</p></div>`;
 const HOWTO = `<h2>Como jogar</h2><ul>
 <li><kbd>WASD</kbd> anda · <kbd>Shift</kbd> corre · <kbd>C</kbd> agacha (na zona) · mouse mira · clique atira · botão direito mira com precisão</li>
-<li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> trocam a arma · <kbd>R</kbd> recarrega · <kbd>F</kbd> golpe rápido · <kbd>G</kbd> granada · <kbd>H</kbd> cura rápida</li>
+<li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> trocam a arma · <kbd>R</kbd> troca o pente (duas vezes: rápido, larga o vazio) · <kbd>B</kbd> desengasga · <kbd>T</kbd> confere a munição · <kbd>F</kbd> golpe rápido · <kbd>G</kbd> granada · <kbd>H</kbd> cura rápida</li>
+<li><b>Pentes:</b> são itens com a munição dentro. R só usa pentes do colete de carga e dos bolsos. Arraste munição sobre um pente ou arma para encher (na zona, bala a bala; atirar interrompe). O HUD mostra só se está cheio, na metade ou no fim: T mostra o número exato.</li>
+<li><b>Armas:</b> travam mais quando gastas ou com munição ruim (velha, úmida, artesanal); a da zona só revela a qualidade quando examinada ou usada. Armeiro (bancada ou Tab → arma) monta miras, silenciadores, coronhas, lanterna, laser, empunhadura e pentes; conserto de campo baixa o estado máximo, bancada e Volkov não.</li>
 <li><kbd>E</kbd> interage e vasculha · <kbd>Tab</kbd> inventário · <kbd>L</kbd> lanterna · <kbd>M</kbd> mapa (precisa do item) · <kbd>O</kbd> mostra as extrações</li>
 <li><b>Extração:</b> vá até uma das saídas listadas no canto e fique 7 s dentro dela. Algumas pedem chave ou pagamento.</li>
 <li><b>Morte:</b> no padrão, perde tudo o que levou, menos o que está no <b>bolso seguro</b> (a regra muda conforme a dificuldade escolhida). O tempo da incursão acabou? Desaparecido: mesma regra.</li>
@@ -242,7 +260,12 @@ function startNewGame(diff) {
 Object.assign(ACT, {
   continue() {
     S = loadSave(); if (!S) return; $('#menu').classList.add('hidden'); HO.enter(true);
-    if (S.migrated) { delete S.migrated; save(); modal('<h2>Atualização: sobrevivência</h2><p>Agora há relógio do jogo, frio e roupas, ferimentos (sangramento leve e forte, fraturas, dor, infecção), cansaço e sono, comida crua e cozida e faixas de peso.</p><p>Foram deixados no depósito: gorro, telogreika, luvas, coturnos, fogareiro, trigo-sarraceno, chá, torniquete, tala e analgésicos. Vista as roupas antes de sair.</p>'); }
+    if (S.migrated) {
+      const m = S.migrated; delete S.migrated; save(); let h = '';
+      if (m & 1) h += '<h2>Atualização: sobrevivência</h2><p>Agora há relógio do jogo, frio e roupas, ferimentos (sangramento leve e forte, fraturas, dor, infecção), cansaço e sono, comida crua e cozida e faixas de peso.</p><p>Foram deixados no depósito: gorro, telogreika, luvas, coturnos, fogareiro, trigo-sarraceno, chá, torniquete, tala e analgésicos. Vista as roupas antes de sair.</p>';
+      if (m & 2) h += `<h2>Atualização: armas</h2><p>Pentes agora são itens com a munição dentro: <kbd>R</kbd> troca pelo pente mais cheio do colete ou dos bolsos (duas vezes R: larga o vazio no chão, mais rápido). Arraste munição sobre o pente para enchê-lo.</p><p>Armas travam (<kbd>B</kbd> desengasga), gastam com o uso e aceitam acessórios (bancada → Armeiro). <kbd>T</kbd> confere a munição. Munição achada na zona pode ser velha ou úmida.</p><p>A munição que estava nas suas armas foi para pentes. No depósito: 2 pentes PM e um kit de reparo de campo.</p>`;
+      modal(h);
+    }
   },
   newgame() {
     if (hasSave()) modal('<h2>Novo jogo</h2><p>Isto apaga o progresso salvo. Continuar?</p>', [['Cancelar'], ['Apagar e começar', () => SV.diffModal(), 'pri']]); else SV.diffModal();

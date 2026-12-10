@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>ZONA CINZA</title>
-<meta name="claude:search" content="Jogo de extração 2D visto de cima em pixel art, ambientado numa Rússia rural dos anos 1990 tomada por alienígenas cinzentos. O jogador mora num bunker onde constrói módulos, produz itens, negocia e aceita missões, e depois entra na zona para vasculhar, lutar e extrair. Inventário em grade, níveis, talentos e habilidades, mapas de vila e cidade fechada, relógio do jogo com dia e noite, frio e roupas, ferimentos e infecção, fome, sede, sono e comida cozida no fogo, faixas de peso e dificuldade ajustável. Gênero extraction shooter de sobrevivência, jogado com teclado e mouse.">
+<meta name="claude:search" content="Jogo de extração 2D visto de cima em pixel art, ambientado numa Rússia rural dos anos 1990 tomada por alienígenas cinzentos. O jogador mora num bunker onde constrói módulos, produz itens, negocia e aceita missões, e depois entra na zona para vasculhar, lutar e extrair. Inventário em grade, níveis, talentos e habilidades, mapas de vila e cidade fechada, relógio do jogo com dia e noite, frio e roupas, ferimentos e infecção, fome, sede, sono e comida cozida no fogo, faixas de peso e dificuldade ajustável. Armas soviéticas com pentes que guardam a própria munição, munição de qualidade incerta, travamentos, desgaste e conserto, e um armeiro para montar miras, silenciadores, coronhas, lanternas e lasers. Gênero extraction shooter de sobrevivência, jogado com teclado e mouse.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root { --cell: 46px; --bg: #0d0f0c; --pn: rgba(17,19,15,.96); --bd: #3b4131; --bd2: #5a624a; --tx: #d8d4c5; --mut: #8c8b7b; --amb: #d0a648; --red: #c0442f; --grn: #7fae55; --psi: #a987e0; }
@@ -66,7 +66,22 @@ h3 { font-size: 11.5px; text-transform: uppercase; color: var(--mut); margin: 10
 #h-status .b { border-color: var(--red); color: #ff8b76; } #h-status .p { border-color: var(--psi); color: #d8c4ff; } #h-status .g { border-color: var(--grn); color: #bde39a; } #h-status .y { border-color: var(--amb); color: #f3d68a; }
 #h-weap { position: absolute; right: 16px; bottom: 14px; text-align: right; }
 #h-wn { font-size: 13px; color: var(--mut); text-transform: uppercase; letter-spacing: .05em; }
-#h-ammo { font: 600 28px monospace; } #h-ammo small { font-size: 15px; color: var(--mut); }
+#h-ammo { font: 600 28px monospace; } #h-ammo small { font-size: 15px; color: var(--mut); } #h-ammo .appx { font-size: 20px; } #h-ammo .bad { font-size: 20px; color: #ff8b76; }
+.it .aq { position: absolute; left: 2px; bottom: 1px; font-size: 9px; font-weight: 600; text-decoration: none; padding: 0 3px; background: rgba(0,0,0,.6); pointer-events: none; }
+.it .aq.q-x { color: #f3d68a; } .it .aq.q-a { color: #c9c3b1; } .it .aq.q-v { color: #e0a060; } .it .aq.q-u { color: #ff8b76; }
+.gs { display: grid; grid-template-columns: 210px 1fr; gap: 14px; }
+.gs-list { display: flex; flex-direction: column; gap: 4px; max-height: 64vh; overflow: auto; }
+.gs-list button { display: flex; align-items: center; gap: 6px; text-align: left; padding: 4px 6px; }
+.gs-list button img, .gs-head img, .gs-slot img { max-width: 46px; max-height: 22px; image-rendering: pixelated; }
+.gs-list button.on { border-color: var(--amb); color: var(--amb); }
+.gs-list small { display: block; color: var(--mut); font-size: 10px; }
+.gs-head { display: flex; gap: 12px; align-items: center; } .gs-head img { max-width: 120px; max-height: 44px; } .gs-head h3 { margin: 0; }
+.gs-dur { position: relative; height: 5px; background: #2a2a26; width: 220px; margin-top: 6px; } .gs-dur i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--grn); } .gs-dur b { position: absolute; top: -3px; width: 2px; height: 11px; background: var(--amb); }
+.gs-slots { display: flex; flex-direction: column; gap: 6px; }
+.gs-slot { display: grid; grid-template-columns: 96px 1fr; gap: 2px 10px; align-items: center; padding: 6px; background: rgba(0,0,0,.25); border: 1px solid #333; }
+.gs-cur { display: flex; align-items: center; gap: 6px; } .gs-opts { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px; }
+.gs-opts button { display: inline-flex; align-items: center; gap: 4px; }
+.gs-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
 #h-wt { font-size: 11.5px; color: var(--mut); }
 #prompt { position: fixed; z-index: 12; pointer-events: none; left: 50%; top: 62%; transform: translateX(-50%); background: rgba(0,0,0,.7); border: 1px solid var(--bd2); padding: 4px 12px; font-size: 13px; }
 #prompt b { color: var(--amb); }
@@ -216,7 +231,7 @@ kbd { background: #26291f; border: 1px solid #4a503c; padding: 0 5px; font: 12px
     <div class="inv-col" id="inv-stash"></div>
     <div class="inv-col" id="inv-other"></div>
   </div>
-  <div class="ihelp">Arraste para mover · <kbd>R</kbd> gira durante o arraste · <kbd>Shift</kbd>+clique transfere · botão direito: ações · munição sobre a arma carrega</div>
+  <div class="ihelp">Arraste para mover · <kbd>R</kbd> gira durante o arraste · <kbd>Shift</kbd>+clique transfere · botão direito: ações · munição sobre o pente ou a arma enche · pente ou acessório sobre a arma monta</div>
 </div>
 <div id="inv-menu" class="hidden"></div>
 <div id="inv-tip" class="hidden"></div>
@@ -238,6 +253,7 @@ kbd { background: #26291f; border: 1px solid #4a503c; padding: 0 5px; font: 12px
 <script src="js/hideout.js"></script>
 <script src="js/raid.js"></script>
 <script src="js/survival.js"></script>
+<script src="js/guns.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

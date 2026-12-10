@@ -6,21 +6,70 @@ const CAL = {
   '7.62x38R': { n: '7.62x38R Nagant', ic: 'p:ammo_a918', dmg: 1, pen: .15 }, '12ga': { n: '12/70 chumbo', ic: 'p:ammo_a12', dmg: 1, pen: 0 },
   '5.45x39': { n: '5.45x39', ic: 'p:ammo_a545', dmg: 1, pen: .4 }, '7.62x39': { n: '7.62x39', ic: 'p:ammo_a762', dmg: 1, pen: .45 },
   '7.62x54R': { n: '7.62x54R', ic: 'p:ammo_a762r', dmg: 1, pen: .65 },
+  '5.45x18': { n: '5.45x18 PSM', ic: 'p:ammo_a54518', dmg: 1, pen: .3 }, '9x39': { n: '9x39', ic: 'p:ammo_a939', dmg: 1, pen: .6 },
 };
+// qualidade da munição: n nova, a artesanal, v velha, u úmida. jam = multiplicador de travamento, mis = chance de falha, dmg = dano.
+const AMMO_Q = { n: { n: 'nova', jam: 1, mis: 0, dmg: 1 }, a: { n: 'artesanal', jam: 2, mis: .01, dmg: .95 }, v: { n: 'velha', jam: 3, mis: .025, dmg: .92 }, u: { n: 'úmida', jam: 5, mis: .06, dmg: .85 } };
+// desgaste por tiro (pontos de 100) e chance-base de travar por tiro, por classe de arma
+const GUN_WEAR = { pistol: { wear: .05, jam: .001 }, smg: { wear: .04, jam: .0008 }, rifle: { wear: .05, jam: .0006 }, sniper: { wear: .08, jam: .0005 }, shotgun: { wear: .1, jam: .001 } };
+const MOD_SLOTS = [['sight', 'Mira'], ['muzzle', 'Boca do cano'], ['stock', 'Coronha'], ['tac', 'Tático'], ['mag', 'Pente']];
 const I = {
   // ---- dinheiro ----
   rub: { n: 'Rublos', ic: 'ruble', w: 1, h: 1, p: 1, wt: 0, st: 50000, cat: 'dinheiro', d: 'Moeda corrente da zona. Fica no depósito.' },
   usd: { n: 'Dólares', ic: 'usd', w: 1, h: 1, p: 120, wt: 0, st: 500, cat: 'dinheiro', d: 'Valem mais que rublos para os contrabandistas.' },
   // ---- armas de fogo ----
-  makarov: { n: 'PM Makarov', ic: 'makarov', w: 2, h: 1, p: 9000, wt: .73, cat: 'arma', slot: 'sec', wp: { cls: 'pistol', cal: '9x18', mag: 8, dmg: 27, rate: .17, spread: 3.6, reload: 1.7, range: 420, noise: 540, auto: false, recoil: 2 } },
-  tokarev: { n: 'TT-33', ic: 'tokarev', w: 2, h: 1, p: 13000, wt: .85, cat: 'arma', slot: 'sec', wp: { cls: 'pistol', cal: '7.62x25', mag: 8, dmg: 33, rate: .18, spread: 3.2, reload: 1.8, range: 460, noise: 600, auto: false, recoil: 3 } },
-  nagant: { n: 'Revólver Nagant', ic: 'nagant', w: 2, h: 1, p: 8000, wt: .8, cat: 'arma', slot: 'sec', wp: { cls: 'pistol', cal: '7.62x38R', mag: 7, dmg: 36, rate: .32, spread: 2.8, reload: 3.6, range: 440, noise: 420, auto: false, recoil: 3 } },
-  izh81: { n: 'IZh-81 (espingarda)', ic: 'izh81', w: 5, h: 1, p: 19000, wt: 3.4, cat: 'arma', slot: 'prim', wp: { cls: 'shotgun', cal: '12ga', mag: 4, dmg: 12, pellets: 8, rate: .75, spread: 8, reload: 3, range: 300, noise: 760, auto: false, recoil: 9 } },
-  bizon: { n: 'PP-19 Bizon', ic: 'bizon', w: 3, h: 1, p: 34000, wt: 2.7, cat: 'arma', slot: 'prim', wp: { cls: 'smg', cal: '9x18', mag: 64, dmg: 24, rate: .086, spread: 4.6, reload: 3.1, range: 430, noise: 560, auto: true, recoil: 1.2 } },
-  aks74u: { n: 'AKS-74U', ic: 'aks74u', w: 3, h: 1, p: 44000, wt: 2.7, cat: 'arma', slot: 'prim', wp: { cls: 'smg', cal: '5.45x39', mag: 30, dmg: 35, rate: .08, spread: 3.4, reload: 2.6, range: 520, noise: 720, auto: true, recoil: 2 } },
-  akm: { n: 'AKM', ic: 'ak47', w: 4, h: 1, p: 58000, wt: 3.3, cat: 'arma', slot: 'prim', wp: { cls: 'rifle', cal: '7.62x39', mag: 30, dmg: 45, rate: .1, spread: 2.6, reload: 2.8, range: 620, noise: 800, auto: true, recoil: 3 } },
-  mosin: { n: 'Mosin-Nagant', ic: 'mosin', w: 5, h: 1, p: 30000, wt: 4, cat: 'arma', slot: 'prim', wp: { cls: 'sniper', cal: '7.62x54R', mag: 5, dmg: 95, rate: 1.25, spread: .8, reload: 4.2, range: 820, noise: 880, auto: false, recoil: 8 } },
-  svd: { n: 'SVD Dragunov', ic: 'svd', w: 5, h: 1, p: 125000, wt: 4.3, cat: 'arma', slot: 'prim', wp: { cls: 'sniper', cal: '7.62x54R', mag: 10, dmg: 88, rate: .38, spread: .6, reload: 3, range: 880, noise: 900, auto: false, recoil: 6 } },
+  // wp.mags: pentes aceitos (o primeiro vem com a arma) · wp.internal: carga interna, bala a bala · wp.fit: encaixes de acessório · wp.def: acessórios de fábrica
+  makarov: { n: 'PM Makarov', ic: 'makarov', w: 2, h: 1, p: 9000, wt: .73, cat: 'arma', slot: 'sec', wp: { cls: 'pistol', cal: '9x18', mag: 8, mags: ['mag_pm'], fit: { muzzle: 'pm' }, dmg: 27, rate: .17, spread: 3.6, reload: 1.7, range: 420, noise: 540, auto: false, recoil: 2 } },
+  psm: { n: 'PSM', ic: 'makarov', w: 1, h: 1, p: 11000, wt: .46, cat: 'arma', slot: 'sec', tint: 'grayscale(1) brightness(1.35)', wp: { cls: 'pistol', cal: '5.45x18', mag: 8, mags: ['mag_psm'], fit: {}, dmg: 22, rate: .16, spread: 3.4, reload: 1.6, range: 400, noise: 470, auto: false, recoil: 1.4 }, d: 'Pistola compacta de oficial. Cabe em qualquer bolso.' },
+  tokarev: { n: 'TT-33', ic: 'tokarev', w: 2, h: 1, p: 13000, wt: .85, cat: 'arma', slot: 'sec', wp: { cls: 'pistol', cal: '7.62x25', mag: 8, mags: ['mag_tt'], fit: {}, dmg: 33, rate: .18, spread: 3.2, reload: 1.8, range: 460, noise: 600, auto: false, recoil: 3 } },
+  nagant: { n: 'Revólver Nagant', ic: 'nagant', w: 2, h: 1, p: 8000, wt: .8, cat: 'arma', slot: 'sec', wp: { cls: 'pistol', cal: '7.62x38R', mag: 7, internal: true, fit: {}, dmg: 36, rate: .32, spread: 2.8, reload: 3.6, range: 440, noise: 420, auto: false, recoil: 3 }, d: 'Tambor: carrega bala por bala. Quase não trava.' },
+  aps: { n: 'Stechkin APS', ic: 'tokarev', w: 2, h: 1, p: 26000, wt: 1.02, cat: 'arma', slot: 'sec', tint: 'brightness(.75) contrast(1.3)', wp: { cls: 'pistol', cal: '9x18', mag: 20, mags: ['mag_aps'], fit: { stock: 'aps' }, dmg: 26, rate: .085, spread: 4.2, reload: 2.2, range: 420, noise: 560, auto: true, recoil: 2.4 }, d: 'Pistola automática. Com a coronha-coldre, controla bem a rajada.' },
+  izh81: { n: 'IZh-81 (espingarda)', ic: 'izh81', w: 5, h: 1, p: 19000, wt: 3.4, cat: 'arma', slot: 'prim', wp: { cls: 'shotgun', cal: '12ga', mag: 4, internal: true, fit: { tac: 'tac' }, dmg: 12, pellets: 8, rate: .75, spread: 8, reload: 3, range: 300, noise: 760, auto: false, recoil: 9 } },
+  saiga: { n: 'Saiga-12', ic: 'ak47', w: 4, h: 1, p: 52000, wt: 3.6, cat: 'arma', slot: 'prim', tint: 'grayscale(1) brightness(.6)', wp: { cls: 'shotgun', cal: '12ga', mag: 5, mags: ['mag_saiga5', 'mag_saiga8'], fit: { sight: 'dovetail', muzzle: 'saiga', stock: 'ak', tac: 'tac' }, def: { stock: 'stock_wood' }, dmg: 12, pellets: 8, rate: .28, spread: 8.5, reload: 2.8, range: 300, noise: 780, auto: false, recoil: 8 }, d: 'Espingarda semiautomática com pente.' },
+  ppsh: { n: 'PPSh-41', ic: 'ppsh', w: 4, h: 1, p: 30000, wt: 3.6, cat: 'arma', slot: 'prim', wp: { cls: 'smg', cal: '7.62x25', mag: 35, mags: ['mag_ppsh35', 'mag_ppsh71'], fit: {}, dmg: 28, rate: .063, spread: 5.2, reload: 3.4, range: 440, noise: 650, auto: true, recoil: 1.6 }, d: 'Velha de guerra, de depósito de reserva. Cadência altíssima.' },
+  bizon: { n: 'PP-19 Bizon', ic: 'bizon', w: 3, h: 1, p: 34000, wt: 2.7, cat: 'arma', slot: 'prim', wp: { cls: 'smg', cal: '9x18', mag: 64, mags: ['mag_bizon'], fit: { stock: 'ak', tac: 'tac' }, def: { stock: 'stock_fold' }, dmg: 24, rate: .086, spread: 4.6, reload: 3.1, range: 430, noise: 560, auto: true, recoil: 1.2 } },
+  aks74u: { n: 'AKS-74U', ic: 'aks74u', w: 3, h: 1, p: 44000, wt: 2.7, cat: 'arma', slot: 'prim', wp: { cls: 'smg', cal: '5.45x39', mag: 30, mags: ['mag_ak545', 'mag_rpk545'], fit: { sight: 'dovetail', muzzle: 'ak545', stock: 'ak', tac: 'tac' }, def: { stock: 'stock_fold' }, dmg: 35, rate: .08, spread: 3.4, reload: 2.6, range: 520, noise: 720, auto: true, recoil: 2 } },
+  sks: { n: 'SKS', ic: 'mosin', w: 4, h: 1, p: 36000, wt: 3.9, cat: 'arma', slot: 'prim', tint: 'sepia(.35) brightness(1.12)', wp: { cls: 'rifle', cal: '7.62x39', mag: 10, internal: true, fit: {}, dmg: 50, rate: .3, spread: 1.6, reload: 3.2, range: 700, noise: 820, auto: false, recoil: 4.5 }, d: 'Carabina semiautomática. Carga interna de 10, bala a bala.' },
+  akm: { n: 'AKM', ic: 'ak47', w: 4, h: 1, p: 58000, wt: 3.3, cat: 'arma', slot: 'prim', wp: { cls: 'rifle', cal: '7.62x39', mag: 30, mags: ['mag_ak30', 'mag_rpk45', 'mag_rpk75'], fit: { sight: 'dovetail', muzzle: 'ak762', stock: 'ak', tac: 'tac' }, def: { stock: 'stock_wood' }, dmg: 45, rate: .1, spread: 2.6, reload: 2.8, range: 620, noise: 800, auto: true, recoil: 3 } },
+  ak74: { n: 'AK-74', ic: 'ak47', w: 4, h: 1, p: 62000, wt: 3.4, cat: 'arma', slot: 'prim', tint: 'hue-rotate(-25deg) saturate(1.3) brightness(.9)', wp: { cls: 'rifle', cal: '5.45x39', mag: 30, mags: ['mag_ak545', 'mag_rpk545'], fit: { sight: 'dovetail', muzzle: 'ak545', stock: 'ak', tac: 'tac' }, def: { stock: 'stock_wood' }, dmg: 37, rate: .09, spread: 2.4, reload: 2.7, range: 620, noise: 760, auto: true, recoil: 1.8 } },
+  rpk: { n: 'RPK', ic: 'ak47', w: 5, h: 1, p: 92000, wt: 4.8, cat: 'arma', slot: 'prim', tint: 'sepia(.3) brightness(.85)', wp: { cls: 'rifle', cal: '7.62x39', mag: 45, mags: ['mag_rpk45', 'mag_ak30', 'mag_rpk75'], fit: { sight: 'dovetail', muzzle: 'ak762', stock: 'ak', tac: 'tac' }, def: { stock: 'stock_wood' }, dmg: 47, rate: .095, spread: 2.2, reload: 3.4, range: 680, noise: 820, auto: true, recoil: 2.3 }, d: 'Metralhadora leve: cano pesado, aceita os pentes do AKM e o tambor de 75.' },
+  vss: { n: 'VSS Vintorez', ic: 'aks74u', w: 3, h: 1, p: 150000, wt: 2.6, cat: 'arma', slot: 'prim', tint: 'sepia(.7) brightness(.72)', wp: { cls: 'rifle', cal: '9x39', mag: 10, mags: ['mag_vss10', 'mag_vss20'], fit: { sight: 'dovetail', tac: 'tac' }, def: { sight: 'pso1' }, sup: 1, dmg: 52, rate: .1, spread: 1.6, reload: 2.6, range: 520, noise: 230, auto: true, recoil: 2.2 }, d: 'Fuzil silencioso de forças especiais. Silenciador embutido.' },
+  mosin: { n: 'Mosin-Nagant', ic: 'mosin', w: 5, h: 1, p: 30000, wt: 4, cat: 'arma', slot: 'prim', wp: { cls: 'sniper', cal: '7.62x54R', mag: 5, internal: true, fit: { sight: 'mosin' }, dmg: 95, rate: 1.25, spread: .8, reload: 4.2, range: 820, noise: 880, auto: false, recoil: 8 } },
+  svd: { n: 'SVD Dragunov', ic: 'svd', w: 5, h: 1, p: 125000, wt: 4.3, cat: 'arma', slot: 'prim', wp: { cls: 'sniper', cal: '7.62x54R', mag: 10, mags: ['mag_svd'], fit: { sight: 'dovetail' }, def: { sight: 'pso1' }, dmg: 88, rate: .38, spread: .6, reload: 3, range: 880, noise: 900, auto: false, recoil: 6 } },
+  // ---- pentes (mg.cap cartuchos; ficam com a munição dentro) ----
+  mag_pm: { n: 'Pente PM (8)', ic: 'p:mag_pistol', w: 1, h: 1, p: 900, wt: .08, cat: 'pente', mg: { cal: '9x18', cap: 8 } },
+  mag_aps: { n: 'Pente APS (20)', ic: 'p:mag_pistol_l', w: 1, h: 2, p: 2500, wt: .13, cat: 'pente', mg: { cal: '9x18', cap: 20 } },
+  mag_tt: { n: 'Pente TT (8)', ic: 'p:mag_pistol', w: 1, h: 1, p: 1100, wt: .08, cat: 'pente', mg: { cal: '7.62x25', cap: 8 }, tint: 'hue-rotate(30deg)' },
+  mag_psm: { n: 'Pente PSM (8)', ic: 'p:mag_pistol', w: 1, h: 1, p: 1200, wt: .05, cat: 'pente', mg: { cal: '5.45x18', cap: 8 }, tint: 'brightness(1.3)' },
+  mag_bizon: { n: 'Carregador helicoidal Bizon (64)', ic: 'p:mag_helix', w: 2, h: 1, p: 6000, wt: .4, cat: 'pente', mg: { cal: '9x18', cap: 64 } },
+  mag_ppsh35: { n: 'Pente PPSh (35)', ic: 'p:mag_box', w: 1, h: 2, p: 2500, wt: .3, cat: 'pente', mg: { cal: '7.62x25', cap: 35 } },
+  mag_ppsh71: { n: 'Tambor PPSh (71)', ic: 'p:mag_drum', w: 2, h: 2, p: 9000, wt: 1.0, cat: 'pente', mg: { cal: '7.62x25', cap: 71 } },
+  mag_ak545: { n: 'Pente AK 5.45 (30)', ic: 'p:mag_ak', w: 1, h: 2, p: 1800, wt: .23, cat: 'pente', mg: { cal: '5.45x39', cap: 30 }, tint: 'hue-rotate(-30deg) saturate(1.4)' },
+  mag_rpk545: { n: 'Pente RPK-74 (45)', ic: 'p:mag_ak_l', w: 1, h: 2, p: 4200, wt: .3, cat: 'pente', mg: { cal: '5.45x39', cap: 45 }, tint: 'hue-rotate(-30deg) saturate(1.4)' },
+  mag_ak30: { n: 'Pente AK 7.62 (30)', ic: 'p:mag_ak', w: 1, h: 2, p: 2000, wt: .33, cat: 'pente', mg: { cal: '7.62x39', cap: 30 } },
+  mag_rpk45: { n: 'Pente RPK (45)', ic: 'p:mag_ak_l', w: 1, h: 2, p: 4800, wt: .45, cat: 'pente', mg: { cal: '7.62x39', cap: 45 } },
+  mag_rpk75: { n: 'Tambor RPK (75)', ic: 'p:mag_drum', w: 2, h: 2, p: 14000, wt: .9, cat: 'pente', mg: { cal: '7.62x39', cap: 75 }, tint: 'sepia(.5)' },
+  mag_svd: { n: 'Pente SVD (10)', ic: 'p:mag_box_s', w: 1, h: 1, p: 3500, wt: .21, cat: 'pente', mg: { cal: '7.62x54R', cap: 10 } },
+  mag_vss10: { n: 'Pente VSS (10)', ic: 'p:mag_box_s', w: 1, h: 1, p: 4500, wt: .12, cat: 'pente', mg: { cal: '9x39', cap: 10 }, tint: 'sepia(.6)' },
+  mag_vss20: { n: 'Pente VSS (20)', ic: 'p:mag_box', w: 1, h: 2, p: 8000, wt: .2, cat: 'pente', mg: { cal: '9x39', cap: 20 }, tint: 'sepia(.6)' },
+  mag_saiga5: { n: 'Pente Saiga-12 (5)', ic: 'p:mag_box', w: 1, h: 2, p: 3000, wt: .2, cat: 'pente', mg: { cal: '12ga', cap: 5 }, tint: 'grayscale(1)' },
+  mag_saiga8: { n: 'Pente Saiga-12 (8)', ic: 'p:mag_ak_l', w: 1, h: 2, p: 6500, wt: .3, cat: 'pente', mg: { cal: '12ga', cap: 8 }, tint: 'grayscale(1)' },
+  // ---- acessórios (at.slot, at.fit = encaixes aceitos, at.fx = efeitos) ----
+  kobra: { n: 'Colimador (mira de ponto)', ic: 'p:att_dot', w: 1, h: 1, p: 9000, wt: .25, cat: 'acessório', at: { slot: 'sight', fit: ['dovetail'], fx: { adsSpread: .8, adsCone: .56 } }, d: 'Mira rápida: melhora a precisão mirando sem fechar a visão.' },
+  pso1: { n: 'Luneta PSO-1 (4x)', ic: 'p:att_scope', w: 2, h: 1, p: 26000, wt: .6, cat: 'acessório', at: { slot: 'sight', fit: ['dovetail'], fx: { adsSpread: .5, look: .8, adsCone: .32, adsMove: .8 } }, d: 'Mirando: enxerga longe e acerta mais, mas o campo de visão fecha.' },
+  pu: { n: 'Luneta PU (3,5x)', ic: 'p:att_scope', w: 2, h: 1, p: 14000, wt: .27, cat: 'acessório', tint: 'brightness(.8)', at: { slot: 'sight', fit: ['mosin'], fx: { adsSpread: .55, look: .75, adsCone: .34, adsMove: .8 } } },
+  sup_pm: { n: 'Silenciador artesanal (PM)', ic: 'p:att_sup', w: 2, h: 1, p: 7000, wt: .25, cat: 'acessório', tint: 'sepia(.5)', at: { slot: 'muzzle', fit: ['pm'], fx: { noise: .4, flash: .2, dmg: .93 } } },
+  pbs1: { n: 'Silenciador PBS-1 (7.62)', ic: 'p:att_sup', w: 2, h: 1, p: 32000, wt: .45, cat: 'acessório', at: { slot: 'muzzle', fit: ['ak762'], fx: { noise: .35, flash: .15, dmg: .95, recoil: .9 } } },
+  pbs4: { n: 'Silenciador PBS-4 (5.45)', ic: 'p:att_sup', w: 2, h: 1, p: 30000, wt: .4, cat: 'acessório', tint: 'brightness(1.2)', at: { slot: 'muzzle', fit: ['ak545'], fx: { noise: .35, flash: .15, dmg: .95, recoil: .9 } } },
+  qch: { n: 'Quebra-chamas', ic: 'p:att_fh', w: 1, h: 1, p: 4000, wt: .1, cat: 'acessório', at: { slot: 'muzzle', fit: ['ak545', 'ak762', 'saiga'], fx: { flash: .35 } }, d: 'Esconde o clarão do tiro: à noite, os cinzentos te enxergam menos.' },
+  comp: { n: 'Compensador', ic: 'p:att_comp', w: 1, h: 1, p: 6500, wt: .15, cat: 'acessório', at: { slot: 'muzzle', fit: ['ak545', 'ak762', 'saiga'], fx: { recoil: .75, noise: 1.1 } } },
+  stock_wood: { n: 'Coronha fixa de madeira', ic: 'p:att_stock', w: 2, h: 1, p: 3000, wt: .6, cat: 'acessório', at: { slot: 'stock', fit: ['ak'], fx: { recoil: .8, adsSpread: .9 } } },
+  stock_fold: { n: 'Coronha dobrável', ic: 'p:att_stockf', w: 2, h: 1, p: 4500, wt: .35, cat: 'acessório', at: { slot: 'stock', fit: ['ak'], fx: { recoil: .88, adsSpread: .95 } } },
+  aps_stock: { n: 'Coronha-coldre APS', ic: 'p:att_stock', w: 2, h: 1, p: 5000, wt: .5, cat: 'acessório', tint: 'sepia(.6) brightness(.8)', at: { slot: 'stock', fit: ['aps'], fx: { recoil: .6, adsSpread: .85 } } },
+  tlight: { n: 'Lanterna tática', ic: 'p:att_light', w: 1, h: 1, p: 6000, wt: .2, cat: 'acessório', at: { slot: 'tac', fit: ['tac'], fx: { light: 1 } }, d: 'Presa à arma: L acende, mesmo sem lanterna de mão. Facho mais forte.' },
+  laser: { n: 'Mira laser', ic: 'p:att_laser', w: 1, h: 1, p: 11000, wt: .15, cat: 'acessório', at: { slot: 'tac', fit: ['tac'], fx: { hip: .65 } }, d: 'Atirando sem mirar, os tiros espalham bem menos.' },
+  grip: { n: 'Empunhadura vertical', ic: 'p:att_grip', w: 1, h: 1, p: 5000, wt: .15, cat: 'acessório', at: { slot: 'tac', fit: ['tac'], fx: { recoil: .85, move: .8 } } },
+  gunkit: { n: 'Kit de reparo de campo', ic: 'p:gunkit', w: 2, h: 1, p: 12000, wt: .6, cat: 'equipamento', ch: 60, d: 'Conserta a arma em qualquer lugar (60 pontos). Conserto de campo reduz o estado máximo da arma; bancada e comerciante não.' },
   // ---- corpo a corpo ----
   knife: { n: 'Faca de caça', ic: 'dagger', w: 1, h: 2, p: 2500, wt: .3, cat: 'branca', slot: 'melee', ml: { dmg: 22, rate: .42, reach: 26, spr: 'knife' } },
   pipe: { n: 'Cano de aço', ic: 'pipe', w: 1, h: 3, p: 1500, wt: 1.2, cat: 'branca', slot: 'melee', ml: { dmg: 26, rate: .6, reach: 32, spr: 'pipe' } },
@@ -37,6 +86,8 @@ const I = {
   a545: { n: 'Munição 5.45x39', ic: 'p:ammo_a545', w: 1, h: 1, p: 130, wt: .011, st: 60, cat: 'munição', am: '5.45x39' },
   a76239: { n: 'Munição 7.62x39', ic: 'p:ammo_a762', w: 1, h: 1, p: 160, wt: .016, st: 60, cat: 'munição', am: '7.62x39' },
   a76254: { n: 'Munição 7.62x54R', ic: 'p:ammo_a762r', w: 1, h: 1, p: 320, wt: .022, st: 40, cat: 'munição', am: '7.62x54R' },
+  a54518: { n: 'Munição 5.45x18 PSM', ic: 'p:ammo_a54518', w: 1, h: 1, p: 90, wt: .005, st: 60, cat: 'munição', am: '5.45x18' },
+  a939: { n: 'Munição 9x39', ic: 'p:ammo_a939', w: 1, h: 1, p: 420, wt: .023, st: 50, cat: 'munição', am: '9x39' },
   f1: { n: 'Granada F-1', ic: 'grenade', w: 1, h: 1, p: 9000, wt: .6, cat: 'granada', gr: { dmg: 140, r: 95 } },
   // ---- proteção ----
   hardhat: { n: 'Capacete de obra', ic: 'helm_hard', w: 2, h: 2, p: 3000, wt: .4, cat: 'proteção', slot: 'helm', ar: { cls: 1, dur: 25 } },
@@ -135,7 +186,8 @@ const I = {
   map_vos: { n: 'Mapa de Vostok-12', ic: 'p:map', w: 2, h: 1, p: 14000, wt: .05, cat: 'mapa', map: 'vostok', tint: 'hue-rotate(40deg)', d: 'Com ele no inventário, a tecla M mostra o mapa.' },
 };
 for (const k in I) { I[k].id = k; I[k].st = I[k].st || 1; }
-const AMMO_FOR = cal => Object.keys(I).find(k => I[k].am === cal);
+const AMMO_K = {}; for (const k in I) if (I[k].am && !AMMO_K[I[k].am]) AMMO_K[I[k].am] = k;
+const AMMO_FOR = cal => AMMO_K[cal];
 
 // ---------- tabelas de saque por tipo de contêiner ----------
 const LOOT = {
@@ -143,14 +195,14 @@ const LOOT = {
   geladeira: [['kasha', 3], ['tea', 2], ['coffee', 1], ['tushonka', 4], ['condmilk', 3], ['bread', 3], ['water', 4], ['lemon', 2], ['potato', 3], ['samogon', 1]],
   mesa: [['coffee', .6], ['tea', .4], ['rub', 4], ['cig', 3], ['matches', 2], ['photo', 2], ['tape', 2], ['watch', .5], ['docs', 0], ['map_les', .4], ['key_sov', .15], ['flashlight', .6]],
   caixa: [['kerosene', .6], ['kasha', 1], ['galocha', .2], ['firewood', 4], ['nails', 3], ['bolts', 3], ['scrap', 3], ['tape', 2], ['wires', 2], ['potato', 2], ['cloth', 2], ['fuel', .5]],
-  ferramentas: [['kerosene', 1], ['sewkit', .4], ['bolts', 4], ['nails', 4], ['tape', 3], ['wires', 3], ['scrap', 2], ['gunparts', .8], ['crowbar', .5], ['hatchet', .5], ['filter', .6], ['battery', .4]],
+  ferramentas: [['gunkit', .25], ['kerosene', 1], ['sewkit', .4], ['bolts', 4], ['nails', 4], ['tape', 3], ['wires', 3], ['scrap', 2], ['gunparts', .8], ['crowbar', .5], ['hatchet', .5], ['filter', .6], ['battery', .4]],
   medico: [['tourniquet', 1.5], ['splint', 1.5], ['antib', .8], ['impband', 1], ['surgkit', .15], ['bandage', 5], ['ai2', 2.5], ['pills', 3], ['stim', .6], ['medbox', .3], ['cloth', 2], ['filter', .8]],
-  militar: [['sobretudo', .35], ['coturno', .5], ['luvas_couro', .4], ['ushanka', .3], ['balaclava', .3], ['tourniquet', .5], ['splint', .4], ['primus', .2], ['a918', 3], ['a545', 2], ['a76239', 1.5], ['a12', 2], ['a76254', .6], ['f1', .7], ['makarov', .6], ['aks74u', .25], ['akm', .12], ['ssh68', .4], ['v6b2', .25], ['rig', .5], ['gp5', .4], ['dogtag', 1], ['gunparts', 1], ['racao', .7]],
+  militar: [['mag_ak30', 1.2], ['mag_ak545', 1], ['mag_pm', .8], ['mag_rpk45', .25], ['mag_svd', .2], ['kobra', .25], ['qch', .4], ['comp', .3], ['stock_fold', .3], ['tlight', .3], ['grip', .25], ['gunkit', .3], ['ak74', .12], ['sks', .2], ['aps', .12], ['rpk', .05], ['a939', .2], ['pso1', .06], ['pbs4', .05], ['sobretudo', .35], ['coturno', .5], ['luvas_couro', .4], ['ushanka', .3], ['balaclava', .3], ['tourniquet', .5], ['splint', .4], ['primus', .2], ['a918', 3], ['a545', 2], ['a76239', 1.5], ['a12', 2], ['a76254', .6], ['f1', .7], ['makarov', .6], ['aks74u', .25], ['akm', .12], ['ssh68', .4], ['v6b2', .25], ['rig', .5], ['gp5', .4], ['dogtag', 1], ['gunparts', 1], ['racao', .7]],
   cofre: [['rub', 5], ['usd', 3], ['chain', 2], ['watch', 2], ['docs', 0], ['labdocs', 0], ['key_post', .3]],
   eletronica: [['tube', 3], ['circuit', 2], ['wires', 3], ['battery', 1], ['tape', 2], ['flashlight', 1]],
-  corpo: [['tourniquet', .5], ['coffee', .6], ['tea', .5], ['luvas_la', .5], ['gorro', .4], ['rub', 3], ['a918', 2], ['a545', 1], ['bandage', 2], ['ai2', 1], ['tushonka', 1], ['water', 1], ['dogtag', 2], ['cig', 2], ['makarov', .3], ['map_les', .3], ['key_sov', .1]],
+  corpo: [['mag_pm', .8], ['mag_ak545', .5], ['mag_ak30', .4], ['mag_tt', .4], ['psm', .1], ['a54518', .4], ['tourniquet', .5], ['coffee', .6], ['tea', .5], ['luvas_la', .5], ['gorro', .4], ['rub', 3], ['a918', 2], ['a545', 1], ['bandage', 2], ['ai2', 1], ['tushonka', 1], ['water', 1], ['dogtag', 2], ['cig', 2], ['makarov', .3], ['map_les', .3], ['key_sov', .1]],
   colmeia: [['psicrystal', 3], ['gtissue', 3], ['implant', .4], ['alloy', .25]],
-  bolsa: [['kasha', 1], ['tea', 1], ['coffee', .8], ['primus', .3], ['luvas_la', .4], ['rub', 3], ['bandage', 2], ['water', 2], ['tushonka', 2], ['cig', 2], ['a918', 1.5], ['matches', 2], ['tape', 1], ['photo', 1]],
+  bolsa: [['mag_pm', .5], ['a54518', .3], ['kasha', 1], ['tea', 1], ['coffee', .8], ['primus', .3], ['luvas_la', .4], ['rub', 3], ['bandage', 2], ['water', 2], ['tushonka', 2], ['cig', 2], ['a918', 1.5], ['matches', 2], ['tape', 1], ['photo', 1]],
 };
 const CONT_KIND = { // nome, sprite, grade, nº de itens [min,max], tabela
   armario: { n: 'Armário', spr: 'wardrobe', g: [4, 4], k: [1, 3] }, geladeira: { n: 'Geladeira', spr: 'fridge', g: [3, 4], k: [1, 3] },
@@ -172,10 +224,12 @@ const FOES = {
 // ---------- comerciantes ----------
 const TRADERS = {
   volkov: {
-    n: 'Sargento Volkov', t: 'Intendente do cordão', look: { jacket: '#5a6340', pants: '#3f4532', hat: 'cap', armor: true }, buys: ['arma', 'branca', 'munição', 'proteção', 'equipamento', 'granada', 'escambo', 'roupa'], buyMul: .55,
+    n: 'Sargento Volkov', t: 'Intendente do cordão', look: { jacket: '#5a6340', pants: '#3f4532', hat: 'cap', armor: true }, buys: ['arma', 'branca', 'munição', 'pente', 'acessório', 'proteção', 'equipamento', 'granada', 'escambo', 'roupa'], buyMul: .55,
     intro: 'Vendo o que o exército "perdeu". Pagamento à vista, sem perguntas.',
     stock: [[1, 'makarov', 1.15], [1, 'a918', 1.2], [1, 'pipe', 1.1], [1, 'hatchet', 1.15], [1, 'izh81', 1.15], [1, 'a12', 1.2], [1, 'hardhat', 1.1], [1, 'rig', 1.2], [1, 'sacola', 1.2], [1, 'sobretudo', 1.2], [1, 'coturno', 1.2], [1, 'luvas_couro', 1.2], [2, 'ushanka', 1.2], [2, 'balaclava', 1.2], [3, 'parka', 1.25],
       [2, 'tokarev', 1.15], [2, 'a76225', 1.2], [2, 'aks74u', 1.2], [2, 'a545', 1.25], [2, 'ssh68', 1.2], [2, 'v6b2', 1.2], [2, 'mosin', 1.2], [2, 'a76254', 1.25], [2, 'mochila', 1.2],
+      [1, 'mag_pm', 1.2], [1, 'psm', 1.15], [1, 'a54518', 1.2], [1, 'mag_psm', 1.2], [1, 'stock_fold', 1.2], [2, 'mag_tt', 1.2], [2, 'mag_ak545', 1.2], [2, 'sks', 1.2], [2, 'ppsh', 1.2], [2, 'mag_ppsh35', 1.2], [2, 'stock_wood', 1.2], [2, 'qch', 1.2], [2, 'tlight', 1.2], [2, 'sup_pm', 1.25], [2, 'pu', 1.25],
+      [3, 'mag_ak30', 1.2], [3, 'mag_rpk45', 1.25], [3, 'mag_svd', 1.25], [3, 'ak74', 1.25], [3, 'aps', 1.25], [3, 'mag_aps', 1.2], [3, 'aps_stock', 1.25], [3, 'saiga', 1.25], [3, 'mag_saiga5', 1.2], [3, 'kobra', 1.25], [3, 'comp', 1.25], [3, 'grip', 1.25], [3, 'laser', 1.3], [3, 'pbs4', 1.3], [3, 'pso1', 1.3], [3, 'mag_bizon', 1.2],
       [3, 'akm', 1.25], [3, 'a76239', 1.25], [3, 'k6b7', 1.25], [3, 'v6b3', 1.3], [3, 'f1', 1.3], [3, 'rd54', 1.25], [3, 'bizon', 1.2], [3, 'svd', 1.3]],
   },
   irina: {
@@ -188,7 +242,7 @@ const TRADERS = {
   tolik: {
     n: 'Tolik Rato', t: 'Contrabandista', look: { jacket: '#3a3434', pants: '#2e2e33', hat: 'ushanka' }, buys: null, buyMul: .42, buyAlien: .7,
     intro: 'Compro tudo, vendo tudo. Coisas deles pago em dobro. Quase.',
-    stock: [[1, 'map_les', 1.2], [1, 'cig', 1.3], [1, 'matches', 1.3], [1, 'tape', 1.3], [1, 'nails', 1.3], [1, 'bolts', 1.3], [1, 'flashlight', 1.25], [1, 'samogon', 1.2], [1, 'knife', 1.2], [1, 'gorro', 1.25], [1, 'luvas_la', 1.25], [1, 'telogreika', 1.25], [1, 'primus', 1.25], [1, 'kerosene', 1.25], [1, 'sewkit', 1.25], [2, 'valenki', 1.25], [2, 'galocha', 1.25], [2, 'capa', 1.25],
+    stock: [[1, 'map_les', 1.2], [1, 'cig', 1.3], [1, 'matches', 1.3], [1, 'tape', 1.3], [1, 'nails', 1.3], [1, 'bolts', 1.3], [1, 'flashlight', 1.25], [1, 'samogon', 1.2], [1, 'knife', 1.2], [1, 'gorro', 1.25], [1, 'luvas_la', 1.25], [1, 'telogreika', 1.25], [1, 'primus', 1.25], [1, 'kerosene', 1.25], [1, 'sewkit', 1.25], [2, 'valenki', 1.25], [2, 'galocha', 1.25], [2, 'capa', 1.25], [1, 'gunkit', 1.25], [2, 'mag_ppsh71', 1.3], [2, 'mag_rpk545', 1.3], [3, 'mag_rpk75', 1.35], [3, 'mag_saiga8', 1.3], [3, 'mag_vss10', 1.3], [3, 'a939', 1.3], [3, 'pbs1', 1.35], [3, 'rpk', 1.3], [3, 'vss', 1.4],
       [2, 'key_sov', 1.3], [2, 'map_vos', 1.25], [2, 'wires', 1.3], [2, 'tube', 1.35], [2, 'fuel', 1.3], [2, 'crowbar', 1.2], [2, 'machete', 1.2],
       [3, 'key_post', 1.3], [3, 'circuit', 1.35], [3, 'battery', 1.3], [3, 'fireaxe', 1.2], [3, 'sledge', 1.2], [3, 'blueprint', 1.4]],
   },
@@ -252,6 +306,10 @@ const RECIPES = [
   { st: 'bancada', lv: 1, in: [['scrap', 1], ['firewood', 1]], out: ['a12', 20], t: 240 },
   { st: 'bancada', lv: 1, in: [['scrap', 1], ['bolts', 1], ['tape', 1]], out: ['primus', 1], t: 300 },
   { st: 'bancada', lv: 1, in: [['cloth', 2], ['nails', 1]], out: ['sewkit', 1], t: 90 },
+  { st: 'bancada', lv: 1, in: [['gunparts', 1], ['tape', 1], ['cloth', 1]], out: ['gunkit', 1], t: 300 },
+  { st: 'bancada', lv: 1, in: [['scrap', 1], ['bolts', 1]], out: ['a54518', 60], t: 240 },
+  { st: 'bancada', lv: 2, in: [['pipe', 1], ['cloth', 2], ['tape', 1]], out: ['sup_pm', 1], t: 420 },
+  { st: 'bancada', lv: 3, in: [['gunparts', 2], ['scrap', 2], ['bolts', 1]], out: ['a939', 40], t: 720 },
   { st: 'bancada', lv: 2, in: [['gunparts', 1], ['scrap', 2]], out: ['a545', 60], t: 480 },
   { st: 'bancada', lv: 2, in: [['gunparts', 1], ['scrap', 2], ['bolts', 1]], out: ['a76239', 60], t: 540 },
   { st: 'bancada', lv: 2, in: [['fuel', 1], ['bolts', 2], ['tape', 1]], out: ['f1', 2], t: 600 },

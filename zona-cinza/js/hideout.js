@@ -142,20 +142,20 @@ const HO = {
     // estande de tiro
     this.inRange = S.mods.tiro && P.x > RANGE.x0 && P.x < RANGE.x1 && P.y > RANGE.y0 && P.y < RANGE.y1;
     P.cd -= dt;
-    if (P.reload > 0 && (P.reload -= dt) <= 0) { const it = this.gun(); if (it) { const wp = I[it.k].wp, k = AMMO_FOR(wp.cal), n = Math.min(wp.mag - it.ammo, haveCount(k)); takeItems(k, n); it.ammo += n; AU.play('chamber'); gainSk('armas', 1); } }
+    if (P.reload > 0 && (P.reload -= dt) <= 0) { const it = this.gun(); if (it && GUN.holder(it)) { GUN.fill(it); AU.play('chamber'); gainSk('armas', 1); } }
     if (this.inRange && !ui) {
       const it = this.gun();
-      if (it && kp('KeyR')) { const wp = I[it.k].wp; if (it.ammo < wp.mag && haveCount(AMMO_FOR(wp.cal))) { P.reload = wp.reload * (1 - skl('armas') * .02) * (hasPerk('maos') ? .8 : 1); AU.play('reload'); } else toast('Sem munição para recarregar.'); }
+      if (it && kp('KeyR')) { const wp = I[it.k].wp; if (!GUN.holder(it)) toast('Sem pente na arma (inventário → Armeiro).'); else if (GUN.rounds(it) < GUN.cap(it) && haveCount(AMMO_FOR(wp.cal))) { P.reload = wp.reload * (1 - skl('armas') * .02) * (hasPerk('maos') ? .8 : 1); AU.play('reload'); } else toast('Sem munição para recarregar.'); }
       if (it && M.down && P.cd <= 0 && P.reload <= 0) {
         const wp = I[it.k].wp;
         if (wp.auto || M.click) {
-          if (it.ammo <= 0) { if (M.click) AU.play('click'); P.cd = .25; }
+          if (!GUN.pop(it)) { if (M.click) AU.play('click'); P.cd = .25; }
           else {
-            it.ammo--; P.cd = wp.rate; const [mx, my] = muzzlePos(P.x, P.y, P.aim, wp.cls, false);
-            const a = P.aim + (Math.random() - .5) * wp.spread * (1 - skl('mira') * .02) * Math.PI / 180, r = Wd.ray(mx, my, a, wp.range); let bestD = r.d, hit = -1;
+            P.cd = wp.rate; const [mx, my] = muzzlePos(P.x, P.y, P.aim, wp.cls, false), ws = GUN.stats(it);
+            const a = P.aim + (Math.random() - .5) * ws.spread * (M.rdown ? ws.ads * 2 : ws.hip) * (1 - skl('mira') * .02) * Math.PI / 180, r = Wd.ray(mx, my, a, ws.range); let bestD = r.d, hit = -1;
             TARGETS.forEach(([tx, ty], i) => { const t = rayRect(mx, my, Math.cos(a), Math.sin(a), tx - 8, ty - 36, 16, 26); if (t !== null && t < bestD) { bestD = t; hit = i; } });
             this.fx.push({ x0: mx, y0: my, x1: mx + Math.cos(a) * bestD, y1: my + Math.sin(a) * bestD, t: .07 });
-            AU.play(wp.cls === 'pistol' ? 'pistol' : wp.cls, .7);
+            AU.play(wp.cls === 'pistol' ? 'pistol' : wp.cls, ws.noise < 400 ? .25 : .7);
             if (hit >= 0) { this.tw[hit] = .4; AU.play('hit', .5); gainSk('mira', .6); }
           }
         }
@@ -208,7 +208,7 @@ const HO = {
         let col = s === this.near ? '#f3dca0' : '#bdb9a8'; if (s.k === 'st' && S.crafts[s.id] && S.clock >= S.crafts[s.id].end) col = '#bde39a';
         ctx.globalAlpha = clamp(1.6 - d / 110, .25, 1); label(name, sx, sy, col, 12); ctx.globalAlpha = 1;
       }
-      if (this.inRange) { const it = this.gun(); label(it ? `${I[it.k].n} ${it.ammo}/${I[it.k].wp.mag} · clique atira · R recarrega` : 'Equipe uma arma de fogo para treinar', cvs.width / 2, cvs.height - 50 * DPR, '#f3dca0', 13); }
+      if (this.inRange) { const it = this.gun(); label(it ? `${I[it.k].n} ${GUN.holder(it) ? GUN.rounds(it) + '/' + GUN.cap(it) : 'sem pente'} · clique atira · R recarrega o pente` : 'Equipe uma arma de fogo para treinar', cvs.width / 2, cvs.height - 50 * DPR, '#f3dca0', 13); }
     }
   },
   interact(s) {
@@ -242,6 +242,7 @@ const HO = {
     if (lv && ['bancada', 'medico', 'cozinha'].includes(id)) h += this.craftHTML(id, lv);
     if (id === 'agua' && lv) h += `<h3>Coletor</h3><p>${S.water.n} garrafa(s) prontas (máx. 3).</p><button data-act="water" ${S.water.n ? '' : 'disabled'}>Coletar</button>`;
     if (id === 'estoque') h += '<div class="row"><button data-act="stash">Abrir o depósito</button></div>';
+    if (id === 'bancada') h += `<h3>Armeiro</h3><p class="mut">Monte miras, silenciadores, coronhas, acessórios táticos e pentes; veja os números da arma e conserte${lv ? ' sem perder estado máximo' : ' (construa a bancada para consertar sem perda)'}.</p><div class="row"><button class="pri" data-act="gsopen">Abrir o armeiro</button></div>`;
     if (id === 'tiro' && lv) h += '<p>Entre no estande, equipe uma arma e atire nos alvos. Cada acerto treina Pontaria. A munição gasta é real.</p>';
     if (id === 'beliche') h += (lv ? `<p>Vida se recupera ${1 + lv}x mais rápido no abrigo.</p>` : '') + SV.sleepHTML();
     panel(`${M0.n}${lv ? ' · nível ' + lv : ' · não construído'}`, h, () => this.openStation(id), 'st:' + id);
@@ -286,7 +287,7 @@ const HO = {
   sellPrice(tr, it) {
     const T0 = TRADERS[tr], d = I[it.k];
     if (it.k === 'usd') return Math.round(it.n * d.p * .95);
-    let v = itemValue(it); if (d.wp && it.ammo) v += I[AMMO_FOR(d.wp.cal)].p * it.ammo;
+    const v = itemValue(it);
     const mul = d.cat === 'alienígena' && T0.buyAlien ? T0.buyAlien : T0.buyMul;
     return Math.max(1, Math.round(v * mul * (hasPerk('negociante') ? 1.08 : 1) * (1 + S.rep[tr] * .1)));
   },
@@ -303,7 +304,7 @@ const HO = {
   buy(tr, f, t) {
     const it = f.it, price = it.price;
     if (money() < price) { toast('Rublos insuficientes.', 'bad'); return false; }
-    const nw = JSON.parse(JSON.stringify(it)); nw.u = uid(); delete nw.price; nw.fir = false; nw.r = 0; if (nw.g) nw.g = newGrid(nw.g.w, nw.g.h);
+    const nw = JSON.parse(JSON.stringify(it)); reUid(nw); delete nw.price; nw.fir = false; nw.r = 0; if (nw.g) nw.g = newGrid(nw.g.w, nw.g.h);
     let ok = false; const d = I[nw.k];
     if (t && t.slot) { if (INV.slotAccepts(t.slot, nw) && !S.eq[t.slot]) { S.eq[t.slot] = nw; ok = true; } }
     else if (t && t.gid && t.gid !== 'other') { const g = INV.grids[t.gid]; if (g && INV.canHold(t.gid, nw)) { if (fits(g, t.x, t.y, d.w, d.h)) { g.items.push({ it: nw, x: t.x, y: t.y }); ok = true; } else ok = gridAdd(g, nw) === 0; } }
@@ -346,7 +347,16 @@ const HO = {
   raidSelect() {
     const sel = this.sel, P = S.eq, w = P.prim || P.sec, warn = [];
     if (!w) warn.push('Sem arma de fogo equipada.');
-    else { const wp = I[w.k].wp, k = AMMO_FOR(wp.cal), n = carryCount(k); if (w.ammo + n < wp.mag) warn.push(`Pouca munição ${CAL[wp.cal].n} (${w.ammo} na arma, ${n} na bagagem).`); }
+    else {
+      const wp = I[w.k].wp, n = GUN.avail(carryGrids(), wp.cal), inW = GUN.rounds(w);
+      if (!wp.internal) {
+        const mags = [S.pockets, S.eq.rig && S.eq.rig.g].filter(Boolean).reduce((a, g) => a + g.items.filter(e => I[e.it.k].mg && GUN.magFits(w, e.it) && e.it.rd).length, 0);
+        if (!w.mag) warn.push(`${I[w.k].n} está sem pente.`);
+        if (!mags) warn.push(`Nenhum pente extra carregado no colete ou nos bolsos para ${I[w.k].n}: R não terá o que trocar.`);
+        if (inW + n + mags * 5 < wp.mag) warn.push(`Pouca munição ${CAL[wp.cal].n}.`);
+      } else if (inW + n < wp.mag) warn.push(`Pouca munição ${CAL[wp.cal].n} (${inW} na arma, ${n} na bagagem).`);
+      if ((w.dur ?? 100) < 60) warn.push(`${I[w.k].n} está gasta (${Math.round(w.dur)}/100): vai travar mais. Conserte no armeiro.`);
+    }
     if (!findCarry(it => I[it.k].med)) warn.push('Nenhum remédio na bagagem.');
     if (S.hp < maxHp() * .6) warn.push('Você está ferido.'); if (S.en < 50 || S.hy < 50) warn.push('Você está com fome ou sede: coma e beba antes (dá +4 kg de carga acima de 70).');
     const wd = S.w; if (wd.fa || wd.fl) warn.push('Você tem uma fratura sem tratar.'); if (wd.inf >= 10) warn.push('Você está com infecção.'); if (wd.sprain) warn.push('Tornozelo torcido.');
@@ -384,7 +394,7 @@ Object.assign(ACT, {
   collect(id) {
     const c = S.crafts[id]; if (!c || S.clock < c.end) return; const r = RECIPES[c.r];
     const test = JSON.parse(JSON.stringify(S.stash)); if (addMany(test, r.out[0], r.out[1])) { toast('Depósito cheio.', 'bad'); return; }
-    addMany(S.stash, r.out[0], r.out[1]); delete S.crafts[id]; gainSk('artes', 6 + r.t / 60); gainXP(r.t / 6, 'abrigo');
+    if (I[r.out[0]].am) GUN.addAmmo(S.stash, r.out[0], r.out[1], 'A'); else addMany(S.stash, r.out[0], r.out[1]); delete S.crafts[id]; gainSk('artes', 6 + r.t / 60); gainXP(r.t / 6, 'abrigo');
     AU.play('pickup'); toast(`Produzido: ${I[r.out[0]].n} x${r.out[1]} (no depósito)`, 'good'); save(); HO.openStation(id);
   },
   water() { if (!S.water.n) return; const n = S.water.n; if (addMany(S.stash, 'water', n)) toast('Depósito cheio.', 'bad'); else { S.water.n = 0; toast(`+${n} garrafa(s) de água no depósito.`, 'good'); } save(); HO.openStation('agua'); },
