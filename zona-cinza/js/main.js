@@ -30,6 +30,7 @@ function starterKit() {
 }
 function save() { if (!S || GAME.mode === 'raid') return; S.t = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
 function saveForRaid() { S.t = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
+function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
 function loadSave() { try { const j = localStorage.getItem(SAVE_KEY); return j ? fixSave(JSON.parse(j)) : null; } catch (e) { return null; } }
 
 // ---------- personagem ----------
@@ -185,7 +186,7 @@ const MENU = {
   Wd: null, t: 0,
   show() {
     GAME.mode = 'menu'; setZoom(1); $('#menu').classList.remove('hidden'); $('#bhud').classList.add('hidden'); $('#hud').classList.add('hidden'); hint(null);
-    $('#b-cont').disabled = !localStorage.getItem(SAVE_KEY); AU.setAmb('menu');
+    $('#b-cont').disabled = !hasSave(); AU.setAmb('menu');
     if (!this.Wd) setTimeout(() => { this.Wd = buildLesnoye(); }, 60);
   },
   draw(dt) {
@@ -218,7 +219,7 @@ Object.assign(ACT, {
   continue() { S = loadSave(); if (!S) return; $('#menu').classList.add('hidden'); HO.enter(true); },
   newgame() {
     const go = () => { S = newSave(); starterKit(); save(); $('#menu').classList.add('hidden'); HO.enter(false); modal(INTRO, [['Entrar no abrigo', () => toast('Tab abre o inventário. A oficina fica embaixo, à esquerda: construa a bancada.'), 'pri']]); };
-    if (localStorage.getItem(SAVE_KEY)) modal('<h2>Novo jogo</h2><p>Isto apaga o progresso salvo. Continuar?</p>', [['Cancelar'], ['Apagar e começar', go, 'pri']]); else go();
+    if (hasSave()) modal('<h2>Novo jogo</h2><p>Isto apaga o progresso salvo. Continuar?</p>', [['Cancelar'], ['Apagar e começar', go, 'pri']]); else go();
   },
   howto() { modal(HOWTO); },
   closeinv() { INV.hide(); }, closepanel() { closePanel(); },

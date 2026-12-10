@@ -291,7 +291,7 @@ const INV = {
       case 'tostash': if (!this.toGrid(f, S.stash)) toast('Depósito cheio.'); break;
       case 'take': if (!this.quick(f)) toast('Sem espaço.'); break;
       case 'drop': dropToGround(f); break;
-      case 'trash': if (confirm(`Descartar ${d.n}?`)) this.detach(f); break;
+      case 'trash': modal(`<h2>Descartar</h2><p>Descartar ${d.n}? O item some de vez.</p>`, [['Cancelar'], ['Descartar', () => { this.detach(f); this.render(); if (typeof onInvChange === 'function') onInvChange(); }, 'pri']]); return;
       case 'info': this.inspect(it); return;
     }
     this.render(); if (typeof onInvChange === 'function') onInvChange();
