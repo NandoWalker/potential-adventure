@@ -24,11 +24,11 @@ const RAID = {
     INV.hide(); closePanel(); hint(null);
     S.stats.raids++; saveForRaid();
     setZoom(1); this.map = mapId; this.night = night; const Wd = this.Wd = MAP_BUILD[mapId](), sp = pick(Wd.spawns);
-    this.P = { x: sp.x, y: sp.y, aim: 0, moving: false, phase: 0, crouch: false, stam: maxStam(), bleed: 0, buffs: {}, psi: 0, hurt: 0, wslot: S.eq.prim ? 'prim' : S.eq.sec ? 'sec' : 'melee', cd: 0, reload: 0, use: null, swing: 0, bloom: 0, light: false, stepT: 0, ads: false, sprint: false };
+    this.P = { x: sp.x, y: sp.y, aim: 0, moving: false, phase: 0, crouch: false, stam: maxStam(), buffs: {}, psi: 0, hurt: 0, wslot: S.eq.prim ? 'prim' : S.eq.sec ? 'sec' : 'melee', cd: 0, reload: 0, use: null, swing: 0, bloom: 0, light: false, stepT: 0, ads: false, sprint: false };
     this.cam = { x: clamp(sp.x - VW / 2, 0, Wd.W * T - VW), y: clamp(sp.y - VH / 2, 0, Wd.H * T - VH) };
     this.exits = Wd.exits.filter(e => sp.exits.includes(e.id)).map(e => ({ ...e, paid: false }));
     Object.assign(this, { t: 0, timeLeft: MAPS[mapId].time, xp: {}, kills: 0, searchedN: 0, fx: [], parts: [], decals: [], proj: [], noises: [], extractT: 0, done: false, dying: 0, visit: {}, zoneT: 0,
-      shake: 0, red: 0, muzzle: 0, flowT: 0, waveT: night ? 100 : 150, showExits: 14, hudT: 0, searching: null, near: null, mapC: null, noAmmoTold: 0 });
+      shake: 0, red: 0, muzzle: 0, flowT: 0, waveT: night ? 100 : 150, showExits: 14, hudT: 0, searching: null, near: null, mapC: null, noAmmoTold: 0, fires: [], fireHeat: 0, fireDry: 0, clock0: S.clock });
     // bloqueios grandes (veículos, móveis) para a busca de caminho
     this.block = new Uint8Array(Wd.W * Wd.H);
     for (const c of Wd.cols) { if (c.w * c.h < 260) continue; for (let ty = Math.floor(c.y / T); ty <= Math.floor((c.y + c.h) / T); ty++) for (let tx = Math.floor(c.x / T); tx <= Math.floor((c.x + c.w) / T); tx++) { const cx = tx * T + 16, cy = ty * T + 16; if (Wd.inb(tx, ty) && cx > c.x && cx < c.x + c.w && cy > c.y && cy < c.y + c.h) this.block[Wd.idx(tx, ty)] = 1; } }
@@ -42,14 +42,14 @@ const RAID = {
       const tab = LOOT[pick(LOOSE)].filter(e => e[1] > 0); this.ground.push({ x: tx * T + rint(8, 24), y: ty * T + rint(12, 26), it: rollItem(wpick(tab)) });
     }
     // cinzentos
-    this.foes = []; const n0 = (mapId === 'vostok' ? 15 : 10) + (night ? 5 : 0);
+    this.foes = []; const n0 = Math.round(((mapId === 'vostok' ? 15 : 10) + (night ? 5 : 0)) * SV.dv('foes'));
     for (let i = 0; i < n0; i++) this.spawnFoe(null, 520);
     for (const ns of Wd.nests) for (let i = 0; i < 2; i++) this.spawnFoe(chance(.5) ? 'psi' : 'gray', 420, ns);
     if (mapId === 'vostok' && chance(.6)) this.spawnFoe('elder', 650);
     GAME.mode = 'raid'; GAME.paused = false;
     $('#bhud').classList.add('hidden'); $('#hud').classList.remove('hidden'); $('#summary').classList.add('hidden');
     AU.setAmb(night ? 'night' : 'raid');
-    toast(`${MAPS[mapId].n} · ${night ? 'noite' : 'dia'} — chegue a uma das saídas (canto superior direito).`);
+    toast(`${MAPS[mapId].n} · ${SV.stamp()} (${night ? 'noite' : 'dia'}, ${Math.round(SV.air())} °C) — chegue a uma das saídas (canto superior direito).`);
     if (night) toast(S.eq && findCarry(it => it.k === 'flashlight') ? 'L acende a lanterna.' : 'Está escuro. Uma lanterna ajudaria (L).');
   },
   fill(c) {
@@ -110,24 +110,32 @@ const RAID = {
     if (!ui) { ax = (kd('KeyD') || kd('ArrowRight') ? 1 : 0) - (kd('KeyA') || kd('ArrowLeft') ? 1 : 0); ay = (kd('KeyS') || kd('ArrowDown') ? 1 : 0) - (kd('KeyW') || kd('ArrowUp') ? 1 : 0); }
     if (!ui && (kp('KeyC') || kp('ControlLeft'))) { P.crouch = !P.crouch; AU.play('step', .4); }
     P.ads = !ui && M.rdown;
-    const wt = carryWeight(), cap = carryCap(), over = wt / cap, ms = maxStam();
+    const wt = carryWeight(), cap = carryCap(), over = wt / cap, band = SV.band(over), ms = maxStam(), gt = Wd.G(Math.floor(P.x / T), Math.floor(P.y / T)), wade = gt === G.WATER;
+    this.band = band; this.gt = gt;
     P.moving = !!(ax || ay);
-    P.sprint = P.moving && kd('ShiftLeft') && P.stam > 4 && over < 1.25 && !P.ads && !P.use && !P.reload && !ui;
+    P.sprint = P.moving && kd('ShiftLeft') && P.stam > 4 && band < 2 && SV.canSprint() && !wade && !P.ads && !P.use && !P.reload && !ui;
     if (P.sprint && P.crouch) P.crouch = false;
     let spd = P.sprint ? 152 : P.crouch ? 50 : 92;
-    if (P.ads) spd *= .6; if (P.use) spd *= .45; if (over > 1) spd *= Math.max(.45, 1 - (over - 1) * .9); if (P.buffs.stim > 0) spd *= 1.1; if (S.en <= 0 || S.hy <= 0) spd *= .85;
-    if (P.sprint && !(P.buffs.stim > 0)) P.stam -= 17 * dt; else P.stam = Math.min(ms, P.stam + (P.moving ? 8 : 14) * dt);
+    if (P.ads) spd *= .6; if (P.use) spd *= .45; if (band === 2) spd *= .8; if (band === 3) spd *= .5; if (wade) spd *= .55; spd *= SV.speedMul();
+    if (P.buffs.stim > 0) spd *= 1.1; if (S.en <= 0 || S.hy <= 0) spd *= .85;
+    const regen = (band >= 3 ? 0 : band === 2 ? .7 : 1) * (S.fat > 85 ? .4 : S.fat > 60 ? .7 : 1) * (S.w.inf >= 30 ? .8 : 1);
+    if (P.sprint && !(P.buffs.stim > 0)) P.stam -= 17 * (band === 1 ? 1.25 * (1 - skl('vigor') * .02) : 1) * dt; else P.stam = Math.min(ms, P.stam + (P.moving ? 8 : 14) * regen * dt);
     if (P.moving) {
       const l = Math.hypot(ax, ay); Wd.move(P, ax / l * spd * dt, ay / l * spd * dt, 6); P.phase += dt * spd / 14;
-      if (P.sprint) gainSk('resist', .5 * dt); if (P.crouch) gainSk('furt', .45 * dt); if (over > .7) gainSk('forca', .25 * dt);
+      if (P.sprint) gainSk('resist', .5 * dt); if (P.crouch) gainSk('furt', .45 * dt); if (band >= 1) gainSk('vigor', .25 * dt);
+      if (!S.w.sprain && ROUGH.includes(gt) && ((P.sprint && band >= 1) || band >= 2) && chance(dt * .006 * SV.dv('inj') * (1 - skl('vigor') * .04))) {
+        S.w.sprain = 1; S.hp -= 3; S.w.pain = Math.max(S.w.pain, 25); AU.play('hurt', .6); toast('Você torceu o tornozelo! Bandagem resolve.', 'bad');
+      }
       if ((P.stepT -= dt * spd / 92) <= 0) {
-        P.stepT = .36; const gt = Wd.G(Math.floor(P.x / T), Math.floor(P.y / T));
+        P.stepT = .36;
         const snd = gt === G.FWOOD ? 'stepwood' : [G.ROAD, G.FCONC, G.FTILE, G.FLINO, G.GRAVEL, G.RAIL].includes(gt) ? 'stephard' : 'step';
         AU.play(snd, P.crouch ? .2 : P.sprint ? .8 : .45);
-        this.noise(P.x, P.y, (P.sprint ? 300 : P.crouch ? 55 : 150) * (1 - skl('furt') * .02) * (hasPerk('sombra') ? .7 : 1));
+        if (wade) for (let i = 0; i < 5; i++) this.parts.push({ x: P.x + rnd(-6, 6), y: P.y + rnd(-1, 2), z: 1, vx: rnd(-20, 20), vy: rnd(-8, 8), vz: rnd(10, 30), t: rnd(.2, .4), col: '#9ab8c8', s: 1 });
+        this.noise(P.x, P.y, (P.sprint ? 300 : P.crouch ? 55 : 150) * (1 - skl('furt') * .02) * (hasPerk('sombra') ? .7 : 1) * [1, 1.15, 1.3, 1.4][band] * (wade ? 1.4 : 1));
       }
     }
-    if (!ui) P.aim = Math.atan2(M.wy - (P.y - 11), M.wx - P.x) + (P.psi > 0 ? Math.sin(this.t * 3.1) * .09 * Math.min(1, P.psi) : 0);
+    const sw = SV.sway() + (P.psi > 0 ? .09 * Math.min(1, P.psi) : 0);
+    if (!ui) P.aim = Math.atan2(M.wy - (P.y - 11), M.wx - P.x) + (sw ? (Math.sin(this.t * 1.7) * .7 + Math.sin(this.t * 4.3) * .3) * sw : 0);
     // ---- armas ----
     if (!ui) {
       const sw = s => { if (S.eq[s] && P.wslot !== s) { P.wslot = s; P.reload = 0; P.cd = Math.max(P.cd, .3); AU.play('chamber', .5); } };
@@ -137,7 +145,7 @@ const RAID = {
     if (!S.eq[P.wslot]) P.wslot = S.eq.prim ? 'prim' : S.eq.sec ? 'sec' : 'melee';
     P.cd -= dt; P.swing = Math.max(0, P.swing - dt); P.bloom = Math.max(0, P.bloom - dt * 9);
     if (P.reload > 0 && (P.reload -= dt) <= 0) this.finishReload();
-    if (P.use && (P.use.t -= dt) <= 0) { const it = P.use.it; P.use = null; if (locateItem(it)) applyItem(it); }
+    if (P.use && (P.use.t -= dt) <= 0) { const u = P.use; P.use = null; if (u.fn) u.fn(); else if (locateItem(u.it)) applyItem(u.it); }
     if (!ui && !P.use) {
       const it = this.weapon(), d = it && I[it.k];
       if (kp('KeyR')) this.startReload();
@@ -158,11 +166,13 @@ const RAID = {
     for (const c of this.conts) { const d = dist(P.x, P.y, c.x, c.y + 4); if (d < bd) { bd = d; this.near = { k: 'c', c }; } }
     for (const g of this.ground) { const d = dist(P.x, P.y, g.x, g.y); if (d < Math.min(bd, 30)) { bd = d; this.near = { k: 'g', g }; } }
     let inEx = null; for (const ex of this.exits) if (P.x > ex.x && P.x < ex.x + ex.w && P.y > ex.y && P.y < ex.y + ex.h) inEx = ex;
+    const nf = SV.fireTick(dt, this); if (nf && (!this.near || bd > 30)) this.near = { k: 'fire', f: nf };
     if (inEx && inEx.pay && !inEx.paid) this.near = { k: 'pay', ex: inEx };
     if (!ui && this.near) {
       const n = this.near; let h;
       if (n.k === 'c') h = n.c.lock && !hasKey(n.c.lock) ? `🔒 ${n.c.name} · precisa de ${keyName(n.c.lock)}` : `<b>E</b> ${n.c.searched ? 'Abrir' : 'Vasculhar'}: ${n.c.name}`;
       else if (n.k === 'g') h = `<b>E</b> Pegar ${I[n.g.it.k].n}${n.g.it.n > 1 ? ' x' + n.g.it.n : ''} · <b>Tab</b> ver o chão`;
+      else if (n.k === 'fire') h = `<b>E</b> ${n.f.kind === 'fogueira' ? 'Fogueira' : 'Fogareiro'}: cozinhar · ${Math.ceil(n.f.t)} s`;
       else h = `<b>E</b> Pagar ${fmt(n.ex.pay)} ₽ (${n.ex.n})`;
       hint(h);
     } else hint(null);
@@ -173,7 +183,7 @@ const RAID = {
       if (!INV.open || INV.other?.grid !== c.grid) this.searching = null;
       else if (dist(P.x, P.y, c.x, c.y) > 64) { INV.hide(); this.searching = null; }
       else if (!c.searched) {
-        c.revealT = (c.revealT || 0) + dt * (1 + skl('busca') * .03) * (hasPerk('faro') ? 1.35 : 1);
+        c.revealT = (c.revealT || 0) + dt * (1 + skl('busca') * .03) * (hasPerk('faro') ? 1.35 : 1) * (band >= 3 ? .6 : 1);
         while (c.revealT >= .85) {
           c.revealT -= .85; const h = c.grid.items.find(e => e.it.hidden);
           if (!h) { c.searched = true; this.searchedN++; gainXP(20, 'busca'); if (INV.other) INV.other.sub = ''; INV.render(); break; }
@@ -188,14 +198,12 @@ const RAID = {
     } else this.extractT = 0;
     this.inEx = inEx;
     // ---- vitais ----
-    const metab = 1 - skl('metab') * .02;
-    S.en = Math.max(0, S.en - dt * .055 * metab); S.hy = Math.max(0, S.hy - dt * .075 * metab * (P.sprint ? 1.6 : 1));
-    if (S.en <= 0 || S.hy <= 0) S.hp -= .25 * dt;
-    if (P.bleed) { S.hp -= .7 * dt; if (Math.random() < dt * 2) this.decal(P.x + rnd(-4, 4), P.y + rnd(-2, 3), rnd(1.5, 3), '#5a1a14', .8); }
+    SV.raidTick(dt, P, { inside: Wd.inside(P.x, P.y) >= 0, gt, band, fireHeat: this.fireHeat, fireDry: this.fireDry });
+    if ((S.w.hb || S.w.lb) && Math.random() < dt * (S.w.hb ? 4 : 1.5)) this.decal(P.x + rnd(-4, 4), P.y + rnd(-2, 3), rnd(1.5, 3), '#5a1a14', .8);
     for (const k in P.buffs) P.buffs[k] = Math.max(0, P.buffs[k] - dt);
     if (P.buffs.regen > 0) S.hp = Math.min(maxHp(), S.hp + 1.2 * dt);
     P.psi = Math.max(0, P.psi - dt); P.hurt = Math.max(0, P.hurt - dt);
-    if (S.hp <= 0) { this.die(this.lastHit || 'Você morreu.'); return; }
+    if (S.hp <= 0) { this.die(this.lastHit || (S.w.hb || S.w.lb ? 'Você sangrou até morrer.' : S.heat < 12 ? 'Você morreu de frio.' : S.w.inf >= 70 ? 'A infecção venceu.' : 'Você morreu.')); return; }
     if (S.hp < maxHp() * .25 && (this.heartT = (this.heartT || 0) - dt) <= 0) { this.heartT = .9; AU.play('heart', .6); }
     // ---- zonas (missões e nomes) ----
     if ((this.zoneT -= dt) <= 0) {
@@ -203,7 +211,7 @@ const RAID = {
       for (const z of Wd.zones) if (P.x > z.x && P.x < z.x + z.w && P.y > z.y && P.y < z.y + z.h && !this.visit[z.id]) { this.visit[z.id] = 1; toast(`<span class="mut">Local:</span> ${z.name}`); questProgress('visit', { map: this.map, zone: z.id }); }
     }
     // ---- ondas ----
-    if ((this.waveT -= dt) <= 0) { this.waveT = rnd(110, 170) * (this.night ? .75 : 1); if (this.foes.length < 26) { const nb = Wd.nests.length && chance(.6) ? pick(Wd.nests) : null; for (let i = 0, n = rint(2, 3); i < n; i++) this.spawnFoe(null, 560, nb); } }
+    if ((this.waveT -= dt) <= 0) { this.waveT = rnd(110, 170) * (this.night ? .75 : 1) / SV.dv('foes'); if (this.foes.length < 26) { const nb = Wd.nests.length && chance(.6) ? pick(Wd.nests) : null; for (let i = 0, n = rint(2, 3); i < n; i++) this.spawnFoe(null, 560, nb); } }
     // ---- inimigos ----
     if ((this.flowT -= dt) <= 0) { this.flowT = .3; this.computeFlow(); }
     for (const nz of this.noises) for (const e of this.foes) if (e.st !== 'chase' && dist(e.x, e.y, nz.x, nz.y) < nz.r * FOES[e.type].hear) { e.st = 'search'; e.tgt = { x: nz.x + rnd(-30, 30), y: nz.y + rnd(-30, 30) }; e.searchT = 10; }
@@ -312,7 +320,7 @@ const RAID = {
       const r = Math.random(); let blocked = false;
       if (r < .15 && S.eq.helm && S.eq.helm.dur > 0) { const a = I[S.eq.helm.k].ar; S.eq.helm.dur = Math.max(0, S.eq.helm.dur - dmg * .5); dmg *= 1 - a.cls * .15; blocked = true; }
       else if (r < .72 && S.eq.armor && S.eq.armor.dur > 0) { const a = I[S.eq.armor.k].ar; S.eq.armor.dur = Math.max(0, S.eq.armor.dur - dmg * .4); dmg *= 1 - a.cls * .12; blocked = true; }
-      if (!P.bleed && chance(blocked ? .08 : .35)) { P.bleed = 1; toast('Você está sangrando! Use uma bandagem (H).', 'bad'); }
+      SV.injure(kind, dmg, blocked);
       AU.play('hurt'); this.blood(P.x, P.y - 10, 6, ['#6a1d16', '#4a140f']);
     }
     S.hp -= dmg; P.hurt = .3; this.shake = Math.min(8, this.shake + 4); this.red = Math.min(1, this.red + .5); this.lastHit = msg;
@@ -338,7 +346,7 @@ const RAID = {
     if (it.ammo <= 0) { if (M.click) { AU.play('click'); if (this.t - this.noAmmoTold > 3) { this.noAmmoTold = this.t; toast('Arma vazia — R recarrega.'); } } P.cd = .25; return; }
     it.ammo--; P.cd = wp.rate;
     const [mx, my] = muzzlePos(P.x, P.y, P.aim, wp.cls, P.crouch);
-    const spread = wp.spread * (P.moving ? 1.5 : 1) * (P.crouch ? .75 : 1) * (P.ads ? .5 : 1) * (1 - skl('mira') * .02) * (hasPerk('olho') ? .85 : 1) + P.bloom + (P.psi > 0 ? 4 : 0);
+    const spread = wp.spread * (P.moving ? 1.5 : 1) * (P.crouch ? .75 : 1) * (P.ads ? .5 : 1) * (1 - skl('mira') * .02) * (hasPerk('olho') ? .85 : 1) * SV.spreadMul() + P.bloom + (P.psi > 0 ? 4 : 0);
     P.bloom = Math.min(12, P.bloom + wp.recoil * .55);
     let hit = false;
     for (let i = 0, n = wp.pellets || 1; i < n; i++) {
@@ -357,7 +365,7 @@ const RAID = {
   swing(quick) {
     const P = this.P; if (P.cd > 0 && !quick) return; if (quick && P.cd > 0) return;
     const it = S.eq.melee, ml = it ? I[it.k].ml : { dmg: 9, rate: .5, reach: 20 };
-    P.cd = ml.rate; P.swing = .25; P.swingK = it ? ml.spr : null; AU.play('swing'); this.noise(P.x, P.y, 80);
+    P.cd = ml.rate * SV.meleeMul(); P.swing = .25; P.swingK = it ? ml.spr : null; AU.play('swing'); this.noise(P.x, P.y, 80);
     let best = null, bd = 1e9;
     for (const e of this.foes) { const d = dist(P.x, P.y, e.x, e.y); if (d > ml.reach + 14) continue; const a = Math.atan2(e.y - 9 - (P.y - 11), e.x - P.x); if (Math.abs(angDiff(P.aim, a)) < 1.05 && d < bd) { bd = d; best = e; } }
     if (best) { this.hitFoe(best, ml.dmg * (1 + skl('forca') * .02), P.aim); gainSk('forca', 1.5); AU.play('hit', .8); this.shake = Math.min(6, this.shake + 2); }
@@ -366,7 +374,7 @@ const RAID = {
     const P = this.P, it = this.weapon(); if (!it || !I[it.k].wp || P.reload > 0) return; const wp = I[it.k].wp;
     if (it.ammo >= wp.mag) return; const k = AMMO_FOR(wp.cal);
     if (!carryCount(k)) { toast(`Sem munição ${CAL[wp.cal].n} na bagagem.`, 'bad'); AU.play('deny'); return; }
-    P.reload = P.reloadMax = wp.reload * (1 - skl('armas') * .02) * (hasPerk('maos') ? .8 : 1); AU.play('reload');
+    P.reload = P.reloadMax = wp.reload * (1 - skl('armas') * .02) * (hasPerk('maos') ? .8 : 1) * SV.reloadMul(); AU.play('reload');
   },
   finishReload() {
     const it = this.weapon(); if (!it || !I[it.k].wp) return; const wp = I[it.k].wp, k = AMMO_FOR(wp.cal), n = Math.min(wp.mag - it.ammo, carryCount(k));
@@ -374,7 +382,7 @@ const RAID = {
   },
   throwGrenade() {
     const P = this.P; if (!carryCount('f1')) { toast('Sem granadas.'); return; } if (P.cd > 0) return;
-    carryTake('f1', 1); const d = Math.min(240, dist(P.x, P.y, M.wx, M.wy)), a = Math.atan2(M.wy - P.y, M.wx - P.x), v = d * 1.9;
+    carryTake('f1', 1); gainSk('forca', 1); const d = Math.min(240 * (1 + skl('forca') * .03) * (S.w.fa ? .7 : 1), dist(P.x, P.y, M.wx, M.wy)), a = Math.atan2(M.wy - P.y, M.wx - P.x), v = d * 1.9;
     this.proj.push({ k: 'gren', x: P.x, y: P.y - 4, z: 10, vz: 120, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 2.2 }); P.cd = .6; AU.play('throw');
   },
   explode(x, y) {
@@ -385,13 +393,23 @@ const RAID = {
     const dp = dist(x, y, this.P.x, this.P.y); if (dp < R && this.Wd.los(x, y - 4, this.P.x, this.P.y - 6)) this.hurtPlayer(D * .7 * (1 - dp / R), 'boom', 'A sua própria granada.');
   },
   quickHeal() {
-    const P = this.P;
-    const f = P.bleed ? findCarry(it => it.k === 'bandage') || findCarry(it => it.k === 'medbox') : S.hp < maxHp() - 1 ? findCarry(it => it.k === 'ai2') || findCarry(it => it.k === 'medbox') || findCarry(it => it.k === 'bandage') : null;
-    if (!f) { toast(P.bleed ? 'Sem bandagens.' : S.hp >= maxHp() - 1 ? 'Vida cheia.' : 'Sem remédios.'); return; }
-    this.startUse(f.it);
+    const w = S.w, fc = ks => { for (const k of ks) { const f = findCarry(it => it.k === k); if (f) return f; } return null; };
+    // ordem: hemorragia → sangramento → fratura → torção → vida
+    const steps = [
+      [w.hb, ['tourniquet', 'surgkit', 'medbox'], 'Hemorragia e nada para conter: torniquete, kit cirúrgico ou estojo médico.'],
+      [w.lb, ['bandage', 'impband', 'medbox', 'surgkit'], 'Sem bandagens.'],
+      [w.fl || w.fa, ['splint', 'surgkit'], 'Sem tala para a fratura.'],
+      [w.sprain, ['bandage', 'impband'], 'Sem bandagem para a torção.'],
+      [S.hp < maxHp() - 1, ['ai2', 'medbox', 'surgkit', 'bandage'], 'Sem remédios.'],
+    ];
+    let miss = null;
+    for (const [need, ks, msg] of steps) { if (!need) continue; const f = fc(ks); if (f) { this.startUse(f.it); return; } miss = miss || msg; }
+    toast(miss || 'Nada para tratar.', miss ? 'bad' : '');
   },
-  startUse(it) {
-    const d = I[it.k], base = d.med ? d.med.time : d.fd ? d.fd.time : 1, P = this.P;
+  startUse(it, o = null) {
+    const P = this.P;
+    if (o) { P.use = { it, t: o.t, max: o.t, name: o.name, fn: o.fn }; P.reload = 0; AU.play('search', .4); return; }
+    const d = I[it.k], base = d.med ? d.med.time : d.fd ? d.fd.time : 1;
     P.use = { it, t: base * (d.med ? (1 - skl('medic') * .02) * (hasPerk('cirurgiao') ? .7 : 1) : 1), max: 0, name: d.n }; P.use.max = P.use.t; P.reload = 0;
     AU.play(d.fd ? 'eat' : 'heal', .5);
   },
@@ -404,6 +422,7 @@ const RAID = {
       INV.show({ title: c.name, sub: c.searched ? (c.grid.items.length ? '' : 'vazio') : 'vasculhando…', grid: c.grid, onClose: () => { this.searching = null; } });
       AU.play('search');
     } else if (n.k === 'g') this.pickUp(n.g);
+    else if (n.k === 'fire') SV.firePanel(n.f);
     else if (n.k === 'pay') { const ex = n.ex; if (carryCount('rub') < ex.pay) { toast(`Você precisa de ${fmt(ex.pay)} ₽ na bagagem.`, 'bad'); AU.play('deny'); return; } carryTake('rub', ex.pay); ex.paid = true; AU.play('coins'); toast(`${ex.n}: pago. Espere no local.`, 'good'); }
   },
   pickUp(gi) {
@@ -438,21 +457,24 @@ const RAID = {
   },
   die(msg) { if (this.dying || this.done) return; this.dying = 1.6; this.deathMsg = msg; AU.play('death'); INV.hide(); closePanel(); hint(null); },
   finish(kind, msg) {
-    if (this.done) return; this.done = true; INV.hide(); hint(null); $('#mapov').classList.add('hidden'); this.P.bleed = 0;
+    if (this.done) return; this.done = true; INV.hide(); closePanel(); hint(null); $('#mapov').classList.add('hidden');
     let firV = 0, firN = 0; const walk = g => { for (const e of g.items) { delete e.it.hidden; if (e.it.fir) { firV += itemValue(e.it); firN++; } if (e.it.g) walk(e.it.g); } };
     for (const g of carryGrids()) walk(g); for (const s in S.eq) if (S.eq[s] && S.eq[s].fir) { firV += itemValue(S.eq[s]); firN++; }
     let title, cls;
     if (kind === 'extract') { title = 'Sobreviveu'; cls = 'good'; }
     else {
-      const pouch = S.eq.pouch; for (const s in S.eq) S.eq[s] = null; S.eq.pouch = pouch; S.pockets.items = [];
+      const rule = S.diff.death || 'pouch', keep = rule === 'equip' ? ['hat', 'helm', 'mask', 'coat', 'armor', 'gloves', 'boots', 'pouch', 'prim', 'sec', 'melee'] : rule === 'clothes' ? [...CLOTH_SLOTS, 'pouch'] : ['pouch'];
+      for (const s in S.eq) if (!keep.includes(s)) S.eq[s] = null; S.pockets.items = [];
+      this.lostText = { pouch: 'perdido (fica o bolso seguro)', clothes: 'perdido (ficam as roupas e o bolso seguro)', equip: 'bagagem perdida (fica o que estava vestido e as armas)' }[rule];
       title = kind === 'mia' ? 'Desaparecido' : 'Morto em ação'; cls = 'bad'; S.hp = maxHp() * .35; S.en = Math.max(S.en, 25); S.hy = Math.max(S.hy, 25);
+      S.w = newWounds(); S.heat = 100; S.wet = 0; S.fat = Math.max(S.fat, 50);
       if (kind === 'mia') S.stats.mia++; else S.stats.deaths++;
     }
-    S.hp = Math.max(1, S.hp);
+    S.hp = Math.max(1, S.hp); const raidMin = S.clock - this.clock0; SV.advance(TRAVEL_MIN, { travel: true });
     const xpT = Object.values(this.xp).reduce((a, b) => a + b, 0), m = Math.floor(this.t / 60), s = Math.floor(this.t % 60);
-    $('#sum-body').innerHTML = `<div class="big ${cls}">${title}</div><p class="mut">${MAPS[this.map].n} · ${this.night ? 'noite' : 'dia'} · ${m} min ${String(s).padStart(2, '0')} s</p>${msg ? `<p>${esc(msg)}</p>` : ''}
+    $('#sum-body').innerHTML = `<div class="big ${cls}">${title}</div><p class="mut">${MAPS[this.map].n} · ${this.night ? 'noite' : 'dia'} · ${m} min ${String(s).padStart(2, '0')} s · na zona ${SV.dur(raidMin)} · de volta: ${SV.stamp()}</p>${msg ? `<p>${esc(msg)}</p>` : ''}
       <div class="sumgrid"><div class="stat"><span>Cinzentos abatidos</span><b>${this.kills}</b></div><div class="stat"><span>Contêineres vasculhados</span><b>${this.searchedN}</b></div>
-      ${kind === 'extract' ? `<div class="stat"><span>Itens da zona trazidos</span><b>${firN}</b></div><div class="stat"><span>Valor estimado</span><b>${fmt(firV)} ₽</b></div>` : '<div class="stat"><span>Equipamento</span><b class="bad">perdido</b></div><div class="stat"><span>Bolso seguro</span><b class="good">mantido</b></div>'}
+      ${kind === 'extract' ? `<div class="stat"><span>Itens da zona trazidos</span><b>${firN}</b></div><div class="stat"><span>Valor estimado</span><b>${fmt(firV)} ₽</b></div>` : `<div class="stat"><span>Equipamento</span><b class="bad">${this.lostText}</b></div>`}
       ${Object.entries(this.xp).map(([k, v]) => `<div class="stat"><span>XP · ${k}</span><b>${fmt(v)}</b></div>`).join('')}<div class="stat"><span>XP total</span><b class="am">${fmt(xpT)}</b></div></div>
       <div class="mrow"><button class="pri" data-act="sumclose">Voltar ao abrigo</button></div>`;
     $('#summary').classList.remove('hidden'); $('#hud').classList.add('hidden');
@@ -487,15 +509,14 @@ const RAID = {
     const ex = $('#h-exits'); ex.style.opacity = this.showExits > 0 || kd('KeyO') ? 1 : 0;
     ex.innerHTML = '<div class="mut" style="font-size:11px">SAÍDAS (O)</div>' + this.exits.map(e => `<div>${e.n}${e.key ? ` <span class="${hasKey(e.key) ? 'good' : 'bad'}">· chave</span>` : ''}${e.pay ? ` <span class="am">· ${fmt(e.pay)} ₽</span>` : ''}</div>`).join('');
     const bar = (s, v) => { $(`#h-vit .${s} i`).style.width = clamp(v * 100, 0, 100) + '%'; };
-    bar('hp', S.hp / mh); bar('en', S.en / 100); bar('hy', S.hy / 100); bar('st', P.stam / maxStam());
+    bar('hp', S.hp / mh); bar('st', P.stam / maxStam());
     $('#h-vit .hp span').textContent = `Vida ${Math.ceil(S.hp)}`;
-    const st = []; if (P.bleed) st.push('<span class="b">Sangrando</span>'); if (P.psi > 0) st.push('<span class="p">Mente atordoada</span>'); if (P.buffs.psiImm > 0) st.push(`<span class="p">Imune ${Math.ceil(P.buffs.psiImm)}s</span>`);
-    if (P.buffs.regen > 0) st.push('<span class="g">Regenerando</span>'); if (P.buffs.stim > 0) st.push('<span class="g">Estimulado</span>'); if (carryWeight() > carryCap()) st.push('<span class="y">Sobrecarregado</span>');
-    if (S.en < 15) st.push('<span class="y">Fome</span>'); if (S.hy < 15) st.push('<span class="y">Sede</span>'); if (P.crouch) st.push('<span>Agachado</span>'); if (P.light) st.push('<span>Lanterna</span>');
-    const sh = st.join(''); if ($('#h-status').innerHTML !== sh) $('#h-status').innerHTML = sh;
+    const sh = SV.chipsHTML(true) + (P.crouch ? '<span>Agachado</span>' : '') + (P.light ? '<span>Lanterna</span>' : '');
+    if (this.chipsH !== sh) { this.chipsH = sh; $('#h-status').innerHTML = sh; }
+    const ck = `${SV.stamp()} · ${Math.round(SV.air(S.clock, this.Wd.inside(P.x, P.y) >= 0))} °C`; if ($('#h-clock').textContent !== ck) $('#h-clock').textContent = ck;
     $('#h-wn').textContent = d ? d.n : 'Mãos vazias';
     if (d && d.wp) { const k = AMMO_FOR(d.wp.cal); $('#h-ammo').innerHTML = `${it.ammo}<small> / ${carryCount(k)}</small>`; } else $('#h-ammo').innerHTML = '<small>corpo a corpo</small>';
-    $('#h-wt').textContent = `${carryWeight().toFixed(1)} / ${carryCap()} kg${carryCount('f1') ? ` · granadas ${carryCount('f1')}` : ''}`;
+    const bd = SV.band(carryWeight() / carryCap()); $('#h-wt').innerHTML = `<span class="w${bd}">${carryWeight().toFixed(1)} / ${carryCap()} kg · ${SV.BAND[bd][0].toLowerCase()}</span>${carryCount('f1') ? ` · granadas ${carryCount('f1')}` : ''}`;
     const pr = $('#h-prog');
     if (P.use || P.reload > 0) { pr.classList.remove('hidden'); const f = P.use ? 1 - P.use.t / P.use.max : 1 - P.reload / P.reloadMax; pr.querySelector('i').style.width = clamp(f * 100, 0, 100) + '%'; pr.querySelector('span').textContent = P.use ? P.use.name : 'Recarregando…'; }
     else pr.classList.add('hidden');
@@ -510,11 +531,15 @@ const RAID = {
     const cam = { x: this.cam.x + (Math.random() - .5) * this.shake + (P.psi > 0 ? Math.sin(this.t * 2.3) * 3 * P.psi : 0), y: this.cam.y + (Math.random() - .5) * this.shake };
     const ox = -Math.floor(cam.x), oy = -Math.floor(cam.y), ents = [], inB = Wd.inside(P.x, P.y);
     for (const c of this.conts) if (c.corpse) ents.push({ y: c.y - 6, draw: g => { const F = grayFrame(c.corpse.type, 0, 0, false); g.save(); g.translate(Math.round(c.x), Math.round(c.y - 4)); g.rotate(c.corpse.rot); g.drawImage(F.c, -F.ox + 4, -F.oy + 6); g.restore(); } });
+    for (const f of this.fires) ents.push({ y: f.y, draw: g => SV.drawFire(g, f, this.t) });
     for (const gi of this.ground) ents.push({ y: gi.y - 2, draw: g => { const ic = groundIcon(gi.it); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(gi.x - ic.width / 2 + 1, gi.y - 2, ic.width - 2, 3); g.drawImage(ic, Math.round(gi.x - ic.width / 2), Math.round(gi.y - ic.height)); if (this.near && this.near.g === gi) { g.fillStyle = `rgba(255,230,150,${.5 + Math.sin(this.t * 8) * .3})`; g.fillRect(Math.round(gi.x) - 1, Math.round(gi.y - ic.height - 5), 2, 2); } } });
     for (const e of this.foes) if (e.va > .03) ents.push({ y: e.y, draw: g => { g.globalAlpha = e.va; drawGray(g, e.x, e.y, { type: e.type, face: e.face, moving: e.moving, phase: e.phase, t: e.t, seed: e.seed, charge: e.charge, hurt: e.hurt }); g.globalAlpha = 1; } });
     if (!this.dying) {
       const it = this.weapon(), gk = P.swing > 0 && P.swingK ? P.swingK : gunKind(it), sw = P.swing > 0 ? Math.sin((1 - P.swing / .25) * Math.PI) * 1.6 - .8 : 0;
-      ents.push({ y: P.y, draw: g => drawHuman(g, P.x, P.y, { ...playerLook(), aim: P.aim, moving: P.moving, phase: P.phase, crouch: P.crouch, gun: P.use ? null : gk, swing: sw, hurt: P.hurt }) });
+      ents.push({ y: P.y, draw: g => {
+        drawHuman(g, P.x, P.y, { ...playerLook(), aim: P.aim, moving: P.moving, phase: P.phase, crouch: P.crouch, gun: P.use ? null : gk, swing: sw, hurt: P.hurt });
+        if (this.gt === G.WATER) { g.fillStyle = 'rgba(38,58,66,.78)'; g.fillRect(Math.round(P.x) - 8, Math.round(P.y) - 7, 16, 8); g.strokeStyle = `rgba(170,200,210,${.45 + Math.sin(this.t * 5) * .15})`; g.lineWidth = 1; g.beginPath(); g.ellipse(P.x, P.y - 6, 9 + Math.sin(this.t * 3) * 1.5, 3, 0, 0, TAU); g.stroke(); }
+      } });
     } else ents.push({ y: P.y, draw: g => { const F = humanFrame(playerLook(), 0, 0, false); g.save(); g.translate(Math.round(P.x), Math.round(P.y - 4)); g.rotate(Math.PI / 2 * Math.min(1, (1.6 - this.dying) * 2)); g.drawImage(F.c, -F.ox, -F.oy + 6); g.restore(); } });
     drawWorld(Wd, cam, ents, { player: P, underlay: g => { for (const d of this.decals) { g.globalAlpha = d.a; g.fillStyle = d.col; g.beginPath(); g.ellipse(d.x, d.y, d.r * d.rx, d.r * .6, 0, 0, TAU); g.fill(); } g.globalAlpha = 1; } });
     // efeitos no mundo
@@ -532,6 +557,7 @@ const RAID = {
     if (!night) { cone(640, P.ads ? .5 : .78, 1); cone(640, (P.ads ? .5 : .78) + .12, .5); lightHole(px, py, 100, 1, .5); }
     else { lightHole(px, py, 90, .75, .3); if (P.light) { cone(350, .42, 1); cone(350, .55, .5); } }
     if (this.muzzle > 0) lightHole(px, py, 200, .9 * this.muzzle / .07);
+    for (const f of this.fires) { const fl = .85 + Math.sin(this.t * 13 + f.x) * .08 + Math.sin(this.t * 31) * .05, big = f.kind === 'fogueira'; lightHole(f.x + ox, f.y - 4 + oy, (big ? 130 : 60) * fl, (night ? .95 : .5) * clamp(f.t / 10, .3, 1), .1); }
     for (const f of this.fx) if (f.k === 'boom') lightHole(f.x + ox, f.y + oy, 260, f.t / .45);
     lx.restore();
     bx.drawImage(lightC, 0, 0);
@@ -544,6 +570,7 @@ const RAID = {
       else if (f.k === 'mf') { glow(f.x + ox, f.y + oy, 22, 'rgba(255,200,110,A)', .9); g.fillStyle = '#fff3c8'; g.fillRect(f.x - 1, f.y - 1, 3, 3); }
       else if (f.k === 'boom') { const r = (1 - f.t / .45) * 90; glow(f.x + ox, f.y + oy, r + 20, 'rgba(255,170,70,A)', f.t * 2); }
     }
+    for (const f of this.fires) if (Wd.los(P.x, P.y - 8, f.x, f.y - 4)) glow(f.x + ox, f.y - 5 + oy, f.kind === 'fogueira' ? 46 : 22, 'rgba(255,150,60,A)', (night ? .32 : .16) * (.9 + Math.sin(this.t * 13 + f.x) * .1));
     for (const p of this.proj) if (p.k === 'psi') { glow(p.x + ox, p.y + oy, 18, 'rgba(180,140,255,A)', .7); g.fillStyle = '#efe4ff'; g.fillRect(p.x - 1, p.y - 1, 3, 3); }
     for (const p of this.parts) if (p.glow) { g.fillStyle = p.col; g.globalAlpha = clamp(p.t * 3, 0, 1); g.fillRect(Math.round(p.x), Math.round(p.y - (p.z || 0)), p.s, p.s); g.globalAlpha = 1; }
     for (const e of this.foes) if (e.charge > 0 && (e.va > .1 || night)) { const losP = dist(e.x, e.y, P.x, P.y) < 360 && Wd.los(e.x, e.y - 14, P.x, P.y - 8); if (losP) glow(e.x + ox, e.y - 17 + oy, 16, 'rgba(190,150,255,A)', .5 + Math.sin(this.t * 30) * .15); }
@@ -560,6 +587,8 @@ const RAID = {
     if (this.red > 0) vg('rgba(160,20,10,A)', this.red * .7);
     if (S.hp < maxHp() * .3) vg('rgba(120,0,0,A)', .35 + Math.sin(this.t * 6) * .1);
     if (P.psi > 0) vg('rgba(120,70,200,A)', Math.min(.6, P.psi * .3));
+    if (S.heat < 35) vg('rgba(200,225,245,A)', (35 - S.heat) / 35 * .45 + Math.sin(this.t * 9) * .03);
+    if (S.fat > 85) { const c = (this.t % 9) / 9; if (c > .9) { bx.fillStyle = `rgba(0,0,0,${Math.sin((c - .9) / .1 * Math.PI) * .75})`; bx.fillRect(0, 0, VW, VH); } }
     if (this.dying) { bx.fillStyle = `rgba(0,0,0,${clamp(1 - this.dying / 1.6, 0, 1) * .9})`; bx.fillRect(0, 0, VW, VH); }
     blit();
     // sobreposições nítidas
@@ -575,7 +604,7 @@ const RAID = {
       // mira
       const it = this.weapon(), wp = it && I[it.k].wp;
       if (wp) {
-        const spread = wp.spread * (P.moving ? 1.5 : 1) * (P.crouch ? .75 : 1) * (P.ads ? .5 : 1) * (1 - skl('mira') * .02) * (hasPerk('olho') ? .85 : 1) + P.bloom;
+        const spread = wp.spread * (P.moving ? 1.5 : 1) * (P.crouch ? .75 : 1) * (P.ads ? .5 : 1) * (1 - skl('mira') * .02) * (hasPerk('olho') ? .85 : 1) * SV.spreadMul() + P.bloom;
         const dd = dist(P.x, P.y, M.wx, M.wy), r = Math.max(4, Math.tan(spread * Math.PI / 360) * dd) * SC;
         ctx.strokeStyle = this.hitMark > 0 ? 'rgba(255,120,90,.95)' : 'rgba(230,225,200,.75)'; ctx.lineWidth = 1.5 * DPR;
         for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) { ctx.beginPath(); ctx.moveTo(M.x + Math.cos(a) * r, M.y + Math.sin(a) * r); ctx.lineTo(M.x + Math.cos(a) * (r + 6 * DPR), M.y + Math.sin(a) * (r + 6 * DPR)); ctx.stroke(); }

@@ -7,15 +7,22 @@ Jogo de extração 2D visto de cima, em pixel art. Uma região rural da Rússia 
 ## Ciclo
 
 1. **Abrigo (andável)**: construa e melhore 10 módulos (gerador, bancada, posto médico, cozinha, beliches, rádio, ventilação, coletor de água, estande de tiro, depósito), produza itens, negocie com 3 comerciantes e cumpra missões.
-2. **Incursão**: escolha o mapa (Lesnoye ou Vostok-12) e se vai de dia ou de noite. Cada entrada sai por um lado do mapa e tem saídas próprias; algumas pedem chave ou pagamento.
+2. **Incursão**: escolha o mapa (Lesnoye ou Vostok-12) e a hora de chegada (agora, de dia ou à noite). A viagem leva 1 h de jogo. Cada entrada sai por um lado do mapa e tem saídas próprias; algumas pedem chave ou pagamento.
 3. **Na zona**: vasculhe contêineres (os itens aparecem aos poucos), mate Grays e junte saque marcado como "encontrado na zona".
-4. **Extração**: fique 7 s numa saída. Se morrer ou o tempo acabar, perde tudo, menos o **bolso seguro**.
+4. **Extração**: fique 7 s numa saída. Se morrer ou o tempo acabar, perde tudo, menos o **bolso seguro** (a regra pode ser ajustada no novo jogo).
 
 ## Sistemas
 
 - **Inventário em grade** com mochila, colete, bolsos, bolso seguro e depósito. Arrastar, girar (R), transferência rápida (Shift+clique) e menu de contexto.
-- **Personagem**: nível com pontos de talento, e 9 habilidades que sobem com o uso (pontaria, manuseio, força, resistência, furtividade, busca, medicina, metabolismo, artesão).
-- **Vitais**: vida, energia, água, estamina, sangramento e ataque psíquico.
+- **Personagem**: nível com pontos de talento, e 11 habilidades que sobem com o uso (Resistência, Força, Vigor, Metabolismo, Furtividade, Pontaria, Manuseio, Primeiros Socorros, Garimpo, Sobrevivência, Artesão).
+- **Relógio do jogo**: no abrigo, 1 s = 1 min; na zona, o tempo corre 4x; dormir passa 8 h. Produções e coletor de água seguem o relógio. Jogo fechado não avança.
+- **Ferimentos** (vida única): sangramento leve (bandagem) e forte (torniquete ou kit cirúrgico), fratura de braço e de perna (tala), dor (analgésico), torção (bandagem), infecção (antibiótico). A tecla H trata o mais grave primeiro.
+- **Frio**: gorro, casaco, luvas e botas, com isolamento, proteção contra água e desgaste. Capacete sobre o gorro aquece menos. Lama e água molham; roupa molhada quase não aquece. Temperatura do corpo: com frio, tremendo, hipotermia.
+- **Fogo e comida**: fogareiro (com querosene) ou lenha, com fósforos, acendem fogo na zona: aquece, seca e cozinha. Comida crua rende pouco; cozida rende mais e aquece. Os alimentos não estragam.
+- **Cansaço e sono**: sobe acordado e com esforço; cansado e exausto reduzem o fôlego. Dorme-se nos beliches.
+- **Peso por faixas**: leve, pesado, sobrecarregado, crítico. Comer e beber bem dá +4 kg; Vigor sobe a carga.
+- **HUD**: vida e fôlego sempre visíveis; o resto aparece como ícone só quando foge do normal. Detalhes em Tab → Condição.
+- **Dificuldade**: Turista, Stalker ou Veterano, com ajuste fino de fome, frio, cansaço, ferimentos, quantidade de cinzentos e regra de morte.
 - **Grays**: comum (corpo a corpo), psíquico (ataque à distância contra a mente; a máscara de gás reduz) e ancião (se teleporta).
 - **Visão e luz**: só se vê o que está no campo de visão; à noite, só o que a lanterna alcança.
 
@@ -28,8 +35,8 @@ Jogo de extração 2D visto de cima, em pixel art. Uma região rural da Rússia 
 | C | Agachar (na zona) · ficha do personagem (no abrigo) |
 | Mouse / clique / botão direito | Mirar / atirar / mirar com precisão |
 | 1 · 2 · 3 · roda do mouse | Trocar arma |
-| R · F · G · H | Recarregar · golpe rápido · granada · cura rápida |
-| E | Interagir, vasculhar, pagar |
+| R · F · G · H | Recarregar · golpe rápido · granada · tratar o ferimento mais grave |
+| E | Interagir, vasculhar, pagar, cozinhar no fogo |
 | Tab | Inventário |
 | L · M · O | Lanterna · mapa (precisa do item) · lista de saídas |
 | J | Missões (no abrigo) |

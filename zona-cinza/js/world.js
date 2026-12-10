@@ -66,7 +66,7 @@ class World {
   // ---------- finalização ----------
   finalize() {
     const W = this.W, H = this.H;
-    for (let k = 0; k < W * H; k++) { this.solid[k] = 0; if (this.wall[k]) { const kind = this.wk[k]; this.solid[k] = kind === 2 ? 0 : kind === 1 ? SOL.MOVE : SOL.MOVE | SOL.SIGHT | SOL.BULLET; } if (this.g[k] === G.WATER) this.solid[k] |= SOL.MOVE; }
+    for (let k = 0; k < W * H; k++) { this.solid[k] = 0; if (this.wall[k]) { const kind = this.wk[k]; this.solid[k] = kind === 2 ? 0 : kind === 1 ? SOL.MOVE : SOL.MOVE | SOL.SIGHT | SOL.BULLET; } }
     for (const f of this.fen) { const k = this.idx(f.tx, f.ty); this.solid[k] |= f.kind === 'conc' ? SOL.MOVE | SOL.SIGHT | SOL.BULLET : SOL.MOVE; }
     // segmentos de visão (bordas de tiles que bloqueiam a vista)
     this.segs = []; const sb = (x, y) => !this.inb(x, y) || (this.solid[this.idx(x, y)] & SOL.SIGHT);

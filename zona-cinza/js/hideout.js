@@ -75,7 +75,7 @@ function stSpr(id, lv) {
 // ---------- o abrigo ----------
 const HO = {
   Wd: null, P: { x: 0, y: 0, aim: Math.PI / 2, moving: false, phase: 0, cd: 0, reload: 0, stepT: 0 }, cam: { x: 0, y: 0 }, near: null, fx: [], tw: [0, 0, 0], hudT: 0, chkT: 0,
-  sel: { map: 'lesnoye', night: false },
+  sel: { map: 'lesnoye', when: 'now' },
   build() {
     const Wd = new World(BW, BH, 404, { indoor: true });
     Wd.rect(0, 0, BW, BH, G.FCONC);
@@ -109,25 +109,19 @@ const HO = {
     $('#hud').classList.add('hidden'); $('#bhud').classList.remove('hidden'); $('#mapov').classList.add('hidden');
     [this.P.x, this.P.y] = BSPAWN; this.P.aim = Math.PI / 2; this.cam.x = this.P.x - VW / 2; this.cam.y = this.P.y - VH / 2;
     S.pockets.w = hasPerk('bolsos') ? 5 : 4; S.stash.h = [30, 30, 44, 60][S.mods.estoque] || 30;
-    if (cont) this.regen(clamp((Date.now() - S.t) / 1000, 0, 7200));
     AU.setAmb('base'); this.hud(); save();
-  },
-  regen(dt) {
-    const bed = 1 + (S.mods.beliche || 0), med = 1 + .5 * (S.mods.medico || 0);
-    S.hp = Math.min(maxHp(), S.hp + dt * .12 * bed * med); S.en = Math.min(100, S.en + dt * .06 * bed); S.hy = Math.min(100, S.hy + dt * .06 * bed);
   },
   hud() {
     if (GAME.mode !== 'base') return;
     $('#bh-lv').textContent = S.level; $('#bh-xp').style.width = (100 * S.xp / xpForLevel(S.level)).toFixed(1) + '%'; $('#bh-rub').textContent = fmt(money());
-    $('#bh-vit').innerHTML = `Vida <b>${Math.round(S.hp)}/${maxHp()}</b> · Energia <b>${Math.round(S.en)}</b> · Água <b>${Math.round(S.hy)}</b>`;
+    $('#bh-vit').innerHTML = `<b>${SV.stamp()}</b> · Vida <b>${Math.round(S.hp)}/${maxHp()}</b>`;
+    const ch = SV.chipsHTML(false); if (this.chipsH !== ch) { this.chipsH = ch; $('#bh-st').innerHTML = ch; }
     const p = perkPts(); $('#bh-pts').textContent = p > 0 ? `${p} ponto(s) de talento — tecla C` : '';
   },
   gun() { const it = S.eq.prim || S.eq.sec; return it && I[it.k].wp ? it : null; },
   update(dt) {
     const P = this.P, Wd = this.Wd, ui = uiOpen();
-    this.regen(dt);
-    if (S.mods.agua) { const per = 15 * 60 * 1000; while (Date.now() - S.water.t > per && S.water.n < 3) { S.water.t += per; S.water.n++; } if (S.water.n >= 3) S.water.t = Date.now(); }
-    if ((this.chkT -= dt) <= 0) { this.chkT = 2; for (const id in S.crafts) { const c = S.crafts[id]; if (c && !c.told && Date.now() >= c.end) { c.told = 1; toast(`${MODS[id].n}: produção pronta.`, 'good'); AU.play('beep'); } } }
+    if ((this.chkT -= dt) <= 0) { this.chkT = 2; for (const id in S.crafts) { const c = S.crafts[id]; if (c && !c.told && S.clock >= c.end) { c.told = 1; toast(`${MODS[id].n}: produção pronta.`, 'good'); AU.play('beep'); } } }
     let ax = 0, ay = 0;
     if (!ui) { ax = (kd('KeyD') || kd('ArrowRight') ? 1 : 0) - (kd('KeyA') || kd('ArrowLeft') ? 1 : 0); ay = (kd('KeyS') || kd('ArrowDown') ? 1 : 0) - (kd('KeyW') || kd('ArrowUp') ? 1 : 0); }
     const spd = kd('ShiftLeft') ? 150 : 100; P.moving = !!(ax || ay);
@@ -203,6 +197,7 @@ const HO = {
     if (gen) for (const [x, y] of B_LAMPS) { glow(x + ox, y + oy, 40, 'rgba(255,240,200,A)', .12); bx.fillStyle = 'rgba(255,245,215,.9)'; bx.fillRect(x + ox - 2, y + oy - 1, 4, 2); }
     if (S.mods.radio) glow(ST_AT.radio[0] + ox, ST_AT.radio[1] - 20 + oy, 20, 'rgba(90,220,90,A)', .25 + Math.sin(t * 3) * .08);
     bx.globalCompositeOperation = 'source-over';
+    if (SV.fade > 0) { bx.setTransform(1, 0, 0, 1, 0, 0); bx.fillStyle = `rgba(0,0,0,${Math.min(1, SV.fade)})`; bx.fillRect(0, 0, VW, VH); SV.fade -= .012; }
     blit();
     // nomes
     if (!uiOpen()) {
@@ -210,7 +205,7 @@ const HO = {
         const d = dist(P.x, P.y, s.x, s.y); if (d > 170) continue;
         const sx = (s.x - cam.x) * SC, sy = (s.y - cam.y - (s.k === 'tr' ? 2 * T + 34 : s.k === 'exit' ? 62 : 48)) * SC;
         const name = s.k === 'st' ? MODS[s.id].n + (S.mods[s.id] ? ' ' + S.mods[s.id] : '') : s.k === 'tr' ? TRADERS[s.id].n : 'Saída para a zona';
-        let col = s === this.near ? '#f3dca0' : '#bdb9a8'; if (s.k === 'st' && S.crafts[s.id] && Date.now() >= S.crafts[s.id].end) col = '#bde39a';
+        let col = s === this.near ? '#f3dca0' : '#bdb9a8'; if (s.k === 'st' && S.crafts[s.id] && S.clock >= S.crafts[s.id].end) col = '#bde39a';
         ctx.globalAlpha = clamp(1.6 - d / 110, .25, 1); label(name, sx, sy, col, 12); ctx.globalAlpha = 1;
       }
       if (this.inRange) { const it = this.gun(); label(it ? `${I[it.k].n} ${it.ammo}/${I[it.k].wp.mag} · clique atira · R recarrega` : 'Equipe uma arma de fogo para treinar', cvs.width / 2, cvs.height - 50 * DPR, '#f3dca0', 13); }
@@ -248,19 +243,19 @@ const HO = {
     if (id === 'agua' && lv) h += `<h3>Coletor</h3><p>${S.water.n} garrafa(s) prontas (máx. 3).</p><button data-act="water" ${S.water.n ? '' : 'disabled'}>Coletar</button>`;
     if (id === 'estoque') h += '<div class="row"><button data-act="stash">Abrir o depósito</button></div>';
     if (id === 'tiro' && lv) h += '<p>Entre no estande, equipe uma arma e atire nos alvos. Cada acerto treina Pontaria. A munição gasta é real.</p>';
-    if (id === 'beliche' && lv) h += `<p>Vida, energia e hidratação se recuperam ${1 + lv}x mais rápido no abrigo.</p>`;
+    if (id === 'beliche') h += (lv ? `<p>Vida se recupera ${1 + lv}x mais rápido no abrigo.</p>` : '') + SV.sleepHTML();
     panel(`${M0.n}${lv ? ' · nível ' + lv : ' · não construído'}`, h, () => this.openStation(id), 'st:' + id);
   },
   craftTime(r) { return r.t * (1 - skl('artes') * .02) * (hasPerk('engenho') ? .75 : 1) * ((S.mods.gerador || 0) >= 3 ? .8 : 1); },
   craftHTML(id, lv) {
     const cr = S.crafts[id]; let h = '<h3>Produção</h3>';
     if (cr) {
-      const R0 = RECIPES[cr.r], left = (cr.end - Date.now()) / 1000, tot = this.craftTime(R0);
-      h += `<div class="card" style="margin-bottom:10px"><h4>${icon(R0.out[0])} ${I[R0.out[0]].n} x${R0.out[1]}</h4>` + (left > 0 ? `<div class="mut">Pronto em ${fmtTime(left)}</div><div class="prog"><i style="width:${100 * (1 - left / tot)}%"></i></div>` : `<div class="row"><button class="pri" data-act="collect:${id}">Coletar</button></div>`) + '</div>';
+      const R0 = RECIPES[cr.r], left = cr.end - S.clock, tot = this.craftTime(R0);
+      h += `<div class="card" style="margin-bottom:10px"><h4>${icon(R0.out[0])} ${I[R0.out[0]].n} x${R0.out[1]}</h4>` + (left > 0 ? `<div class="mut">Pronto em ${SV.dur(left)} (às ${SV.hhmm(cr.end)})</div><div class="prog"><i style="width:${100 * (1 - left / tot)}%"></i></div>` : `<div class="row"><button class="pri" data-act="collect:${id}">Coletar</button></div>`) + '</div>';
     }
     h += '<div class="cards">' + RECIPES.map((r, i) => [r, i]).filter(([r]) => r.st === id).map(([r, i]) => {
       const locked = r.lv > lv, ok = !locked && !cr && r.in.every(([k, n]) => haveCount(k) >= n);
-      return `<div class="card ${locked ? 'lock' : ''}"><h4>${icon(r.out[0])} ${I[r.out[0]].n} x${r.out[1]}</h4>${reqChips(r.in)}<div class="mut">${fmtTime(this.craftTime(r))}${locked ? ` · requer nível ${r.lv}` : ''}</div><div class="row"><button ${ok ? '' : 'disabled'} data-act="craft:${i}">Produzir</button></div></div>`;
+      return `<div class="card ${locked ? 'lock' : ''}"><h4>${icon(r.out[0])} ${I[r.out[0]].n} x${r.out[1]}</h4>${reqChips(r.in)}<div class="mut">${SV.dur(this.craftTime(r))}${locked ? ` · requer nível ${r.lv}` : ''}</div><div class="row"><button ${ok ? '' : 'disabled'} data-act="craft:${i}">Produzir</button></div></div>`;
     }).join('') + '</div>';
     return h;
   },
@@ -330,7 +325,9 @@ const HO = {
     const need = xpForLevel(S.level), pts = perkPts(), st = S.stats;
     let h = `<div class="two"><div><h3>Batedor do Posto 7</h3>
       <div class="stat"><span>Nível</span><b>${S.level}</b></div><div class="prog"><i style="width:${100 * S.xp / need}%"></i></div><div class="mut" style="font-size:12px">${fmt(S.xp)} / ${fmt(need)} XP</div>
-      <div class="stat"><span>Vida máxima</span><b>${maxHp()}</b></div><div class="stat"><span>Carga máxima</span><b>${carryCap()} kg</b></div><div class="stat"><span>Fôlego</span><b>${Math.round(maxStam())}</b></div>
+      <div class="stat"><span>Vida máxima</span><b>${maxHp()}</b></div><div class="stat"><span>Carga confortável</span><b>${carryCap()} kg</b></div><div class="stat"><span>Fôlego</span><b>${Math.round(maxStam())}</b></div>
+      <div class="stat"><span>Dificuldade</span><b style="font-size:12px">${SV.diffText()}</b></div>
+      <h3>Condição</h3>${SV.condHTML()}
       <div class="stat"><span>Incursões</span><b>${st.raids}</b></div><div class="stat"><span>Sobreviveu</span><b>${st.surv}</b></div><div class="stat"><span>Morreu / desaparecido</span><b>${st.deaths} / ${st.mia}</b></div>
       <div class="stat"><span>Cinzentos abatidos</span><b>${st.kills}</b></div><div class="stat"><span>Rublos em vendas</span><b>${fmt(st.earned)}</b></div>
       <h3>Habilidades (sobem com o uso)</h3>${Object.entries(SKILLS).map(([k, d]) => `<div class="sk" title="${esc(d.d)}"><span>${d.n}</span><b>${S.sk[k].lv}</b><div class="prog"><i style="width:${100 * S.sk[k].xp / skNeed(S.sk[k].lv)}%"></i></div></div>`).join('')}
@@ -351,14 +348,21 @@ const HO = {
     if (!w) warn.push('Sem arma de fogo equipada.');
     else { const wp = I[w.k].wp, k = AMMO_FOR(wp.cal), n = carryCount(k); if (w.ammo + n < wp.mag) warn.push(`Pouca munição ${CAL[wp.cal].n} (${w.ammo} na arma, ${n} na bagagem).`); }
     if (!findCarry(it => I[it.k].med)) warn.push('Nenhum remédio na bagagem.');
-    if (S.hp < maxHp() * .6) warn.push('Você está ferido.'); if (S.en < 30 || S.hy < 30) warn.push('Você está com fome ou sede.');
+    if (S.hp < maxHp() * .6) warn.push('Você está ferido.'); if (S.en < 50 || S.hy < 50) warn.push('Você está com fome ou sede: coma e beba antes (dá +4 kg de carga acima de 70).');
+    const wd = S.w; if (wd.fa || wd.fl) warn.push('Você tem uma fratura sem tratar.'); if (wd.inf >= 10) warn.push('Você está com infecção.'); if (wd.sprain) warn.push('Tornozelo torcido.');
+    const noCl = CLOTH_SLOTS.filter(k => !S.eq[k]).map(k => ({ hat: 'gorro', coat: 'casaco', gloves: 'luvas', boots: 'botas' })[k]); if (noCl.length) warn.push(`Sem ${noCl.join(', ')}: vai passar frio.`);
+    if (!findCarry(it => it.k === 'matches') && findCarry(it => I[it.k].fire)) warn.push('Leva fogareiro ou lenha, mas não leva fósforos.');
     if (!P.pouch) warn.push('Sem bolso seguro.');
     let h = '<div class="cards">' + Object.entries(MAPS).map(([id, m]) => {
       const lock = S.level < m.lvl;
       return `<div class="card ${sel.map === id ? 'sel' : ''} ${lock ? 'lock' : ''}"><h4>${m.n} <span class="mut">· ${m.s}</span></h4><p style="font-size:13px">${m.d}</p><div class="mut" style="font-size:12px">Duração ${m.time / 60} min · risco ${'●'.repeat(m.risk)}${'○'.repeat(3 - m.risk)}${lock ? ` · requer nível ${m.lvl}` : ''}</div><div class="row"><button ${lock ? 'disabled' : ''} data-act="rsel:${id}">${sel.map === id ? 'Selecionado' : 'Selecionar'}</button></div></div>`;
     }).join('') + '</div>';
-    h += `<h3>Hora</h3><div class="tabs"><button class="${!sel.night ? 'on' : ''}" data-act="rnight:0">Dia</button><button class="${sel.night ? 'on' : ''}" data-act="rnight:1">Noite · mais cinzentos, mais saque, +25% XP</button></div>`;
-    h += `<h3>Checagem</h3>${warn.length ? `<ul class="bad">${warn.map(x => `<li>${x}</li>`).join('')}</ul>` : '<p class="good">Equipamento em ordem.</p>'}<p class="mut">Se morrer, perde tudo o que levou, menos o conteúdo do bolso seguro.</p>`;
+    const when = sel.when || 'now', wait = SV.waitFor(when), arr = S.clock + wait + TRAVEL_MIN, night = SV.isNight(arr), fatA = Math.min(100, S.fat + (wait + TRAVEL_MIN) * .07 * SV.dv('fat'));
+    const opt = (k, t) => { const wa = SV.waitFor(k), a = S.clock + wa + TRAVEL_MIN; return `<button class="${when === k ? 'on' : ''}" data-act="rwhen:${k}">${t}<br><small>chega ${SV.hhmm(a)} · ${SV.isNight(a) ? 'noite' : 'dia'}${wa ? ' · espera ' + SV.dur(wa) : ''}</small></button>`; };
+    h += `<h3>Hora · agora ${SV.stamp()}</h3><div class="tabs">${opt('now', 'Partir agora')}${opt('day', 'Chegar de dia')}${opt('night', 'Chegar à noite')}</div>
+      <p class="mut" style="font-size:12px">A viagem leva 1 h. Chegada: <b>${SV.stamp(arr)}</b>, ${Math.round(SV.air(arr))} °C${night ? ' · noite: mais cinzentos, mais saque, +25% XP' : ''}. Cansaço ao chegar: ${Math.round(fatA)}%${wait > 180 ? '. Esperar acordado cansa; dormir nos beliches passa a noite descansando' : ''}.</p>`;
+    if (fatA > 60) warn.push(`Você vai chegar ${fatA > 85 ? 'exausto' : 'cansado'}: o fôlego volta mais devagar.`);
+    h += `<h3>Checagem</h3>${warn.length ? `<ul class="bad">${warn.map(x => `<li>${x}</li>`).join('')}</ul>` : '<p class="good">Equipamento em ordem.</p>'}<p class="mut">Se morrer: ${(DEATH_OPTS[S.diff.death] || DEATH_OPTS.pouch).toLowerCase()}.</p>`;
     h += '<div class="row"><button class="pri" data-act="rgo">Entrar na zona</button></div>';
     panel('Sair para a zona', h, null, 'raid');
   },
@@ -375,10 +379,10 @@ Object.assign(ACT, {
   craft(i) {
     const r = RECIPES[i]; if (S.crafts[r.st] || r.lv > (S.mods[r.st] || 0) || !r.in.every(([k, n]) => haveCount(k) >= n)) return;
     for (const [k, n] of r.in) takeItems(k, n);
-    S.crafts[r.st] = { r: i, end: Date.now() + HO.craftTime(r) * 1000 }; AU.play('craft'); save(); HO.openStation(r.st);
+    S.crafts[r.st] = { r: i, end: S.clock + HO.craftTime(r) }; AU.play('craft'); save(); HO.openStation(r.st);
   },
   collect(id) {
-    const c = S.crafts[id]; if (!c || Date.now() < c.end) return; const r = RECIPES[c.r];
+    const c = S.crafts[id]; if (!c || S.clock < c.end) return; const r = RECIPES[c.r];
     const test = JSON.parse(JSON.stringify(S.stash)); if (addMany(test, r.out[0], r.out[1])) { toast('Depósito cheio.', 'bad'); return; }
     addMany(S.stash, r.out[0], r.out[1]); delete S.crafts[id]; gainSk('artes', 6 + r.t / 60); gainXP(r.t / 6, 'abrigo');
     AU.play('pickup'); toast(`Produzido: ${I[r.out[0]].n} x${r.out[1]} (no depósito)`, 'good'); save(); HO.openStation(id);
@@ -392,7 +396,7 @@ Object.assign(ACT, {
   qclaim(id) { questClaim(id); HO.reopen(); HO.hud(); },
   perk(k) { const p = PERKS[k]; if (S.perks[k] || perkPts() <= 0 || (p.req && !S.perks[p.req])) return; S.perks[k] = 1; if (k === 'bolsos') S.pockets.w = 5; AU.play('level'); toast(`Talento aprendido: ${p.n}`, 'xp'); save(); HO.charPanel(); HO.hud(); },
   rsel(m) { HO.sel.map = m; HO.raidSelect(); },
-  rnight(n) { HO.sel.night = n === '1'; HO.raidSelect(); },
-  rgo() { closePanel(); RAID.start(HO.sel.map, HO.sel.night); },
+  rwhen(k) { HO.sel.when = k; HO.raidSelect(); },
+  rgo() { const wait = SV.waitFor(HO.sel.when || 'now'); closePanel(); SV.advance(wait, { base: true }); SV.advance(TRAVEL_MIN, { travel: true }); HO.sel.when = 'now'; RAID.start(HO.sel.map, SV.isNight()); },
 });
 HO.reopen = function () { const id = PANEL.id || ''; if (id.startsWith('tr:')) this.openTrader(id.slice(3)); else if (id === 'jour') this.journal(); };

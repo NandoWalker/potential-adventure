@@ -44,7 +44,10 @@ function humanFrame(L, dir, fr, crouch) {
   } else if (L.hat === 'ushanka') {
     R('#4f3d2b', hx - 1, hy - 2, 10, 3); R('#6b5a45', hx - 1, hy, 10, 1); R(shade('#4f3d2b', .2), hx + 1, hy - 2, 4, 1);
     if (dir !== 1) { R('#5a4632', hx - 1, hy + 1, 1, 4); R('#5a4632', hx + 8, hy + 1, 1, 4); }
-  } else if (L.hat === 'cap') { R('#2e3a4a', hx, hy - 1, 8, 2); if (dir === 0) R('#222c38', hx, hy + 1, 8, 1); }
+  } else if (L.hat === 'gorro') {
+    R('#3a4a3a', hx - 1, hy - 2, 10, 3); R('#4a5c48', hx, hy - 3, 8, 1); R('#2c3a2c', hx - 1, hy, 10, 1); R('#c9c3b1', hx + 3, hy - 4, 2, 1);
+  } else if (L.hat === 'balaclava') { R('#24262a', hx - 1, hy - 2, 10, 4); if (dir === 0) { R('#24262a', hx - 1, hy + 2, 10, 3); R('#c8a07a', hx + 1, hy + 2, 6, 1); } }
+  else if (L.hat === 'cap') { R('#2e3a4a', hx, hy - 1, 8, 2); if (dir === 0) R('#222c38', hx, hy + 1, 8, 1); }
   else if (L.hat === 'scarf') { R('#5c2f2a', hx - 1, hy - 1, 10, 3); R('#4a2420', hx - 1, hy + 1, 1, 4); }
   outline(c, '#11130f');
   return ART[k] = { c, ox, oy };
@@ -245,6 +248,42 @@ function procIcon(name) {
     case 'pouch': b('#2a2b2d', 7, 8, 18, 18); b('#3e4446', 7, 8, 18, 4); b('#c9a34a', 14, 15, 4, 3); break;
     case 'flashlight': b('#2a2b2d', 6, 13, 16, 6); b('#8a8f8f', 21, 11, 6, 10); b('#e8e0a0', 26, 12, 1, 8); break;
     case 'grenade_f1': b('#3f4a33', 10, 10, 13, 16); b('#2c3424', 10, 15, 13, 1); b('#2c3424', 10, 20, 13, 1); b('#8a8f8f', 13, 5, 6, 5); b('#c9a34a', 19, 4, 5, 2); break;
+    // ---- roupas ----
+    case 'gorro': b('#4a5c48', 9, 8, 14, 3); b('#4a5c48', 7, 10, 18, 9); b('#5a6e57', 9, 10, 4, 8); b('#3a4a3a', 6, 18, 20, 7); for (let i = 0; i < 5; i++) b('#2c3a2c', 8 + i * 4, 19, 1, 6); b('#c9c3b1', 14, 4, 4, 4); b('#e8e2d0', 15, 4, 2, 2); break;
+    case 'ushanka': b('#4a3a2a', 8, 7, 16, 9); b('#5a4632', 10, 7, 6, 3); b('#8a6a48', 5, 14, 22, 5); b('#a07c56', 6, 14, 20, 2); b('#7a5c3e', 4, 18, 6, 10); b('#7a5c3e', 22, 18, 6, 10); b('#8a6a48', 5, 19, 3, 8); b('#c9a34a', 15, 9, 2, 2); break;
+    case 'telogreika': b('#3c4232', 2, 8, 6, 17); b('#3c4232', 24, 8, 6, 17); b('#454c3a', 7, 6, 18, 23); for (let y = 9; y < 29; y += 4) { b('#323828', 7, y, 18, 1); b('#323828', 2, y, 6, 1); b('#323828', 24, y, 6, 1); } b('#2a2e22', 15, 7, 2, 22); b('#2e3326', 11, 3, 10, 4); b('#8f969b', 13, 11, 1, 1); b('#8f969b', 13, 17, 1, 1); b('#8f969b', 13, 23, 1, 1); break;
+    case 'sobretudo': b('#4e4a3c', 2, 8, 6, 16); b('#4e4a3c', 24, 8, 6, 16); b('#5a5446', 8, 5, 16, 26); b('#67604f', 9, 5, 3, 26); b('#3a2a1e', 8, 15, 16, 2); b('#c9a34a', 15, 15, 2, 2); for (let y = 8; y < 28; y += 5) { b('#c9a34a', 12, y, 1, 1); b('#c9a34a', 19, y, 1, 1); } b('#454033', 10, 2, 12, 4); b('#3a3529', 15, 5, 2, 26); break;
+    case 'parka': b('#46553a', 2, 9, 6, 16); b('#46553a', 24, 9, 6, 16); b('#506244', 7, 7, 18, 23); b('#5c7050', 9, 8, 3, 21); b('#2a2e22', 15, 8, 2, 22); b('#a8987a', 8, 1, 16, 7); b('#c9bb98', 10, 2, 12, 2); b('#2a2b2d', 12, 4, 8, 3); b('#3a4630', 9, 20, 5, 4); b('#3a4630', 18, 20, 5, 4); break;
+    case 'capa': x.fillStyle = '#4f5a3a'; x.beginPath(); x.moveTo(16, 3); x.lineTo(28, 29); x.lineTo(4, 29); x.closePath(); x.fill(); b('#3e4830', 12, 3, 8, 6); b('#6a7650', 14, 9, 2, 18); b('#6a7650', 18, 14, 1, 12); b('#2f3824', 4, 27, 24, 2); break;
+    case 'luvas': for (const o of [2, 17]) { b('#4a4a44', o, 10, 11, 13); b('#5a5a52', o + 1, 10, 9, 2); for (let i = 0; i < 4; i++) b('#4a4a44', o + i * 3, 6, 2, 5); b('#4a4a44', o + 10, 13, 3, 5); b('#3a3a34', o, 21, 11, 4); } break;
+    case 'valenki': for (const o of [3, 17]) { b('#6a665e', o, 3, 10, 22); b('#7a766c', o + 1, 3, 3, 20); b('#6a665e', o + (o < 10 ? -1 : 0), 22, 13, 6); b('#55524b', o, 27, 13, 2); b('#5a564f', o, 3, 10, 2); } break;
+    case 'galocha': for (const o of [3, 17]) { b('#1e2022', o, 4, 10, 21); b('#34383b', o + 1, 4, 2, 19); b('#1e2022', o + (o < 10 ? -1 : 0), 22, 13, 6); b('#4a2a22', o, 26, 13, 3); b('#34383b', o, 4, 10, 2); } break;
+    // ---- médicos e provisões novos ----
+    case 'tourniquet': b('#1e2022', 4, 14, 24, 5); b('#34383b', 4, 14, 24, 1); b('#b3261e', 22, 12, 6, 9); b('#c9c3b1', 13, 8, 3, 17); b('#8f969b', 13, 8, 3, 2); break;
+    case 'splint': b('#8a6a40', 6, 3, 6, 26); b('#a07c4e', 7, 3, 2, 26); b('#8a6a40', 20, 3, 6, 26); b('#a07c4e', 21, 3, 2, 26); for (const y of [7, 16, 25]) b('#d8d2c0', 4, y, 24, 3); break;
+    case 'coffee': b('#5a3a22', 8, 8, 16, 20); b('#7a5232', 9, 8, 3, 20); b('#c9a34a', 8, 13, 16, 8); b('#3a2414', 11, 15, 10, 4); b('#2a2b2d', 7, 4, 18, 4); break;
+    case 'tea': b('#2f5a3a', 6, 8, 20, 18); b('#3e7a4a', 6, 8, 20, 3); b('#d9b13a', 9, 14, 14, 6); b('#2f5a3a', 12, 16, 8, 2); b('#c9c3b1', 15, 4, 2, 4); break;
+    case 'tea_c': b('#c9c3b1', 7, 12, 16, 15); b('#e8e2d0', 8, 12, 3, 14); b('#8a4a1e', 8, 13, 14, 3); b('#c9c3b1', 23, 15, 5, 2); b('#c9c3b1', 26, 15, 2, 8); b('#c9c3b1', 23, 21, 5, 2); b('#e8f0f0', 10, 3, 2, 6); b('#e8f0f0', 15, 5, 2, 5); break;
+    case 'kasha': b('#a08a5a', 7, 7, 18, 21); b('#b8a06a', 8, 7, 4, 21); b('#7a6a44', 7, 5, 18, 3); b('#5a3a22', 10, 15, 12, 6); b('#e8e2d0', 12, 17, 8, 2); break;
+    case 'kasha_c': b('#3a3d3b', 4, 14, 24, 13); b('#55594f', 4, 14, 24, 2); b('#8a5a32', 6, 15, 20, 4); b('#a06a3a', 9, 15, 5, 2); b('#2a2b2d', 1, 16, 4, 2); b('#2a2b2d', 27, 16, 4, 2); b('#e8f0f0', 11, 5, 2, 7); b('#e8f0f0', 17, 7, 2, 6); break;
+    case 'primus': b('#b8923a', 7, 17, 18, 10); b('#d9b45a', 8, 17, 4, 10); b('#8a6a24', 7, 26, 18, 2); b('#3a3d3b', 8, 7, 2, 11); b('#3a3d3b', 22, 7, 2, 11); b('#3a3d3b', 6, 7, 20, 2); b('#6a6d6b', 14, 10, 4, 7); b('#4a8adf', 13, 8, 6, 2); b('#2a2b2d', 24, 20, 5, 2); break;
+    case 'kerosene': b('#7a2a22', 9, 8, 14, 20); b('#9a3a2e', 10, 8, 3, 20); b('#d9b13a', 9, 14, 14, 6); b('#2a2b2d', 12, 16, 8, 2); b('#8f969b', 18, 4, 4, 4); break;
+    case 'sewkit': b('#6b4c33', 5, 10, 22, 14); b('#7d5a3d', 5, 10, 22, 3); b('#c9c3b1', 9, 15, 4, 6); b('#b3261e', 15, 15, 4, 6); b('#2f4a6a', 21, 15, 3, 6); b('#e8e2d0', 8, 4, 1, 8); b('#e8e2d0', 7, 4, 3, 1); break;
+    // ---- ícones de estado (HUD) ----
+    case 'st_cold': x.strokeStyle = '#bfe4ff'; x.lineWidth = 3; for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; x.beginPath(); x.moveTo(16 - Math.cos(a) * 12, 16 - Math.sin(a) * 12); x.lineTo(16 + Math.cos(a) * 12, 16 + Math.sin(a) * 12); x.stroke(); } b('#ffffff', 14, 14, 4, 4); break;
+    case 'st_wet': for (const [a, bb] of [[8, 6], [18, 12], [10, 18]]) { b('#5aa8e0', a + 2, bb, 2, 3); b('#5aa8e0', a + 1, bb + 3, 4, 3); b('#5aa8e0', a, bb + 6, 6, 4); b('#bfe4ff', a + 1, bb + 6, 2, 2); } break;
+    case 'st_frac': b('#e8e2d0', 9, 9, 14, 4); b('#e8e2d0', 5, 6, 5, 5); b('#e8e2d0', 5, 11, 5, 5); b('#e8e2d0', 9, 19, 14, 4); b('#e8e2d0', 22, 16, 5, 5); b('#e8e2d0', 22, 21, 5, 5); b('#ff5a3a', 14, 12, 3, 8); b('#ff5a3a', 17, 14, 2, 3); break;
+    case 'st_pain': x.fillStyle = '#ffb03a'; x.beginPath(); x.moveTo(19, 2); x.lineTo(7, 18); x.lineTo(15, 18); x.lineTo(12, 30); x.lineTo(25, 12); x.lineTo(17, 12); x.closePath(); x.fill(); break;
+    case 'st_fever': b('#e8e2d0', 13, 3, 6, 20); b('#e8e2d0', 11, 20, 10, 9); b('#d04a2a', 15, 10, 2, 14); b('#d04a2a', 13, 22, 6, 5); b('#8a8f8f', 19, 7, 3, 1); b('#8a8f8f', 19, 11, 3, 1); b('#8a8f8f', 19, 15, 3, 1); break;
+    case 'st_sleep': x.fillStyle = '#c9c3ff'; x.font = 'bold 18px monospace'; x.fillText('Z', 3, 27); x.font = 'bold 13px monospace'; x.fillText('z', 16, 17); x.font = 'bold 10px monospace'; x.fillText('z', 24, 9); break;
+    case 'st_food': b('#c99a4a', 5, 12, 22, 12); b('#e0b868', 6, 10, 20, 4); b('#a07832', 9, 15, 1, 6); b('#a07832', 15, 15, 1, 6); b('#a07832', 21, 15, 1, 6); break;
+    case 'st_water': x.fillStyle = '#5aa8e0'; x.beginPath(); x.moveTo(16, 3); x.quadraticCurveTo(27, 18, 24, 23); x.arc(16, 22, 8, 0, Math.PI); x.quadraticCurveTo(5, 18, 16, 3); x.fill(); b('#bfe4ff', 11, 18, 3, 4); break;
+    case 'st_weight': b('#6c7377', 8, 12, 16, 15); b('#8f969b', 9, 12, 4, 14); b('#6c7377', 11, 5, 10, 3); b('#6c7377', 11, 5, 3, 8); b('#6c7377', 18, 5, 3, 8); b('#2a2b2d', 12, 18, 8, 4); break;
+    case 'st_sprain': b('#c9a07a', 10, 3, 7, 16); b('#c9a07a', 10, 17, 16, 8); b('#e8e2d0', 9, 12, 9, 7); b('#ff5a3a', 18, 19, 2, 2); b('#ff5a3a', 21, 17, 2, 2); break;
+    case 'st_warm': x.fillStyle = '#ff8a3a'; x.beginPath(); x.moveTo(16, 2); x.quadraticCurveTo(28, 16, 22, 26); x.quadraticCurveTo(16, 32, 10, 26); x.quadraticCurveTo(4, 16, 16, 2); x.fill(); x.fillStyle = '#ffd27a'; x.beginPath(); x.moveTo(16, 12); x.quadraticCurveTo(22, 20, 19, 25); x.quadraticCurveTo(16, 28, 13, 25); x.quadraticCurveTo(10, 20, 16, 12); x.fill(); break;
+    case 'st_pk': b('#e8e2d0', 6, 10, 20, 12); b('#4a8adf', 6, 10, 10, 12); b('#bfe4ff', 8, 12, 3, 3); break;
+    case 'st_psi': x.strokeStyle = '#c79bff'; x.lineWidth = 2; for (let r = 4; r < 15; r += 4) { x.beginPath(); x.arc(16, 16, r, 0, TAU); x.stroke(); } b('#f0e0ff', 15, 15, 3, 3); break;
+    case 'st_heart': b('#c83a2e', 6, 8, 8, 8); b('#c83a2e', 18, 8, 8, 8); b('#c83a2e', 5, 12, 22, 6); b('#c83a2e', 8, 18, 16, 4); b('#c83a2e', 11, 22, 10, 3); b('#c83a2e', 14, 25, 4, 2); b('#ff8b76', 8, 10, 3, 3); break;
     default: if (name.startsWith('ammo_')) { const col = { a918: '#b8a36a', a762: '#b88a4a', a545: '#7a8a5a', a12: '#a02a22', a762r: '#8a6a3a' }[name.slice(5)] || '#999'; b('#4a4433', 4, 10, 24, 16); b('#5e5640', 4, 10, 24, 3); for (let i = 0; i < 5; i++) { b(col, 6 + i * 4, 4 + (i % 2), 3, 7); b('#d9b13a', 6 + i * 4, 9 + (i % 2), 3, 2); } b('#c9c3b1', 8, 17, 16, 3); }
       else b('#f0f', 8, 8, 16, 16);
   }

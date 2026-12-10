@@ -6,14 +6,22 @@ let S = null;
 
 // ---------- salvamento ----------
 function newSave() {
-  const s = { v: 1, created: Date.now(), t: Date.now(), level: 1, xp: 0, perks: {}, sk: {}, hp: 100, en: 90, hy: 90,
-    eq: { helm: null, mask: null, armor: null, rig: null, pack: null, pouch: null, prim: null, sec: null, melee: null },
-    pockets: newGrid(4, 1), stash: newGrid(10, 30), mods: { estoque: 1 }, crafts: {}, water: { t: Date.now(), n: 0 },
+  const s = { v: 2, created: Date.now(), t: Date.now(), level: 1, xp: 0, perks: {}, sk: {}, hp: 100, en: 90, hy: 90,
+    clock: CLOCK_START, fat: 10, heat: 100, wet: 0, warm: 0, w: newWounds(), diff: { ...DIFF.stalker, preset: 'stalker' },
+    eq: { hat: null, helm: null, mask: null, coat: null, armor: null, rig: null, gloves: null, boots: null, pack: null, pouch: null, prim: null, sec: null, melee: null },
+    pockets: newGrid(4, 1), stash: newGrid(10, 30), mods: { estoque: 1 }, crafts: {}, water: { t: CLOCK_START, n: 0 },
     rep: { volkov: 0, irina: 0, tolik: 0 }, quests: {}, stats: { raids: 0, surv: 0, deaths: 0, mia: 0, kills: 0, elders: 0, earned: 0 }, intro: false };
   return fixSave(s);
 }
 function fixSave(s) {
   for (const k in SKILLS) if (!s.sk[k]) s.sk[k] = { lv: 0, xp: 0 };
+  // v2: relógio do jogo, ferimentos, frio, cansaço, roupas e dificuldade
+  for (const k of [...CLOTH_SLOTS]) if (!(k in s.eq)) s.eq[k] = null;
+  if (s.clock == null) s.clock = CLOCK_START; if (s.fat == null) s.fat = 10; if (s.heat == null) s.heat = 100; if (s.wet == null) s.wet = 0; if (s.warm == null) s.warm = 0;
+  s.w = Object.assign(newWounds(), s.w || {}); if (!s.diff) s.diff = { ...DIFF.stalker, preset: 'stalker' };
+  for (const id in s.crafts) { const c = s.crafts[id]; if (c && c.end > 1e9) c.end = s.clock + Math.max(0, (c.end - Date.now()) / 1000); }
+  if (!s.water || s.water.t > 1e9) s.water = { t: s.clock, n: s.water ? s.water.n : 0 };
+  if ((s.v || 1) < 2) { for (const [k, n] of [['gorro', 1], ['telogreika', 1], ['luvas_la', 1], ['coturno', 1], ['primus', 1], ['kasha', 2], ['tea', 2], ['tourniquet', 1], ['splint', 1], ['pills', 1]]) addMany(s.stash, k, n); s.v = 2; s.migrated = 1; }
   for (const k in MODS) if (!(k in s.mods)) s.mods[k] = 0;
   for (const k in TRADERS) if (!(k in s.rep)) s.rep[k] = 0;
   // novos ids para evitar colisão com o contador desta sessão
@@ -23,10 +31,11 @@ function fixSave(s) {
 }
 function starterKit() {
   S.eq.sec = mkItem('makarov'); S.eq.sec.ammo = 8;
+  S.eq.hat = mkItem('gorro'); S.eq.coat = mkItem('telogreika'); S.eq.gloves = mkItem('luvas_la'); S.eq.boots = mkItem('coturno');
   S.eq.melee = mkItem('pipe'); S.eq.pack = mkItem('sacola'); S.eq.pouch = mkItem('pouch');
   gridAdd(S.pockets, mkItem('bandage', 1)); gridAdd(S.pockets, mkItem('a918', 24));
   addMany(S.eq.pack.g, 'water', 1); addMany(S.eq.pack.g, 'tushonka', 1);
-  for (const [k, n] of [['rub', 15000], ['a918', 60], ['bandage', 3], ['ai2', 1], ['water', 2], ['tushonka', 2], ['hardhat', 1], ['firewood', 2], ['nails', 2], ['tape', 1], ['cloth', 2], ['matches', 2], ['knife', 1]]) addMany(S.stash, k, n);
+  for (const [k, n] of [['rub', 15000], ['a918', 60], ['bandage', 3], ['ai2', 1], ['water', 3], ['tushonka', 2], ['kasha', 2], ['tea', 2], ['coffee', 1], ['hardhat', 1], ['firewood', 2], ['nails', 2], ['tape', 1], ['cloth', 2], ['matches', 2], ['knife', 1], ['primus', 1], ['tourniquet', 1], ['splint', 1], ['pills', 1]]) addMany(S.stash, k, n);
 }
 function save() { if (!S || GAME.mode === 'raid') return; S.t = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
 function saveForRaid() { S.t = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
@@ -37,8 +46,8 @@ function loadSave() { try { const j = localStorage.getItem(SAVE_KEY); return j ?
 const hasPerk = k => !!(S && S.perks[k]);
 const skl = k => S.sk[k].lv;
 const maxHp = () => 100 + (hasPerk('coracao') ? 20 : 0);
-const carryCap = () => 32 + skl('forca') + (hasPerk('mula') ? 12 : 0);
-const maxStam = () => 100 * (1 + skl('resist') * .02) * (hasPerk('pulmao') ? 1.3 : 1);
+const carryCap = () => Math.round((32 + skl('vigor') * .8 + (hasPerk('mula') ? 12 : 0) + SV.capMod()) * 10) / 10;
+const maxStam = () => 100 * (1 + skl('resist') * .02) * (hasPerk('pulmao') ? 1.3 : 1) * (S.fat > 85 ? .8 : 1);
 const perkPts = () => S.level - 1 - Object.keys(S.perks).length;
 const skNeed = lv => 40 + lv * 30;
 function gainSk(k, a) {
@@ -55,7 +64,9 @@ function gainXP(n, why = 'outros') {
 function traderLL(tr) { let ll = 1; for (let l = 2; l <= 3; l++) if (S.level >= LL_REQ[l].lvl && S.rep[tr] >= LL_REQ[l].rep) ll = l; return ll; }
 function playerLook() {
   const e = S.eq;
-  return { jacket: '#4b5638', pants: '#3b3f31', hat: e.helm ? null : 'ushanka', helm: e.helm ? I[e.helm.k].ic : null, mask: !!e.mask, armor: !!e.armor, pack: e.pack ? (I[e.pack.k].look || 'small') : null };
+  const coat = e.coat ? { telogreika: '#454c3a', sobretudo: '#5a5446', parka: '#506244', capa: '#4f5a3a' }[e.coat.k] : '#6a6455';
+  const hat = e.hat ? { ushanka: 'ushanka', gorro: 'gorro', balaclava: 'balaclava' }[e.hat.k] : null;
+  return { jacket: coat || '#4b5638', pants: '#3b3f31', hat: e.helm ? null : hat, helm: e.helm ? I[e.helm.k].ic : null, mask: !!e.mask, armor: !!e.armor, pack: e.pack ? (I[e.pack.k].look || 'small') : null };
 }
 function gunKind(it) { if (!it) return null; const d = I[it.k]; return d.wp ? d.wp.cls : d.ml ? d.ml.spr : null; }
 
@@ -69,9 +80,12 @@ function removeOne(it) { if (it.n > 1) { it.n--; return; } const f = locateItem(
 const haveCount = (k, fir) => gridCount(S.stash, k, fir) + carryCount(k, fir);
 function takeItems(k, n, fir) { for (const g of [S.stash, ...carryGrids()]) { n = gridTake(g, k, n, fir); if (!n) break; } return n; }
 function useItem(it, f) {
-  const d = I[it.k]; if (!d.med && !d.fd) return;
-  if (d.med && d.med.hp && !d.med.regen && !d.med.stim && !d.med.psiImm && S.hp >= maxHp() - .5 && !(GAME.mode === 'raid' && RAID.P.bleed && d.med.bleed)) { toast('Vida já está cheia.'); return; }
-  if (GAME.mode === 'raid') { RAID.startUse(it); return; }
+  const d = I[it.k], raid = GAME.mode === 'raid';
+  if (d.fire) { if (raid) SV.lightFire(it); else toast('No abrigo, cozinhe na cozinha. Na zona, isto acende fogo.'); return; }
+  if (d.sew) { if (raid) RAID.startUse(it, { t: 6, name: 'Remendando', fn: () => { if (locateItem(it) && SV.sew(it)) { it.ch = (it.ch ?? d.ch) - 1; if (it.ch <= 0) removeOne(it); onInvChange(); } } }); else if (SV.sew(it)) { it.ch = (it.ch ?? d.ch) - 1; if (it.ch <= 0) removeOne(it); if (INV.open) INV.render(); onInvChange(); } return; }
+  if (!d.med && !d.fd) return;
+  if (d.med && !SV.medNeed(d)) { toast(SV.medWhy(d)); return; }
+  if (raid) { RAID.startUse(it); return; }
   applyItem(it);
 }
 function applyItem(it) {
@@ -79,7 +93,8 @@ function applyItem(it) {
   let consume = true;
   if (d.med) {
     const m = d.med;
-    if (m.bleed && raid) RAID.P.bleed = 0;
+    SV.applyMed(d);
+    if (d.ch) { it.ch = (it.ch ?? d.ch) - 1; consume = it.ch <= 0; }
     if (m.hp) {
       const need = mh - S.hp;
       if (m.res) { const used = Math.min(it.res, Math.max(0, need) / mult); S.hp = Math.min(mh, S.hp + used * mult); it.res -= used; consume = it.res <= .5; }
@@ -89,7 +104,7 @@ function applyItem(it) {
     gainSk('medic', 4); AU.play('heal');
   }
   if (d.fd) {
-    const f = d.fd; S.en = clamp(S.en + (f.en || 0), 0, 100); S.hy = clamp(S.hy + (f.hy || 0), 0, 100);
+    const f = d.fd; SV.applyFood(d);
     if (f.psiImm && raid) RAID.P.buffs.psiImm = Math.max(RAID.P.buffs.psiImm || 0, f.psiImm);
     gainSk('metab', 3); AU.play(f.hy > 20 ? 'drink' : 'eat');
   }
@@ -209,17 +224,28 @@ const HOWTO = `<h2>Como jogar</h2><ul>
 <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> trocam a arma · <kbd>R</kbd> recarrega · <kbd>F</kbd> golpe rápido · <kbd>G</kbd> granada · <kbd>H</kbd> cura rápida</li>
 <li><kbd>E</kbd> interage e vasculha · <kbd>Tab</kbd> inventário · <kbd>L</kbd> lanterna · <kbd>M</kbd> mapa (precisa do item) · <kbd>O</kbd> mostra as extrações</li>
 <li><b>Extração:</b> vá até uma das saídas listadas no canto e fique 7 s dentro dela. Algumas pedem chave ou pagamento.</li>
-<li><b>Morte:</b> perde tudo o que levou, menos o que está no <b>bolso seguro</b>. O tempo da incursão acabou? Desaparecido: mesma regra.</li>
+<li><b>Morte:</b> no padrão, perde tudo o que levou, menos o que está no <b>bolso seguro</b> (a regra muda conforme a dificuldade escolhida). O tempo da incursão acabou? Desaparecido: mesma regra.</li>
 <li><b>✓ encontrado na zona:</b> itens trazidos da zona. Algumas missões só aceitam esses.</li>
 <li><b>Abrigo:</b> construa módulos com materiais e rublos, produza itens, negocie com 3 comerciantes e cumpra missões. Ganhe níveis para talentos; as habilidades sobem com o uso.</li>
-<li><b>Grays:</b> os comuns atacam de perto; os psíquicos atacam a mente à distância (máscara de gás reduz); os anciões se teleportam.</li></ul>`;
+<li><b>Grays:</b> os comuns atacam de perto; os psíquicos atacam a mente à distância (máscara de gás reduz); os anciões se teleportam.</li>
+<li><b>Relógio:</b> no abrigo 1 s = 1 min de jogo; cada viagem leva 1 h; à noite (20h–6h) a zona é escura e mais perigosa. Durma nos beliches.</li>
+<li><b>Frio:</b> gorro, casaco, luvas e botas isolam; capacete sobre o gorro aquece menos; roupa molhada (lama, água) quase não aquece. Fogareiro ou lenha + fósforos acendem fogo na zona: aquece, seca e cozinha (E perto do fogo).</li>
+<li><b>Ferimentos:</b> sangramento leve (bandagem), hemorragia (torniquete ou kit cirúrgico), fraturas (tala), dor (analgésico), torção (bandagem), infecção (antibiótico). <kbd>H</kbd> trata o mais grave primeiro.</li>
+<li><b>Peso:</b> leve, pesado, sobrecarregado e crítico. Comer e beber bem dá +4 kg; Vigor sobe a carga.</li>
+<li><b>Ícones</b> no canto só aparecem quando algo está fora do normal. Detalhes em Tab → Condição.</li></ul>`;
 
+function startNewGame(diff) {
+  S = newSave(); S.diff = diff; starterKit(); save(); $('#menu').classList.add('hidden'); HO.enter(false);
+  modal(INTRO, [['Entrar no abrigo', () => toast('Tab abre o inventário. A oficina fica embaixo, à esquerda: construa a bancada. Os beliches ficam no alto, à esquerda: é lá que se dorme.'), 'pri']]);
+}
 // ---------- ações dos botões ----------
 Object.assign(ACT, {
-  continue() { S = loadSave(); if (!S) return; $('#menu').classList.add('hidden'); HO.enter(true); },
+  continue() {
+    S = loadSave(); if (!S) return; $('#menu').classList.add('hidden'); HO.enter(true);
+    if (S.migrated) { delete S.migrated; save(); modal('<h2>Atualização: sobrevivência</h2><p>Agora há relógio do jogo, frio e roupas, ferimentos (sangramento leve e forte, fraturas, dor, infecção), cansaço e sono, comida crua e cozida e faixas de peso.</p><p>Foram deixados no depósito: gorro, telogreika, luvas, coturnos, fogareiro, trigo-sarraceno, chá, torniquete, tala e analgésicos. Vista as roupas antes de sair.</p>'); }
+  },
   newgame() {
-    const go = () => { S = newSave(); starterKit(); save(); $('#menu').classList.add('hidden'); HO.enter(false); modal(INTRO, [['Entrar no abrigo', () => toast('Tab abre o inventário. A oficina fica embaixo, à esquerda: construa a bancada.'), 'pri']]); };
-    if (hasSave()) modal('<h2>Novo jogo</h2><p>Isto apaga o progresso salvo. Continuar?</p>', [['Cancelar'], ['Apagar e começar', go, 'pri']]); else go();
+    if (hasSave()) modal('<h2>Novo jogo</h2><p>Isto apaga o progresso salvo. Continuar?</p>', [['Cancelar'], ['Apagar e começar', () => SV.diffModal(), 'pri']]); else SV.diffModal();
   },
   howto() { modal(HOWTO); },
   closeinv() { INV.hide(); }, closepanel() { closePanel(); },
@@ -261,7 +287,7 @@ function frame(now) {
   const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; GAME.t += dt;
   try {
     globalKeys();
-    if (GAME.mode === 'base') { HO.update(dt); HO.draw(); }
+    if (GAME.mode === 'base') { if (!isOpen('#pause') && !isOpen('#modal')) SV.advance(dt, { base: true }); HO.update(dt); HO.draw(); }
     else if (GAME.mode === 'raid') { if (!GAME.paused) RAID.update(dt); RAID.draw(); }
     else if (GAME.mode === 'menu') MENU.draw(dt);
     if (saveTimer > 0 && (saveTimer -= dt) <= 0) save();

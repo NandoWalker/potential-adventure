@@ -46,6 +46,19 @@ const I = {
   v6b3: { n: 'Colete 6B3TM', ic: 'vest', w: 3, h: 3, p: 78000, wt: 7.2, cat: 'proteção', slot: 'armor', ar: { cls: 4, dur: 60 }, tint: 'hue-rotate(60deg) saturate(.6) brightness(.85)' },
   gp5: { n: 'Máscara de gás GP-5', ic: 'gasmask', w: 2, h: 2, p: 12000, wt: .9, cat: 'proteção', slot: 'mask', psi: .4, d: 'Os Grays atacam a mente. A máscara reduz 40% do dano psíquico.' },
   pmk: { n: 'Máscara PMK', ic: 'gasmask2', w: 2, h: 2, p: 38000, wt: 1, cat: 'proteção', slot: 'mask', psi: .6, d: 'Filtro militar. Reduz 60% do dano psíquico.' },
+  // ---- roupas (frio) ---- cl: ins = isolamento (°C), wp = proteção contra água (0..1), dur = durabilidade
+  gorro: { n: 'Gorro de lã', ic: 'p:gorro', w: 2, h: 1, p: 1500, wt: .15, cat: 'roupa', slot: 'hat', cl: { ins: 3, wp: .1, dur: 40 } },
+  ushanka: { n: 'Ushanka', ic: 'p:ushanka', w: 2, h: 2, p: 4500, wt: .35, cat: 'roupa', slot: 'hat', cl: { ins: 5, wp: .25, dur: 60 } },
+  balaclava: { n: 'Balaclava', ic: 'skimask', w: 1, h: 1, p: 1800, wt: .1, cat: 'roupa', slot: 'hat', cl: { ins: 2, wp: .1, dur: 30, under: 1 }, d: 'Cabe sob o capacete sem perder isolamento.' },
+  telogreika: { n: 'Telogreika', ic: 'p:telogreika', w: 3, h: 3, p: 6500, wt: 1.6, cat: 'roupa', slot: 'coat', cl: { ins: 8, wp: .25, dur: 80 }, d: 'Jaqueta acolchoada de algodão. A roupa de todo mundo no campo.' },
+  sobretudo: { n: 'Sobretudo militar', ic: 'p:sobretudo', w: 3, h: 3, p: 15000, wt: 2.4, cat: 'roupa', slot: 'coat', cl: { ins: 10, wp: .35, dur: 100 } },
+  parka: { n: 'Parka de inverno', ic: 'p:parka', w: 3, h: 3, p: 36000, wt: 2, cat: 'roupa', slot: 'coat', cl: { ins: 14, wp: .55, dur: 90 } },
+  capa: { n: 'Capa de chuva', ic: 'p:capa', w: 2, h: 2, p: 7000, wt: .8, cat: 'roupa', slot: 'coat', cl: { ins: 2, wp: .95, dur: 50 }, d: 'Quase não aquece, mas não deixa a água passar.' },
+  luvas_la: { n: 'Luvas de lã', ic: 'p:luvas', w: 2, h: 1, p: 900, wt: .1, cat: 'roupa', slot: 'gloves', cl: { ins: 2, wp: .05, dur: 30 } },
+  luvas_couro: { n: 'Luvas de couro', ic: 'p:luvas', w: 2, h: 1, p: 3200, wt: .2, cat: 'roupa', slot: 'gloves', cl: { ins: 3, wp: .45, dur: 60 }, tint: 'sepia(1) brightness(.7)' },
+  coturno: { n: 'Coturnos', ic: 'boots', w: 2, h: 2, p: 5500, wt: 1.4, cat: 'roupa', slot: 'boots', cl: { ins: 3, wp: .5, dur: 90 } },
+  valenki: { n: 'Valenki', ic: 'p:valenki', w: 2, h: 2, p: 4800, wt: 1.1, cat: 'roupa', slot: 'boots', cl: { ins: 7, wp: 0, dur: 60 }, d: 'Botas de feltro: as mais quentes, mas encharcam na água e na lama.' },
+  galocha: { n: 'Galochas', ic: 'p:galocha', w: 2, h: 2, p: 2600, wt: 1, cat: 'roupa', slot: 'boots', cl: { ins: 1, wp: 1, dur: 70 }, d: 'Frias, mas a lama e o pântano não entram.' },
   // ---- equipamentos-contêiner ----
   rig: { n: 'Colete de carga', ic: 'p:rig', w: 2, h: 2, p: 9000, wt: .8, cat: 'equipamento', slot: 'rig', grid: [4, 2] },
   sacola: { n: 'Sacola esportiva', ic: 'p:pack_s', w: 3, h: 2, p: 4000, wt: .5, cat: 'equipamento', slot: 'pack', grid: [4, 3], look: 'small' },
@@ -54,25 +67,40 @@ const I = {
   pouch: { n: 'Bolsa de documentos', ic: 'p:pouch', w: 2, h: 2, p: 0, wt: .2, cat: 'seguro', slot: 'pouch', grid: [2, 2], nosell: 1, d: 'Contêiner seguro: o que está aqui volta com você mesmo se morrer.' },
   maleta: { n: 'Maleta segura', ic: 'p:pouch', w: 3, h: 3, p: 0, wt: .6, cat: 'seguro', slot: 'pouch', grid: [3, 3], nosell: 1, tint: 'sepia(.7) saturate(2)', d: 'Contêiner seguro maior (3x3).' },
   // ---- médicos ----
-  bandage: { n: 'Bandagem', ic: 'bandage', w: 1, h: 1, p: 1400, wt: .05, cat: 'médico', med: { bleed: 1, hp: 4, time: 2.2 } },
+  bandage: { n: 'Bandagem', ic: 'bandage', w: 1, h: 1, p: 1400, wt: .05, cat: 'médico', med: { bleed: 1, sprain: 1, hp: 4, time: 2.2 }, d: 'Estanca sangramento leve e enfaixa torção. Não segura sangramento forte.' },
+  impband: { n: 'Atadura improvisada', ic: 'cotton', w: 1, h: 1, p: 450, wt: .05, cat: 'médico', med: { bleed: 1, sprain: 1, hp: 1, time: 3.2, dirty: .3 }, tint: 'sepia(.6) brightness(.8)', d: 'Pano rasgado. Estanca sangramento leve, mas pode infeccionar.' },
+  tourniquet: { n: 'Torniquete', ic: 'p:tourniquet', w: 1, h: 1, p: 3800, wt: .1, cat: 'médico', med: { hbleed: 1, time: 2.6 }, d: 'Para sangramento forte.' },
+  splint: { n: 'Tala', ic: 'p:splint', w: 1, h: 2, p: 4200, wt: .3, cat: 'médico', med: { frac: 1, time: 4.5 }, d: 'Imobiliza uma fratura (perna primeiro, depois braço).' },
+  antib: { n: 'Antibióticos', ic: 'pills', w: 1, h: 1, p: 9500, wt: .05, cat: 'médico', med: { antib: 1, time: 1.5 }, tint: 'hue-rotate(150deg) saturate(1.4)', d: 'Cura infecção e febre.' },
+  surgkit: { n: 'Kit cirúrgico', ic: 'medpack', w: 2, h: 1, p: 28000, wt: .7, cat: 'médico', med: { hbleed: 1, bleed: 1, frac: 1, hp: 15, time: 9 }, ch: 3, d: 'Fecha sangramento forte e trata uma fratura. 3 usos.' },
   ai2: { n: 'Kit AI-2', ic: 'medkit', w: 1, h: 1, p: 6500, wt: .15, cat: 'médico', med: { hp: 100, time: 2.8, res: 1 } },
-  medbox: { n: 'Estojo médico', ic: 'medcrate', w: 2, h: 1, p: 22000, wt: .6, cat: 'médico', med: { hp: 300, bleed: 1, time: 3.5, res: 1 } },
-  pills: { n: 'Analgésicos', ic: 'pills', w: 1, h: 1, p: 3500, wt: .05, cat: 'médico', med: { regen: 30, time: 1.2 } },
-  stim: { n: 'Estimulante', ic: 'injection', w: 1, h: 1, p: 15000, wt: .05, cat: 'médico', med: { stim: 60, time: 1.5 } },
+  medbox: { n: 'Estojo médico', ic: 'medcrate', w: 2, h: 1, p: 22000, wt: .6, cat: 'médico', med: { hp: 300, bleed: 1, hbleed: 1, time: 3.5, res: 1 } },
+  pills: { n: 'Analgésicos', ic: 'pills', w: 1, h: 1, p: 3500, wt: .05, cat: 'médico', med: { pk: 240, time: 1.2 }, d: 'Tira a dor por 4 min. Com fratura na perna, deixa correr.' },
+  stim: { n: 'Estimulante', ic: 'injection', w: 1, h: 1, p: 15000, wt: .05, cat: 'médico', med: { stim: 60, fat: -40, time: 1.5 } },
   lebedev: { n: 'Soro Lebedeva', ic: 'injection', w: 1, h: 1, p: 48000, wt: .05, cat: 'médico', med: { psiImm: 120, regen: 60, time: 1.5 }, tint: 'hue-rotate(200deg)', d: 'Feito com tecido cinzento. Imunidade psíquica por 2 min.' },
   // ---- comida e bebida ----
   water: { n: 'Garrafa de água', ic: 'water', w: 1, h: 2, p: 1800, wt: .6, cat: 'provisão', fd: { hy: 60, time: 2.5 } },
+  coffee: { n: 'Café solúvel', ic: 'p:coffee', w: 1, h: 1, p: 1600, wt: .1, cat: 'provisão', fd: { hy: -4, fat: -25, time: 1.5 }, d: 'Tira o cansaço por um tempo.' },
+  tea: { n: 'Chá em folhas', ic: 'p:tea', w: 1, h: 1, p: 900, wt: .1, cat: 'provisão', fd: { hy: 3, time: 1.5 }, cook: 'tea_c', d: 'Mascar não adianta muito. Perto do fogo vira chá quente.' },
+  tea_c: { n: 'Chá quente', ic: 'p:tea_c', w: 1, h: 1, p: 2200, wt: .4, cat: 'provisão', fd: { hy: 35, fat: -8, warm: 240, time: 2 } },
+  kasha: { n: 'Trigo-sarraceno cru', ic: 'p:kasha', w: 1, h: 1, p: 900, wt: .4, cat: 'provisão', fd: { en: 6, hy: -12, time: 2.5 }, cook: 'kasha_c', d: 'Cru quase não alimenta. Cozido vira kasha.' },
+  kasha_c: { n: 'Kasha cozida', ic: 'p:kasha_c', w: 1, h: 1, p: 3400, wt: .5, cat: 'provisão', fd: { en: 50, hy: 5, warm: 180, time: 2.5 } },
+  tush_c: { n: 'Carne enlatada quente', ic: 'p:tushonka', w: 1, h: 1, p: 3900, wt: .35, cat: 'provisão', fd: { en: 62, hy: -6, warm: 150, time: 3 }, tint: 'sepia(.5) saturate(1.6)' },
+  potato_b: { n: 'Batata assada', ic: 'potato', w: 1, h: 1, p: 1500, wt: .45, cat: 'provisão', fd: { en: 32, warm: 120, time: 2 }, tint: 'sepia(.8) brightness(.75)' },
   lemon: { n: 'Limonada', ic: 'tonic', w: 1, h: 2, p: 2200, wt: .5, cat: 'provisão', fd: { hy: 40, en: 15, time: 2 } },
-  tushonka: { n: 'Carne enlatada', ic: 'p:tushonka', w: 1, h: 1, p: 3200, wt: .35, cat: 'provisão', fd: { en: 55, hy: -10, time: 3 } },
+  tushonka: { n: 'Carne enlatada', ic: 'p:tushonka', w: 1, h: 1, p: 3200, wt: .35, cat: 'provisão', fd: { en: 50, hy: -10, time: 3 }, cook: 'tush_c' },
   bread: { n: 'Pão preto', ic: 'bread', w: 1, h: 1, p: 1600, wt: .3, cat: 'provisão', fd: { en: 40, hy: -5, time: 2.5 } },
   condmilk: { n: 'Leite condensado', ic: 'p:condmilk', w: 1, h: 1, p: 2600, wt: .4, cat: 'provisão', fd: { en: 45, hy: -5, time: 2.5 } },
-  potato: { n: 'Batatas', ic: 'potato', w: 1, h: 1, p: 600, wt: .5, cat: 'provisão', fd: { en: 15, time: 2 } },
-  stew: { n: 'Ensopado', ic: 'meat', w: 1, h: 1, p: 6000, wt: .5, cat: 'provisão', fd: { en: 90, hy: 10, time: 3 } },
-  racao: { n: 'Ração de campanha', ic: 'p:tushonka', w: 1, h: 2, p: 9000, wt: .8, cat: 'provisão', fd: { en: 100, hy: 30, time: 3.5 }, tint: 'hue-rotate(80deg)' },
-  samogon: { n: 'Samogon', ic: 'p:samogon', w: 1, h: 2, p: 5000, wt: .7, cat: 'provisão', fd: { hy: -10, en: 5, time: 2, psiImm: 45 }, d: 'Destilado caseiro. Dizem que os Grays não leem mente bêbada (45 s).' },
+  potato: { n: 'Batatas cruas', ic: 'potato', w: 1, h: 1, p: 600, wt: .5, cat: 'provisão', fd: { en: 10, time: 2 }, cook: 'potato_b' },
+  stew: { n: 'Ensopado', ic: 'meat', w: 1, h: 1, p: 6000, wt: .5, cat: 'provisão', fd: { en: 90, hy: 10, warm: 180, time: 3 } },
+  racao: { n: 'Ração de campanha', ic: 'p:tushonka', w: 1, h: 2, p: 9000, wt: .8, cat: 'provisão', fd: { en: 100, hy: 30, warm: 120, time: 3.5 }, tint: 'hue-rotate(80deg)', d: 'Vem com aquecedor químico.' },
+  samogon: { n: 'Samogon', ic: 'p:samogon', w: 1, h: 2, p: 5000, wt: .7, cat: 'provisão', fd: { hy: -10, en: 5, warm: 60, time: 2, psiImm: 45 }, d: 'Destilado caseiro. Dizem que os Grays não leem mente bêbada (45 s).' },
   // ---- materiais e escambo ----
   scrap: { n: 'Sucata de metal', ic: 'ingot', w: 2, h: 1, p: 2500, wt: 1.2, cat: 'material' },
-  firewood: { n: 'Lenha', ic: 'log', w: 2, h: 1, p: 1200, wt: 1.5, cat: 'material' },
+  firewood: { n: 'Lenha', ic: 'log', w: 2, h: 1, p: 1200, wt: 1.5, cat: 'material', fire: { kind: 'fogueira', t: 240, r: 150 }, d: 'Na zona, acende uma fogueira (precisa de fósforos): aquece bem, seca a roupa e cozinha, mas ilumina e faz barulho.' },
+  primus: { n: 'Fogareiro', ic: 'p:primus', w: 2, h: 2, p: 8000, wt: 1.2, cat: 'equipamento', fire: { kind: 'fogareiro', t: 120, r: 90 }, ch: 6, d: 'Na zona, acende com fósforos: aquece, seca a roupa e cozinha. Menos luz e barulho que a fogueira. 6 cargas; reabastece com querosene.' },
+  kerosene: { n: 'Querosene', ic: 'p:kerosene', w: 1, h: 1, p: 1500, wt: .5, cat: 'material', d: 'Reabastece o fogareiro (6 cargas). Vai automaticamente ao acender um fogareiro vazio.' },
+  sewkit: { n: 'Kit de costura', ic: 'p:sewkit', w: 1, h: 1, p: 2400, wt: .1, cat: 'equipamento', sew: 45, ch: 3, d: 'Remenda a peça de roupa vestida mais estragada (+45% de estado). 3 usos.' },
   cloth: { n: 'Tecido', ic: 'cotton', w: 1, h: 1, p: 1100, wt: .2, cat: 'material' },
   bolts: { n: 'Parafusos', ic: 'p:bolts', w: 1, h: 1, p: 1500, wt: .3, cat: 'material' },
   nails: { n: 'Pregos', ic: 'p:nails', w: 1, h: 1, p: 1000, wt: .3, cat: 'material' },
@@ -84,7 +112,7 @@ const I = {
   gunparts: { n: 'Peças de arma', ic: 'p:gunparts', w: 2, h: 1, p: 8500, wt: .8, cat: 'material' },
   fuel: { n: 'Galão de diesel', ic: 'p:fuel', w: 2, h: 2, p: 12000, wt: 9, cat: 'material' },
   filter: { n: 'Filtro de gás', ic: 'p:filter', w: 1, h: 1, p: 5000, wt: .3, cat: 'material' },
-  matches: { n: 'Fósforos', ic: 'p:matches', w: 1, h: 1, p: 400, wt: .05, cat: 'escambo' },
+  matches: { n: 'Fósforos', ic: 'p:matches', w: 1, h: 1, p: 400, wt: .05, cat: 'escambo', ch: 10, d: 'Acendem fogueira e fogareiro. 10 palitos por caixa.' },
   cig: { n: 'Papirosas', ic: 'p:cig', w: 1, h: 1, p: 1300, wt: .05, cat: 'escambo' },
   watch: { n: 'Relógio de bolso', ic: 'p:watch', w: 1, h: 1, p: 14000, wt: .1, cat: 'escambo' },
   chain: { n: 'Corrente de ouro', ic: 'p:chain', w: 1, h: 1, p: 21000, wt: .05, cat: 'escambo' },
@@ -111,18 +139,18 @@ const AMMO_FOR = cal => Object.keys(I).find(k => I[k].am === cal);
 
 // ---------- tabelas de saque por tipo de contêiner ----------
 const LOOT = {
-  armario: [['cloth', 5], ['photo', 3], ['watch', .6], ['chain', .3], ['cig', 3], ['matches', 3], ['rub', 4], ['usd', .8], ['sacola', .5], ['knife', .4]],
-  geladeira: [['tushonka', 4], ['condmilk', 3], ['bread', 3], ['water', 4], ['lemon', 2], ['potato', 3], ['samogon', 1]],
-  mesa: [['rub', 4], ['cig', 3], ['matches', 2], ['photo', 2], ['tape', 2], ['watch', .5], ['docs', 0], ['map_les', .4], ['key_sov', .15], ['flashlight', .6]],
-  caixa: [['firewood', 4], ['nails', 3], ['bolts', 3], ['scrap', 3], ['tape', 2], ['wires', 2], ['potato', 2], ['cloth', 2], ['fuel', .5]],
-  ferramentas: [['bolts', 4], ['nails', 4], ['tape', 3], ['wires', 3], ['scrap', 2], ['gunparts', .8], ['crowbar', .5], ['hatchet', .5], ['filter', .6], ['battery', .4]],
-  medico: [['bandage', 5], ['ai2', 2.5], ['pills', 3], ['stim', .6], ['medbox', .3], ['cloth', 2], ['filter', .8]],
-  militar: [['a918', 3], ['a545', 2], ['a76239', 1.5], ['a12', 2], ['a76254', .6], ['f1', .7], ['makarov', .6], ['aks74u', .25], ['akm', .12], ['ssh68', .4], ['v6b2', .25], ['rig', .5], ['gp5', .4], ['dogtag', 1], ['gunparts', 1], ['racao', .7]],
+  armario: [['sewkit', .5], ['gorro', .8], ['luvas_la', .8], ['telogreika', .35], ['ushanka', .3], ['capa', .3], ['valenki', .25], ['galocha', .3], ['coturno', .2], ['cloth', 5], ['photo', 3], ['watch', .6], ['chain', .3], ['cig', 3], ['matches', 3], ['rub', 4], ['usd', .8], ['sacola', .5], ['knife', .4]],
+  geladeira: [['kasha', 3], ['tea', 2], ['coffee', 1], ['tushonka', 4], ['condmilk', 3], ['bread', 3], ['water', 4], ['lemon', 2], ['potato', 3], ['samogon', 1]],
+  mesa: [['coffee', .6], ['tea', .4], ['rub', 4], ['cig', 3], ['matches', 2], ['photo', 2], ['tape', 2], ['watch', .5], ['docs', 0], ['map_les', .4], ['key_sov', .15], ['flashlight', .6]],
+  caixa: [['kerosene', .6], ['kasha', 1], ['galocha', .2], ['firewood', 4], ['nails', 3], ['bolts', 3], ['scrap', 3], ['tape', 2], ['wires', 2], ['potato', 2], ['cloth', 2], ['fuel', .5]],
+  ferramentas: [['kerosene', 1], ['sewkit', .4], ['bolts', 4], ['nails', 4], ['tape', 3], ['wires', 3], ['scrap', 2], ['gunparts', .8], ['crowbar', .5], ['hatchet', .5], ['filter', .6], ['battery', .4]],
+  medico: [['tourniquet', 1.5], ['splint', 1.5], ['antib', .8], ['impband', 1], ['surgkit', .15], ['bandage', 5], ['ai2', 2.5], ['pills', 3], ['stim', .6], ['medbox', .3], ['cloth', 2], ['filter', .8]],
+  militar: [['sobretudo', .35], ['coturno', .5], ['luvas_couro', .4], ['ushanka', .3], ['balaclava', .3], ['tourniquet', .5], ['splint', .4], ['primus', .2], ['a918', 3], ['a545', 2], ['a76239', 1.5], ['a12', 2], ['a76254', .6], ['f1', .7], ['makarov', .6], ['aks74u', .25], ['akm', .12], ['ssh68', .4], ['v6b2', .25], ['rig', .5], ['gp5', .4], ['dogtag', 1], ['gunparts', 1], ['racao', .7]],
   cofre: [['rub', 5], ['usd', 3], ['chain', 2], ['watch', 2], ['docs', 0], ['labdocs', 0], ['key_post', .3]],
   eletronica: [['tube', 3], ['circuit', 2], ['wires', 3], ['battery', 1], ['tape', 2], ['flashlight', 1]],
-  corpo: [['rub', 3], ['a918', 2], ['a545', 1], ['bandage', 2], ['ai2', 1], ['tushonka', 1], ['water', 1], ['dogtag', 2], ['cig', 2], ['makarov', .3], ['map_les', .3], ['key_sov', .1]],
+  corpo: [['tourniquet', .5], ['coffee', .6], ['tea', .5], ['luvas_la', .5], ['gorro', .4], ['rub', 3], ['a918', 2], ['a545', 1], ['bandage', 2], ['ai2', 1], ['tushonka', 1], ['water', 1], ['dogtag', 2], ['cig', 2], ['makarov', .3], ['map_les', .3], ['key_sov', .1]],
   colmeia: [['psicrystal', 3], ['gtissue', 3], ['implant', .4], ['alloy', .25]],
-  bolsa: [['rub', 3], ['bandage', 2], ['water', 2], ['tushonka', 2], ['cig', 2], ['a918', 1.5], ['matches', 2], ['tape', 1], ['photo', 1]],
+  bolsa: [['kasha', 1], ['tea', 1], ['coffee', .8], ['primus', .3], ['luvas_la', .4], ['rub', 3], ['bandage', 2], ['water', 2], ['tushonka', 2], ['cig', 2], ['a918', 1.5], ['matches', 2], ['tape', 1], ['photo', 1]],
 };
 const CONT_KIND = { // nome, sprite, grade, nº de itens [min,max], tabela
   armario: { n: 'Armário', spr: 'wardrobe', g: [4, 4], k: [1, 3] }, geladeira: { n: 'Geladeira', spr: 'fridge', g: [3, 4], k: [1, 3] },
@@ -144,23 +172,23 @@ const FOES = {
 // ---------- comerciantes ----------
 const TRADERS = {
   volkov: {
-    n: 'Sargento Volkov', t: 'Intendente do cordão', look: { jacket: '#5a6340', pants: '#3f4532', hat: 'cap', armor: true }, buys: ['arma', 'branca', 'munição', 'proteção', 'equipamento', 'granada', 'escambo'], buyMul: .55,
+    n: 'Sargento Volkov', t: 'Intendente do cordão', look: { jacket: '#5a6340', pants: '#3f4532', hat: 'cap', armor: true }, buys: ['arma', 'branca', 'munição', 'proteção', 'equipamento', 'granada', 'escambo', 'roupa'], buyMul: .55,
     intro: 'Vendo o que o exército "perdeu". Pagamento à vista, sem perguntas.',
-    stock: [[1, 'makarov', 1.15], [1, 'a918', 1.2], [1, 'pipe', 1.1], [1, 'hatchet', 1.15], [1, 'izh81', 1.15], [1, 'a12', 1.2], [1, 'hardhat', 1.1], [1, 'rig', 1.2], [1, 'sacola', 1.2],
+    stock: [[1, 'makarov', 1.15], [1, 'a918', 1.2], [1, 'pipe', 1.1], [1, 'hatchet', 1.15], [1, 'izh81', 1.15], [1, 'a12', 1.2], [1, 'hardhat', 1.1], [1, 'rig', 1.2], [1, 'sacola', 1.2], [1, 'sobretudo', 1.2], [1, 'coturno', 1.2], [1, 'luvas_couro', 1.2], [2, 'ushanka', 1.2], [2, 'balaclava', 1.2], [3, 'parka', 1.25],
       [2, 'tokarev', 1.15], [2, 'a76225', 1.2], [2, 'aks74u', 1.2], [2, 'a545', 1.25], [2, 'ssh68', 1.2], [2, 'v6b2', 1.2], [2, 'mosin', 1.2], [2, 'a76254', 1.25], [2, 'mochila', 1.2],
       [3, 'akm', 1.25], [3, 'a76239', 1.25], [3, 'k6b7', 1.25], [3, 'v6b3', 1.3], [3, 'f1', 1.3], [3, 'rd54', 1.25], [3, 'bizon', 1.2], [3, 'svd', 1.3]],
   },
   irina: {
     n: 'Dra. Irina Lebedeva', t: 'Médica do posto 7', look: { jacket: '#c9c4b5', pants: '#4a4a44', hat: 'scarf' }, buys: ['médico', 'provisão', 'alienígena', 'material'], buyMul: .6,
     intro: 'Traga-me amostras deles. Quero entender o que fazem com as nossas mentes.',
-    stock: [[1, 'bandage', 1.15], [1, 'ai2', 1.2], [1, 'pills', 1.2], [1, 'water', 1.2], [1, 'tushonka', 1.2], [1, 'bread', 1.15], [1, 'cloth', 1.2],
+    stock: [[1, 'bandage', 1.15], [1, 'ai2', 1.2], [1, 'pills', 1.2], [1, 'water', 1.2], [1, 'tushonka', 1.2], [1, 'bread', 1.15], [1, 'cloth', 1.2], [1, 'tourniquet', 1.2], [1, 'splint', 1.2], [1, 'tea', 1.2], [1, 'kasha', 1.2], [1, 'coffee', 1.2], [2, 'antib', 1.25], [3, 'surgkit', 1.3],
       [2, 'gp5', 1.2], [2, 'medbox', 1.25], [2, 'stim', 1.25], [2, 'filter', 1.25], [2, 'condmilk', 1.2],
       [3, 'pmk', 1.25], [3, 'lebedev', 1.3], [3, 'racao', 1.2]],
   },
   tolik: {
     n: 'Tolik Rato', t: 'Contrabandista', look: { jacket: '#3a3434', pants: '#2e2e33', hat: 'ushanka' }, buys: null, buyMul: .42, buyAlien: .7,
     intro: 'Compro tudo, vendo tudo. Coisas deles pago em dobro. Quase.',
-    stock: [[1, 'map_les', 1.2], [1, 'cig', 1.3], [1, 'matches', 1.3], [1, 'tape', 1.3], [1, 'nails', 1.3], [1, 'bolts', 1.3], [1, 'flashlight', 1.25], [1, 'samogon', 1.2], [1, 'knife', 1.2],
+    stock: [[1, 'map_les', 1.2], [1, 'cig', 1.3], [1, 'matches', 1.3], [1, 'tape', 1.3], [1, 'nails', 1.3], [1, 'bolts', 1.3], [1, 'flashlight', 1.25], [1, 'samogon', 1.2], [1, 'knife', 1.2], [1, 'gorro', 1.25], [1, 'luvas_la', 1.25], [1, 'telogreika', 1.25], [1, 'primus', 1.25], [1, 'kerosene', 1.25], [1, 'sewkit', 1.25], [2, 'valenki', 1.25], [2, 'galocha', 1.25], [2, 'capa', 1.25],
       [2, 'key_sov', 1.3], [2, 'map_vos', 1.25], [2, 'wires', 1.3], [2, 'tube', 1.35], [2, 'fuel', 1.3], [2, 'crowbar', 1.2], [2, 'machete', 1.2],
       [3, 'key_post', 1.3], [3, 'circuit', 1.35], [3, 'battery', 1.3], [3, 'fireaxe', 1.2], [3, 'sledge', 1.2], [3, 'blueprint', 1.4]],
   },
@@ -205,7 +233,7 @@ const MODS = {
   cozinha: { n: 'Cozinha', d: 'Comida e samogon.', lv: [
     { req: [['firewood', 2], ['matches', 2]], rub: 4000, fx: 'Samogon e ensopado.' },
     { req: [['fuel', 1], ['scrap', 2]], rub: 22000, gen: 1, fx: 'Ração de campanha.' }] },
-  beliche: { n: 'Beliches', d: 'Descanso: recupera energia, hidratação e vida mais rápido.', lv: [
+  beliche: { n: 'Beliches', d: 'Dormir 8 h tira o cansaço. Sem beliche, dorme no colchonete e descansa menos.', lv: [
     { req: [['cloth', 2], ['firewood', 2]], rub: 5000, fx: 'Recuperação 2x mais rápida.' },
     { req: [['cloth', 4], ['nails', 3]], rub: 20000, fx: 'Recuperação 3x mais rápida.' }] },
   radio: { n: 'Rádio', d: 'Escuta o cordão e os outros batedores.', lv: [
@@ -214,7 +242,7 @@ const MODS = {
   ventilacao: { n: 'Ventilação', d: 'Ar limpo: aprende mais rápido.', lv: [
     { req: [['filter', 2], ['tape', 2], ['bolts', 2]], rub: 15000, gen: 1, fx: '+20% XP de skills.' }] },
   agua: { n: 'Coletor de água', d: 'Filtra água da chuva.', lv: [
-    { req: [['filter', 1], ['tape', 1], ['wires', 1]], rub: 8000, fx: '1 garrafa de água a cada 15 min (máx. 3).' }] },
+    { req: [['filter', 1], ['tape', 1], ['wires', 1]], rub: 8000, fx: '1 garrafa de água a cada 6 h do jogo (máx. 3).' }] },
   tiro: { n: 'Estande de tiro', d: 'Treino de pontaria dentro da base.', lv: [
     { req: [['firewood', 3], ['nails', 2]], rub: 6000, fx: 'Atire no alvo para treinar Pontaria.' }] },
 };
@@ -222,15 +250,24 @@ const RECIPES = [
   { st: 'bancada', lv: 1, in: [['bolts', 1], ['scrap', 1]], out: ['a918', 60], t: 240 },
   { st: 'bancada', lv: 1, in: [['tape', 1], ['wires', 1]], out: ['flashlight', 1], t: 180 },
   { st: 'bancada', lv: 1, in: [['scrap', 1], ['firewood', 1]], out: ['a12', 20], t: 240 },
+  { st: 'bancada', lv: 1, in: [['scrap', 1], ['bolts', 1], ['tape', 1]], out: ['primus', 1], t: 300 },
+  { st: 'bancada', lv: 1, in: [['cloth', 2], ['nails', 1]], out: ['sewkit', 1], t: 90 },
   { st: 'bancada', lv: 2, in: [['gunparts', 1], ['scrap', 2]], out: ['a545', 60], t: 480 },
   { st: 'bancada', lv: 2, in: [['gunparts', 1], ['scrap', 2], ['bolts', 1]], out: ['a76239', 60], t: 540 },
   { st: 'bancada', lv: 2, in: [['fuel', 1], ['bolts', 2], ['tape', 1]], out: ['f1', 2], t: 600 },
   { st: 'bancada', lv: 3, in: [['gunparts', 2], ['scrap', 3]], out: ['a76254', 40], t: 720 },
   { st: 'bancada', lv: 3, in: [['alloy', 1], ['v6b2', 1]], out: ['v6b3', 1], t: 900 },
   { st: 'medico', lv: 1, in: [['cloth', 2]], out: ['bandage', 3], t: 180 },
+  { st: 'medico', lv: 1, in: [['cloth', 1]], out: ['impband', 3], t: 45 },
+  { st: 'medico', lv: 1, in: [['firewood', 1], ['tape', 1]], out: ['splint', 2], t: 120 },
+  { st: 'medico', lv: 2, in: [['cloth', 1], ['tape', 1], ['bolts', 1]], out: ['tourniquet', 2], t: 180 },
   { st: 'medico', lv: 2, in: [['bandage', 2], ['pills', 1], ['cloth', 1]], out: ['ai2', 1], t: 420 },
   { st: 'medico', lv: 2, in: [['ai2', 2], ['bandage', 2]], out: ['medbox', 1], t: 600 },
   { st: 'medico', lv: 3, in: [['gtissue', 2], ['stim', 1]], out: ['lebedev', 1], t: 900 },
+  { st: 'cozinha', lv: 1, in: [['tea', 1], ['water', 1]], out: ['tea_c', 2], t: 30 },
+  { st: 'cozinha', lv: 1, in: [['kasha', 1], ['water', 1]], out: ['kasha_c', 2], t: 90 },
+  { st: 'cozinha', lv: 1, in: [['potato', 2]], out: ['potato_b', 2], t: 60 },
+  { st: 'cozinha', lv: 1, in: [['tushonka', 1]], out: ['tush_c', 1], t: 20 },
   { st: 'cozinha', lv: 1, in: [['potato', 3]], out: ['samogon', 1], t: 420 },
   { st: 'cozinha', lv: 1, in: [['potato', 2], ['tushonka', 1]], out: ['stew', 1], t: 300 },
   { st: 'cozinha', lv: 2, in: [['condmilk', 1], ['bread', 1], ['water', 1]], out: ['racao', 1], t: 480 },
@@ -238,18 +275,32 @@ const RECIPES = [
 
 // ---------- personagem ----------
 const SKILLS = {
-  resist: { n: 'Resistência', d: 'Correr. +2% de fôlego por nível.' }, forca: { n: 'Força', d: 'Carregar peso e golpes. +1 kg e +2% de dano corpo a corpo por nível.' },
-  mira: { n: 'Pontaria', d: 'Acertar tiros. -2% de dispersão por nível.' }, armas: { n: 'Manuseio', d: 'Recarregar. -2% no tempo de recarga por nível.' },
-  medic: { n: 'Medicina', d: 'Usar remédios. +3% de cura e -2% de tempo por nível.' }, furt: { n: 'Furtividade', d: 'Andar agachado. -2% de ruído por nível.' },
-  busca: { n: 'Busca', d: 'Vasculhar. +3% de velocidade por nível.' }, metab: { n: 'Metabolismo', d: 'Comer e beber. -2% de gasto por nível.' },
+  resist: { n: 'Resistência', d: 'Correr. +2% de fôlego por nível.' },
+  forca: { n: 'Força', d: 'Golpes e arremesso. +2% de dano corpo a corpo e +3% de alcance da granada por nível.' },
+  vigor: { n: 'Vigor', d: 'Andar e correr com carga. +0,8 kg de carga confortável, -2% de fôlego gasto quando pesado e -4% de chance de torção por nível.' },
+  metab: { n: 'Metabolismo', d: 'Comer e beber. -2% de gasto de energia e água por nível.' },
+  furt: { n: 'Furtividade', d: 'Andar agachado. -2% de ruído por nível.' },
+  mira: { n: 'Pontaria', d: 'Acertar tiros. -2% de dispersão por nível.' },
+  armas: { n: 'Manuseio', d: 'Recarregar. -2% no tempo de recarga por nível.' },
+  medic: { n: 'Primeiros Socorros', d: 'Tratar ferimentos. +3% de cura, -2% de tempo e -4% de chance de infecção por nível.' },
+  busca: { n: 'Garimpo', d: 'Vasculhar. +3% de velocidade por nível.' },
+  sobrev: { n: 'Sobrevivência', d: 'Frio, fogo e cozinha. -3% de perda de calor e +3% de rendimento da comida cozida por nível.' },
   artes: { n: 'Artesão', d: 'Produzir na base. -2% no tempo por nível.' },
 };
 const PERKS = {
-  bolsos: { n: 'Bolsos fundos', d: '+1 bolso (5 no total).', tier: 1 }, mula: { n: 'Mula', d: '+12 kg de carga.', tier: 1 }, pulmao: { n: 'Pulmão de aço', d: '+30% de fôlego.', tier: 1 },
+  bolsos: { n: 'Bolsos fundos', d: '+1 bolso (5 no total).', tier: 1 }, mula: { n: 'Mula', d: '+12 kg de carga confortável.', tier: 1 }, pulmao: { n: 'Pulmão de aço', d: '+30% de fôlego.', tier: 1 },
   maos: { n: 'Mãos rápidas', d: 'Recarga 20% mais rápida.', tier: 2, req: 'pulmao' }, olho: { n: 'Olho de águia', d: '-15% de dispersão e mira mais longa.', tier: 2, req: 'mula' }, faro: { n: 'Faro', d: 'Vasculha 35% mais rápido.', tier: 2, req: 'bolsos' },
   cirurgiao: { n: 'Cirurgião de campo', d: 'Cura 30% mais e mais rápido.', tier: 3, req: 'faro' }, sombra: { n: 'Sombra', d: '-30% de ruído ao andar.', tier: 3, req: 'maos' }, mente: { n: 'Mente blindada', d: '-25% de dano psíquico.', tier: 3, req: 'olho' },
   coracao: { n: 'Coração forte', d: '+20 de vida máxima.', tier: 4, req: 'cirurgiao' }, negociante: { n: 'Negociante', d: 'Preços 8% melhores nos comerciantes.', tier: 4, req: 'mente' }, engenho: { n: 'Engenhoso', d: 'Produção 25% mais rápida.', tier: 4, req: 'sombra' },
 };
+// ---------- dificuldade (escolhida no novo jogo) ----------
+const DIFF = {
+  turista: { n: 'Turista', d: 'Para conhecer a zona.', food: .6, cold: .6, fat: .6, inj: .5, foes: .75, death: 'equip' },
+  stalker: { n: 'Stalker', d: 'O equilíbrio pensado para o jogo.', food: 1, cold: 1, fat: 1, inj: 1, foes: 1, death: 'pouch' },
+  veterano: { n: 'Veterano', d: 'Tudo pesa mais.', food: 1.35, cold: 1.4, fat: 1.3, inj: 1.5, foes: 1.25, death: 'pouch' },
+};
+const DIFF_KEYS = [['food', 'Fome e sede', .5, 2], ['cold', 'Frio', .5, 2], ['fat', 'Cansaço', .5, 2], ['inj', 'Ferimentos', .5, 2], ['foes', 'Quantidade de cinzentos', .6, 1.6]];
+const DEATH_OPTS = { pouch: 'Perde tudo, menos o bolso seguro', clothes: 'Mantém as roupas e o bolso seguro', equip: 'Perde só a bagagem (bolsos, colete de carga e mochila)' };
 const xpForLevel = l => Math.round(800 * Math.pow(l, 1.45));
 
 // ---------- mapas ----------
