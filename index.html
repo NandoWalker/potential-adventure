@@ -29,7 +29,11 @@ body.touch .only-desk{display:none!important}
 body:not(.touch) .only-touch{display:none!important}
 
 /* ---------- BASE ---------- */
-#base{position:fixed;inset:0;z-index:15;display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(8,14,26,.94),rgba(10,16,30,.97));overflow:hidden}
+#base{position:fixed;inset:0;z-index:15;display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(8,14,26,.72),rgba(10,16,30,.84));overflow:hidden}
+#b-radio{padding:6px 16px;font-size:13px;color:#ffd9a0;font-family:ui-monospace,Menlo,monospace;border-bottom:1px solid var(--line);background:rgba(255,160,60,.06);min-height:30px;transition:opacity .3s}
+#note{position:fixed;z-index:26;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-1deg);width:min(420px,calc(100vw - 30px));background:#efe6cf;color:#2b2418;border-radius:4px;padding:16px 18px;font-family:'Courier New',monospace;font-size:15px;line-height:1.45;box-shadow:0 10px 40px rgba(0,0,0,.6);pointer-events:auto;cursor:pointer}
+#note small{display:block;margin-top:10px;font-size:11px;color:#6b5d45}
+.b-music.off{opacity:.35}
 #b-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);padding-top:calc(12px + env(safe-area-inset-top))}
 #b-head .logo{font-weight:900;letter-spacing:4px;color:#a9e4ff;font-size:18px;margin-right:6px}
 .chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;white-space:nowrap}
@@ -145,6 +149,9 @@ body.touch.raid #tbtns{display:flex}
  #toasts{top:160px}.toast{font-size:12px;padding:6px 10px}
  .wp{min-width:86px;padding:5px 8px}
  body.touch #bottom{left:12px;transform:none;align-items:flex-start}
+ #b-head{gap:6px;padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top))}#b-head .logo{font-size:15px;letter-spacing:2px;margin-right:0}
+ #b-tabs{gap:4px;padding:8px 8px 0}.tab{padding:8px 9px;font-size:12px}.tab .lg{display:none}
+ #b-head .chip{font-size:11px;padding:3px 8px}#b-head .mini{padding:5px 9px;font-size:12px}
 }
 </style>
 </head>
@@ -159,7 +166,7 @@ body.touch.raid #tbtns{display:flex}
     <div class="stat" id="s-sta" title="Fôlego"><span class="ic">💨</span><div class="bar"><i></i></div><b>100</b></div>
   </div>
   <div id="zinfo"><div class="z" id="z-name"></div><div class="w" id="z-weather"></div><div class="t" id="z-timer"></div><div id="threat" title="Ameaça: barulho atrai hordas"><i></i></div></div>
-  <div id="tr"><canvas id="minimap" width="300" height="300"></canvas><div class="tr-btns"><button id="b-mute" title="Som (M)">🔊</button><button id="b-pause" title="Pausa (P)">⏸</button></div></div>
+  <div id="tr"><canvas id="minimap" width="300" height="300"></canvas><div class="tr-btns"><button id="b-mute" title="Som (M)">🔊</button><button id="b-music" class="b-music" title="Música (N)">🎵</button><button id="b-pause" title="Pausa (P)">⏸</button></div></div>
   <div id="bottom">
     <div id="hint" class="hidden"></div>
     <div id="search" class="hidden"><i></i></div>
@@ -172,12 +179,13 @@ body.touch.raid #tbtns{display:flex}
 </div>
 
 <div id="loot" class="hidden"></div>
+<div id="note" class="hidden"></div>
 <div id="toasts"></div>
 
 <!-- Controles de toque -->
 <div id="joy-zone"></div><div id="joy"><div id="knob"></div></div>
 <div id="tbtns">
-  <div class="col"><button class="tb" id="tb-sneak" title="Agachar">🤫</button><button class="tb" id="tb-swap" title="Trocar arma">🔁</button></div>
+  <div class="col"><button class="tb" id="tb-light" title="Lanterna">🔦</button><button class="tb" id="tb-sneak" title="Agachar">🤫</button><button class="tb" id="tb-swap" title="Trocar arma">🔁</button></div>
   <div class="col"><button class="tb" id="tb-use" title="Interagir">✋</button><button class="tb" id="tb-reload" title="Recarregar">🔄</button></div>
   <div class="col"><button class="tb" id="tb-heal" title="Curar">🩹</button><button class="tb big" id="tb-atk" title="Atacar">⚔️</button></div>
 </div>
@@ -185,6 +193,7 @@ body.touch.raid #tbtns{display:flex}
 <!-- Base -->
 <div id="base" class="hidden">
   <div id="b-head"></div>
+  <div id="b-radio">📻 …kssshh…</div>
   <div id="b-tabs"></div>
   <div id="b-body"></div>
 </div>
@@ -199,7 +208,7 @@ body.touch.raid #tbtns{display:flex}
       <p>🗺️ <b>Expedições:</b> cada zona é gerada na hora, com clima próprio. Vasculhe prédios e chegue a um <b>ponto de extração</b> antes que a tempestade chegue.</p>
       <p>🥶 <b>Frio:</b> lá fora o calor do corpo cai rápido. Dentro dos prédios cai devagar, e perto de fogo ele sobe.</p>
       <p>🔫 <b>Barulho:</b> tiros atraem alienígenas e hordas. Armas brancas são silenciosas. Se morrer, perde tudo o que estava carregando.</p>
-      <p class="only-desk small" style="margin-top:10px"><kbd>WASD</kbd> mover · <kbd>Shift</kbd> correr · <kbd>C</kbd> agachar · <kbd>Mouse</kbd> mirar/atacar · <kbd>1</kbd>/<kbd>2</kbd> arma · <kbd>R</kbd> recarregar · <kbd>E</kbd> vasculhar · <kbd>Tab</kbd> mochila · <kbd>Q</kbd> curar · <kbd>F</kbd> aquecer · <kbd>P</kbd> pausa</p>
+      <p class="only-desk small" style="margin-top:10px"><kbd>WASD</kbd> mover · <kbd>Shift</kbd> correr · <kbd>C</kbd> agachar · <kbd>Mouse</kbd> mirar/atacar · <kbd>1</kbd>/<kbd>2</kbd> arma · <kbd>R</kbd> recarregar · <kbd>E</kbd> vasculhar · <kbd>Tab</kbd> mochila · <kbd>Q</kbd> curar · <kbd>F</kbd> aquecer · <kbd>L</kbd> lanterna · <kbd>M</kbd>/<kbd>N</kbd> som/música · <kbd>P</kbd> pausa</p>
       <p class="only-touch small" style="margin-top:10px">🕹️ Arraste à esquerda para andar (até o fim corre) · ⚔️ ataca o alvo mais próximo · ✋ vasculhar · 🔁 trocar arma · 🔄 recarregar · 🤫 agachar · 🩹 curar</p>
     </div>
     <div id="t-btns"></div>
@@ -385,6 +394,7 @@ let AC = null, NB = null, muted = false;
 function initAudio() {
   if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
   if (AC.state === 'suspended') AC.resume();
+  musInit();
 }
 function tone(f, d, type = 'square', v = .05, f2 = 0, delay = 0) {
   if (!AC || muted) return;
@@ -447,6 +457,7 @@ const slotHTML = (id, q, attrs) => `<div class="slot it ${ITEMS[id].t === 'part'
 function rollForecast() {
   S.forecast = {};
   for (const z in ZONES) S.forecast[z] = pick(WEATHER).id;
+  S.period = {}; for (const z in ZONES) S.period[z] = wpick(PERIODS.map(p => [p.id, p.w]));
 }
 function zoneUnlocked(z) { return !ZONES[z].req || S.stage >= ZONES[z].req; }
 
@@ -456,7 +467,7 @@ function enterBase() {
   ['#hud', '#loot', '#pause', '#result', '#title'].forEach(s => $(s).classList.add('hidden'));
   $('#base').classList.remove('hidden');
   normBag(); if (!S.forecast) rollForecast();
-  renderBase(); save();
+  renderBase(); save(); radioTick();
 }
 
 function renderBase() {
@@ -465,13 +476,13 @@ function renderBase() {
     <span class="chip ${food ? '' : 'bad'}" title="A base consome 1 ração por dia">🥫 ${food} rações</span>
     <span class="chip ${fuel ? '' : 'bad'}" title="A base queima 1 combustível por dia">⛽ ${fuel} combustível</span>
     <span class="chip">${S.stage === 0 ? '📻 Rádio pendente' : S.stage === 1 ? '🚜 Veículo pendente' : '🏁 Fuga pronta'}</span>
-    <span class="sp"></span><button class="mini" data-act="mute">${muted ? '🔇' : '🔊'}</button><button class="mini" data-act="menu">Menu</button>`;
-  const tabs = [['equip', '🎒 Mochila e depósito'], ['oficina', '🛠️ Oficina'], ['projeto', '📻 Projeto de fuga'], ['exped', '🗺️ Expedição']];
+    <span class="sp"></span><button class="mini" data-act="mute">${muted ? '🔇' : '🔊'}</button><button class="mini b-music ${musicOn ? '' : 'off'}" data-act="music">🎵</button><button class="mini" data-act="menu">Menu</button>`;
+  const tabs = [['equip', '🎒 Mochila<span class="lg"> e depósito</span>'], ['oficina', '🛠️ Oficina'], ['projeto', '📻 Projeto<span class="lg"> de fuga</span>'], ['exped', '🗺️ Expedição']];
   $('#b-tabs').innerHTML = tabs.map(([k, n]) => `<button class="tab ${baseTab === k ? 'on' : ''}" data-act="tab" data-v="${k}">${n}</button>`).join('');
   const b = $('#b-body');
   if (baseTab === 'equip') b.innerHTML = renderEquip();
   else if (baseTab === 'oficina') b.innerHTML = renderCraft();
-  else if (baseTab === 'projeto') b.innerHTML = renderProject();
+  else if (baseTab === 'projeto') b.innerHTML = renderProject() + notesHTML();
   else b.innerHTML = renderExped();
 }
 
@@ -535,7 +546,7 @@ function renderExped() {
     h += `<div class="rc zone ${lock ? 'off' : ''}" ${lock ? '' : `data-act="zone" data-v="${z}"`} style="${baseSel === z ? 'border-color:#5ec8ff;background:rgba(94,200,255,.12)' : ''}">
       <div class="h"><span class="i">${Z.i}</span>${Z.n}</div><div class="danger">${'☠'.repeat(Z.lvl)}<span style="opacity:.25">${'☠'.repeat(4 - Z.lvl)}</span></div>
       <div class="d" style="margin:4px 0">${lock ? '🔒 Precisa do rádio para localizar a nave.' : Z.d}</div>
-      ${lock ? '' : `<div class="c"><span>${W.i} ${W.n}</span><span>❄️ nevasca em ${fmtT(W.storm)}</span></div><div class="d">${W.d}</div>`}</div>`;
+      ${lock ? '' : `<div class="c"><span>${periodOf(z).i} ${periodOf(z).n}</span><span>${W.i} ${W.n}</span><span>❄️ nevasca em ${fmtT(W.storm)}</span></div><div class="d">${W.d}${periodOf(z).d ? ' · ' + periodOf(z).n + ': ' + periodOf(z).d + '.' : ''}</div>`}</div>`;
   }
   h += '</div>';
   if (baseSel) {
@@ -573,7 +584,8 @@ $('#base').addEventListener('click', e => {
   initAudio();
   const a = el.dataset.act, v = el.dataset.v;
   if (a === 'tab') { baseTab = v; }
-  else if (a === 'mute') { muted = !muted; }
+  else if (a === 'mute') { toggleMute(); }
+  else if (a === 'music') { toggleMusic(); }
   else if (a === 'menu') { save(); showTitle(); return; }
   else if (a === 'eqoff') { unequip(v); sfx('pick'); }
   else if (a === 'b2s') { const s = S.bag[+v]; if (s) { stashAdd(s.id, s.q); S.bag[+v] = null; sfx('pick'); } }
@@ -851,7 +863,7 @@ function genZone(zid, W) {
   for (let i = 0; i < MW * MH; i++) { const c = MC[tiles[i]]; img.data[i * 4] = c[0]; img.data[i * 4 + 1] = c[1]; img.data[i * 4 + 2] = c[2]; img.data[i * 4 + 3] = 255; }
   mc.putImageData(img, 0, 0);
 
-  return { MW, MH, tiles, bid, bcol, cont, fires, extracts, start, mm };
+  return { MW, MH, tiles, bid, bcol, cont, fires, extracts, start, mm, rects, ...decorZone({ MW, MH, tiles, rects, Z, cont, hr, vr }) };
 }
 
 // =====================================================================
@@ -910,14 +922,15 @@ function spawnFoe(type, minD, maxD = 1e9) {
 
 function startRaid(zid) {
   const Z = ZONES[zid], W = WEATHER.find(w => w.id === S.forecast[zid]);
-  const g = genZone(zid, W);
-  R = { zid, Z, baseW: W, W: { ...W }, ...g, foes: [], bullets: [], spits: [], lures: [], drops: [], parts: [], floats: [], rings: [],
+  const PER = periodOf(zid), g = genZone(zid, { ...W, loot: (W.loot || 1) * (PER.loot || 1) });
+  R = { per: PER, zid, Z, baseW: W, W: { ...W }, ...g, foes: [], bullets: [], spits: [], lures: [], drops: [], parts: [], floats: [], rings: [],
     t: 0, stormAt: W.storm, storm: false, warned: false, shiftAt: W.storm * rnd(.35, .7), shifted: false,
     threat: 0, hordeCd: 25, spawnT: 30, kills: 0, loot: null, ended: false, field: null, fieldT: 0, flash: 0 };
   P = { x: g.start.x, y: g.start.y, r: 11, ang: 0, hp: S.flags.hungry ? 75 : 100, heat: S.flags.cold ? 65 : 100, sta: 100, wpn: 'melee',
     atkCd: 0, swing: 0, reload: 0, hurt: 0, kx: 0, ky: 0, sneak: false, step: 0, stepN: 0, search: null, searchT: 0, extT: 0, inside: false, tired: false, useCd: 0 };
   P.ang = Math.atan2(R.MH * T / 2 - P.y, R.MW * T / 2 - P.x);
   if (S.eq.gun) autoReload(true);
+  atmoRaidInit();
   const n = Math.round(Z.foes * (W.foes || 1));
   for (let k = 0; k < n; k++) spawnFoe(wpick(Z.mix), 520);
   S.flags.inRaid = zid; S.stats.raids++; save();
@@ -1113,7 +1126,7 @@ function updatePlayer(dt) {
   const kd = Math.max(0, 1 - 10 * dt); P.kx *= kd; P.ky *= kd;
   collide(P);
   P.step += Math.hypot(P.x - ox, P.y - oy);
-  if (moving) { P.stepN -= dt; if (P.stepN <= 0) { P.stepN = sprint ? .35 : .55; if (sprint) makeNoise(P.x, P.y, 190); else if (!P.sneak) makeNoise(P.x, P.y, 70); } }
+  if (moving) { P.stepN -= dt; if (P.stepN <= 0) { P.stepN = sprint ? .35 : P.sneak ? .7 : .55; stepFx(sprint, Math.atan2(my, mx)); if (sprint) makeNoise(P.x, P.y, 190); else if (!P.sneak) makeNoise(P.x, P.y, 70); } }
   if (mouseActive()) { const m = mouseW(); P.ang = Math.atan2(m.y - P.y, m.x - P.x); }
   else if (moving && P.swing <= 0 && P.atkCd <= 0) P.ang = Math.atan2(my, mx);
   P.sta = clamp(P.sta + (sprint ? -24 : 14) * dt, 0, 100);
@@ -1168,8 +1181,8 @@ function updateFoes(dt) {
     if (f.seeT <= 0) {
       f.seeT = .15;
       f.los = d < 950 && los(f.x, f.y, P.x, P.y);
-      f.vis = (f.los && d < visR() + 30) || d < 46;
-      const sr = F.sight * (W.sight || 1) * (P.sneak ? .5 : 1) * (f.st === 'chase' ? 1.6 : 1) * (R.storm ? .75 : 1);
+      f.vis = (f.los && (d < visR() * (1 - R.dark * .65) + 30 || litAt(f.x, f.y, d))) || d < 46;
+      const sr = F.sight * nightSight() * (W.sight || 1) * (P.sneak ? .5 : 1) * (f.st === 'chase' ? 1.6 : 1) * (R.storm ? .75 : 1);
       if (f.los && d < sr) { if (f.st !== 'chase' && d < 500) sfx('alien'); f.st = 'chase'; f.tx = P.x; f.ty = P.y; f.t = 5; f.lure = null; }
       else if (f.st === 'chase' && !f.los) { f.st = 'inv'; f.t = 7; f.heard = true; }
     }
@@ -1213,6 +1226,7 @@ function updateFoes(dt) {
 }
 
 function updateWorld(dt) {
+  atmoUpdate(dt);
   R.t += dt; R.hordeCd -= dt; R.threat = Math.max(0, R.threat - 1.4 * dt); R.flash -= dt;
   if (!R.shifted && R.t >= R.shiftAt) {
     R.shifted = true;
@@ -1446,6 +1460,7 @@ function render() {
   const x1 = Math.min(R.MW - 1, Math.ceil((cx + vW) / T)), y1 = Math.min(R.MH - 1, Math.ceil((cy + vH) / T));
   drawTiles(x0, y0, x1, y1);
   const inView = (x, y, m = 60) => x > cx - m && x < cx + vW + m && y > cy - m && y < cy + vH + m;
+  drawGroundDecor(x0, y0, x1, y1, inView);
   for (const e of R.extracts) if (inView(e.x, e.y, 80)) {
     const p = .5 + .5 * Math.sin(R.t * 3);
     ctx.fillStyle = `rgba(91,227,154,${.14 + .1 * p})`; ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, TAU); ctx.fill();
@@ -1465,25 +1480,13 @@ function render() {
   ctx.strokeStyle = '#ffe9a0'; ctx.lineWidth = 2; ctx.beginPath();
   for (const b of R.bullets) { ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * .02, b.y - b.vy * .02); } ctx.stroke();
   for (const s of R.spits) circ(s.x, s.y, 5, '#9be36b');
-  for (const p of R.parts) { ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.c; ctx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); } ctx.globalAlpha = 1;
+  for (const p of R.parts) { ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.c; if (p.o) { ctx.beginPath(); ctx.arc(p.x, p.y, p.s * (2 - p.life / p.max), 0, TAU); ctx.fill(); } else ctx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); } ctx.globalAlpha = 1;
   ctx.lineWidth = 2;
   for (const r of R.rings) if (r.max >= 150) { ctx.strokeStyle = `rgba(255,255,255,${.35 * r.life / .6})`; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, TAU); ctx.stroke(); }
 
-  // neblina / visibilidade
-  const FW = fogC.width, FH = fogC.height, fz = z * FW / cvs.width;
-  const fogLight = R.W.fog || R.storm;
-  fctx.globalCompositeOperation = 'source-over'; fctx.setTransform(1, 0, 0, 1, 0, 0); fctx.clearRect(0, 0, FW, FH);
-  fctx.fillStyle = fogLight ? 'rgba(214,224,236,.96)' : R.W.aurora ? 'rgba(8,22,30,.88)' : 'rgba(22,30,46,.8)'; fctx.fillRect(0, 0, FW, FH);
-  fctx.globalCompositeOperation = 'destination-out'; fctx.setTransform(fz, 0, 0, fz, -cx * fz, -cy * fz);
-  const hole = (x, y, rad) => { const g = fctx.createRadialGradient(x, y, rad * .25, x, y, rad); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.6, 'rgba(0,0,0,.85)'); g.addColorStop(1, 'rgba(0,0,0,0)'); fctx.fillStyle = g; fctx.beginPath(); fctx.arc(x, y, rad, 0, TAU); fctx.fill(); };
-  hole(P.x, P.y, visR());
-  for (const f of R.fires) hole(f.x, f.y, 110);
-  for (const l of R.lures) hole(l.x, l.y, 130);
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(fogC, 0, 0, cvs.width, cvs.height);
+  drawRoofs(inView);
+  drawFogLight(z, cx, cy);
   ctx.setTransform(z, 0, 0, z, -cx * z, -cy * z);
-  ctx.globalCompositeOperation = 'lighter';
-  for (const f of R.fires) { const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, 120); g.addColorStop(0, 'rgba(255,140,50,.32)'); g.addColorStop(1, 'rgba(255,120,40,0)'); ctx.fillStyle = g; ctx.fillRect(f.x - 120, f.y - 120, 240, 240); }
-  ctx.globalCompositeOperation = 'source-over';
   ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center';
   for (const f of R.floats) { ctx.globalAlpha = Math.min(1, f.life * 2); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillText(f.txt, f.x + 1, f.y + 1); ctx.fillStyle = f.c; ctx.fillText(f.txt, f.x, f.y); } ctx.globalAlpha = 1;
 
@@ -1497,6 +1500,7 @@ function render() {
     if (f.y > 1) f.y -= 1; if (f.x > 1) f.x -= 1; if (f.x < 0) f.x += 1;
     const s = 1.2 + f.z * 1.6; ctx.fillRect(f.x * vw, f.y * vh, s, s);
   }
+  drawScreenFx();
   if (R.storm) { ctx.fillStyle = `rgba(230,240,250,${.12 + .06 * Math.sin(R.t * 2)})`; ctx.fillRect(0, 0, vw, vh); }
   let vig = 0, vc = '200,0,0';
   if (P.hurt > 0) vig = P.hurt / .45 * .45;
@@ -1535,7 +1539,7 @@ function setStat(id, v) {
 function updateHUD() {
   setStat('#s-hp', P.hp); setStat('#s-heat', P.heat); setStat('#s-sta', P.sta);
   $('#z-name').textContent = `${R.Z.i} ${R.Z.n}`;
-  $('#z-weather').textContent = R.storm ? '❄️ NEVASCA' : `${R.W.i} ${R.W.n}${P.inside ? ' · abrigado' : ''}`;
+  $('#z-weather').textContent = (R.storm ? '❄️ NEVASCA' : `${R.per.i} ${R.per.n} · ${R.W.i} ${R.W.n}`) + (P.inside ? ' · abrigado' : '') + (R.dark > .25 ? (P.light ? ' · 🔦' : ' · 🔦✕') : '');
   const left = R.stormAt - R.t, tm = $('#z-timer');
   tm.textContent = R.storm ? '❄️ Extraia agora!' : `❄️ Nevasca em ${fmtT(left)}`; tm.classList.toggle('urg', R.storm || left < 60);
   $('#threat i').style.width = Math.min(100, R.threat) + '%';
@@ -1559,7 +1563,7 @@ function updateHUD() {
 }
 
 // ---------- painel de saque / mochila ----------
-function openLoot(c) { R.loot = { c }; dropMode = false; renderLoot(); $('#loot').classList.remove('hidden'); }
+function openLoot(c) { if (c && c.note != null && !c.noteRead) showNote(c); R.loot = { c }; dropMode = false; renderLoot(); $('#loot').classList.remove('hidden'); }
 function openBag() { if (mode !== 'raid' || R.ended) return; if (R.loot) { closeLoot(); return; } R.loot = { c: null }; dropMode = false; renderLoot(); $('#loot').classList.remove('hidden'); }
 function closeLoot() { if (R) R.loot = null; $('#loot').classList.add('hidden'); $('#tipbox').classList.add('hidden'); }
 function renderLoot() {
@@ -1612,8 +1616,10 @@ addEventListener('keydown', e => {
     case 'KeyF': quickWarm(); break;
     case 'KeyG': if (bagCount('fogareiro')) useItem('fogareiro'); else toast('Você não tem fogareiro.'); break;
     case 'KeyT': if (bagCount('sinalizador')) useItem('sinalizador'); else toast('Você não tem sinalizador.'); break;
+    case 'KeyL': toggleLight(); break;
     case 'KeyC': case 'ControlLeft': P.sneak = !P.sneak; hudDirty = true; break;
-    case 'KeyM': muted = !muted; $('#b-mute').textContent = muted ? '🔇' : '🔊'; break;
+    case 'KeyM': toggleMute(); break;
+    case 'KeyN': toggleMusic(); break;
   }
 });
 addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space') e.preventDefault(); });
@@ -1652,10 +1658,12 @@ bindBtn('#tb-swap', () => switchWeapon());
 bindBtn('#tb-reload', () => { if (S.eq.gun && !autoReload()) toast('Sem munição na mochila ou pente cheio.'); });
 bindBtn('#tb-sneak', () => { P.sneak = !P.sneak; hudDirty = true; });
 bindBtn('#tb-heal', quickHeal);
+bindBtn('#tb-light', toggleLight);
 $('#w-melee').addEventListener('click', () => mode === 'raid' && switchWeapon('melee'));
 $('#w-gun').addEventListener('click', () => mode === 'raid' && switchWeapon('gun'));
 $('#qbag').addEventListener('click', () => openBag());
-$('#b-mute').addEventListener('click', () => { muted = !muted; $('#b-mute').textContent = muted ? '🔇' : '🔊'; });
+$('#b-mute').addEventListener('click', toggleMute);
+$('#b-music').addEventListener('click', toggleMusic);
 $('#b-pause').addEventListener('click', () => togglePause());
 
 // ---------- pausa e telas ----------
@@ -1673,6 +1681,430 @@ $('#btn-abandon').addEventListener('click', () => {
 $('#btn-back').addEventListener('click', () => { if (S && S.won) showTitle(); else enterBase(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'raid') togglePause(true); });
 
+// =====================================================================
+// ATMOSFERA — trilha sonora procedural e sons de ambiente
+// =====================================================================
+let musicOn = true;
+try { const a = JSON.parse(localStorage.getItem('geada_audio') || '{}'); if (a.muted) muted = true; if (a.music === false) musicOn = false; } catch (e) {}
+function saveAudio() { try { localStorage.setItem('geada_audio', JSON.stringify({ muted, music: musicOn })); } catch (e) {} }
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+const PROG = {
+  raid: [[45, 57, 60, 64, 71], [41, 57, 60, 64, 69], [38, 53, 57, 62, 65], [40, 56, 59, 64, 71]],
+  base: [[45, 57, 60, 64, 67], [41, 53, 57, 60, 64], [36, 55, 60, 64, 67], [43, 55, 59, 62, 67]],
+  title: [[38, 50, 57, 62, 65], [34, 50, 53, 58, 62], [41, 53, 57, 60, 65], [36, 52, 55, 60, 64]],
+};
+const SCALE = { raid: [69, 72, 74, 76, 79, 81, 84], base: [72, 74, 76, 79, 81, 84], title: [74, 77, 79, 81, 84, 86] };
+const MUS = { n: null, scene: '', next: 0, idx: 0, bell: 0, beat: 0, tension: 0, ev: 18 };
+function musInit() {
+  if (!AC || MUS.n) return;
+  const n = MUS.n = {};
+  n.mus = AC.createGain(); n.mus.gain.value = 0; n.mus.connect(AC.destination);
+  n.amb = AC.createGain(); n.amb.gain.value = 0; n.amb.connect(AC.destination);
+  n.pad = AC.createBiquadFilter(); n.pad.type = 'lowpass'; n.pad.frequency.value = 850; n.pad.Q.value = .8; n.pad.connect(n.mus);
+  const pl = AC.createOscillator(), pg = AC.createGain(); pl.frequency.value = .07; pg.gain.value = 350; pl.connect(pg).connect(n.pad.frequency); pl.start();
+  n.dly = AC.createDelay(1.5); n.dly.delayTime.value = .48;
+  const fb = AC.createGain(); fb.gain.value = .42; const dl = AC.createBiquadFilter(); dl.type = 'lowpass'; dl.frequency.value = 2000;
+  n.dly.connect(dl).connect(fb).connect(n.dly); dl.connect(n.mus);
+  // vento: ruído marrom em laço com rajadas
+  const len = AC.sampleRate * 3, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0); let lv = 0;
+  for (let i = 0; i < len; i++) { lv = (lv + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = lv * 3.5; }
+  const src = AC.createBufferSource(); src.buffer = buf; src.loop = true;
+  n.wf = AC.createBiquadFilter(); n.wf.type = 'lowpass'; n.wf.frequency.value = 600;
+  const gust = AC.createGain(); gust.gain.value = 1;
+  const gl = AC.createOscillator(), glg = AC.createGain(); gl.frequency.value = .13; glg.gain.value = .45; gl.connect(glg).connect(gust.gain); gl.start();
+  n.wg = AC.createGain(); n.wg.gain.value = 0;
+  src.connect(n.wf).connect(gust).connect(n.wg).connect(n.amb); src.start();
+}
+function padChord(notes, t, dur, scene) {
+  const type = scene === 'base' ? 'triangle' : 'sawtooth', v = scene === 'base' ? .045 : .026;
+  notes.forEach((m, k) => {
+    for (const det of k ? [-7, 7] : [0]) {
+      const o = AC.createOscillator(), g = AC.createGain(), vv = k ? v : .07;
+      o.type = k ? type : 'sine'; o.frequency.value = mtof(m); o.detune.value = det;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vv, t + dur * .3); g.gain.setValueAtTime(vv, t + dur * .7); g.gain.linearRampToValueAtTime(0, t + dur * 1.15);
+      o.connect(g).connect(MUS.n.pad); o.start(t); o.stop(t + dur * 1.2);
+    }
+  });
+}
+function bell(m, t, v = .04) {
+  const o = AC.createOscillator(), o2 = AC.createOscillator(), g = AC.createGain(), g2 = AC.createGain();
+  o.type = o2.type = 'sine'; o.frequency.value = mtof(m); o2.frequency.value = mtof(m) * 2.01; g2.gain.value = .25;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + 3);
+  o.connect(g); o2.connect(g2).connect(g); g.connect(MUS.n.mus); g.connect(MUS.n.dly);
+  o.start(t); o2.start(t); o.stop(t + 3.1); o2.stop(t + 3.1);
+}
+function beat(t, v) {
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(38, t + .25);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + .35);
+  o.connect(g).connect(MUS.n.mus); o.start(t); o.stop(t + .4);
+}
+function distant(kind, t) {
+  if (kind === 'howl') {
+    const o = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter(), b = rnd(170, 260);
+    f.type = 'lowpass'; f.frequency.value = 900; o.type = 'sawtooth';
+    o.frequency.setValueAtTime(b, t); o.frequency.linearRampToValueAtTime(b * 1.6, t + .6); o.frequency.linearRampToValueAtTime(b * .7, t + 2);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.03, t + .3); g.gain.exponentialRampToValueAtTime(.0001, t + 2.2);
+    o.connect(f).connect(g); g.connect(MUS.n.amb); g.connect(MUS.n.dly); o.start(t); o.stop(t + 2.3);
+  } else if (kind === 'shots') { for (let k = 0, n = rint(2, 4); k < n; k++) noise(.12, .05, 450, k * rnd(.18, .45)); }
+  else {
+    const o = AC.createOscillator(), g = AC.createGain(); o.type = 'triangle';
+    o.frequency.setValueAtTime(rnd(140, 190), t); o.frequency.linearRampToValueAtTime(rnd(85, 120), t + 1.4);
+    g.gain.setValueAtTime(.025, t); g.gain.exponentialRampToValueAtTime(.0001, t + 1.5); o.connect(g).connect(MUS.n.amb); o.start(t); o.stop(t + 1.6);
+  }
+}
+function musTick(dt) {
+  if (!AC || !MUS.n) return;
+  const t = AC.currentTime, n = MUS.n, scene = mode === 'raid' ? 'raid' : mode === 'base' ? 'base' : 'title';
+  n.mus.gain.setTargetAtTime(muted || !musicOn ? 0 : .6, t, .4);
+  n.amb.gain.setTargetAtTime(muted ? 0 : 1, t, .3);
+  if (scene !== MUS.scene) { MUS.scene = scene; MUS.next = t + .2; MUS.idx = 0; }
+  if (t > MUS.next - .15) { const p = PROG[scene], dur = scene === 'raid' ? 10 : 8, st = Math.max(t, MUS.next); padChord(p[MUS.idx % p.length], st, dur, scene); MUS.idx++; MUS.next = st + dur; }
+  if (t > MUS.bell) { MUS.bell = t + rnd(2, scene === 'raid' ? 6 : 4); if (Math.random() < .75) bell(pick(SCALE[scene]), t + .05); }
+  let wind = scene === 'title' ? .09 : .02, cut = 700;
+  if (scene === 'raid' && R && P) {
+    wind = .06 + .05 * R.W.cold + (R.W.id === 'vento' ? .12 : 0) + (R.storm ? .3 : 0); cut = R.storm ? 1400 : 650;
+    if (P.inside) { wind *= .4; cut = 300; }
+    let ch = 0; if (!R.ended) for (const f of R.foes) if (f.st === 'chase' && Math.abs(f.x - P.x) < 700 && Math.abs(f.y - P.y) < 700) ch++;
+    const tg = R.ended ? 0 : Math.min(1, ch * .4 + (R.storm ? .35 : 0));
+    MUS.tension += (tg - MUS.tension) * Math.min(1, dt * 1.2);
+    if (MUS.tension > .12 && t > MUS.beat && !paused) { MUS.beat = t + .78 - .3 * MUS.tension; beat(t + .02, .22 * MUS.tension); beat(t + .2, .13 * MUS.tension); }
+    MUS.ev -= dt; if (MUS.ev <= 0 && !paused && !R.ended) { MUS.ev = rnd(16, 40); distant(pick(['howl', 'howl', 'shots', 'creak']), t + .1); }
+  } else MUS.tension = 0;
+  n.wg.gain.setTargetAtTime(wind, t, .6); n.wf.frequency.setTargetAtTime(cut, t, .6);
+}
+function toggleMusic() { musicOn = !musicOn; saveAudio(); document.querySelectorAll('.b-music').forEach(b => b.classList.toggle('off', !musicOn)); toast(musicOn ? '🎵 Música ligada' : '🎵 Música desligada'); }
+function toggleMute() { muted = !muted; saveAudio(); $('#b-mute').textContent = muted ? '🔇' : '🔊'; }
+
+// =====================================================================
+// ATMOSFERA — período do dia, luz, lanterna, pegadas e respiração
+// =====================================================================
+const PERIODS = [
+  { id: 'manha', n: 'Manhã', i: '🌅', d0: 0, d1: .12, w: 3 },
+  { id: 'tarde', n: 'Tarde', i: '🌤️', d0: .02, d1: .45, w: 3 },
+  { id: 'anoitecer', n: 'Anoitecer', i: '🌆', d0: .3, d1: .78, w: 2, loot: 1.15, d: 'escurece durante a saída, +15% loot' },
+  { id: 'noite', n: 'Noite', i: '🌙', d0: .74, d1: .84, w: 2, loot: 1.3, d: 'escuro total, +30% loot' },
+];
+const periodOf = z => PERIODS.find(p => p.id === ((S.period || {})[z] || 'tarde'));
+const FL = { len: 400, half: .42 };
+const flashOn = () => P.light && R.dark > .25;
+function nightSight() { return R.dark > .3 ? (flashOn() ? 1.15 : .55) : 1; }
+function litAt(x, y, d) {
+  if (flashOn() && d < FL.len && Math.abs(angDiff(Math.atan2(y - P.y, x - P.x), P.ang)) < FL.half) return true;
+  for (const f of R.fires) if (Math.hypot(f.x - x, f.y - y) < 110) return true;
+  for (const l of R.lamps) if (l.lit && Math.hypot(l.x - x, l.y - y) < 95) return true;
+  return false;
+}
+function toggleLight() {
+  if (mode !== 'raid' || !P || R.ended) return;
+  P.light = !P.light; sfx('empty'); hudDirty = true;
+  toast(P.light ? '🔦 Lanterna ligada.' : '🔦 Lanterna desligada: você enxerga menos, e no escuro eles também te enxergam menos.');
+}
+function playerBuilding() {
+  const tx = Math.floor(P.x / T), ty = Math.floor(P.y / T); if (tx < 0 || ty < 0 || tx >= R.MW || ty >= R.MH) return -1;
+  const i = ty * R.MW + tx; return INDOOR[R.tiles[i]] ? R.bid[i] : -1;
+}
+function atmoRaidInit() {
+  R.dark = R.per.d0; R.prints = []; R.roofA = new Float32Array(R.rects.length).fill(1);
+  R.banks = Array.from({ length: 7 }, () => ({ x: rnd(R.MW * T), y: rnd(R.MH * T), r: rnd(160, 320), v: rnd(10, 25) }));
+  P.light = true; P.breath = 0; P.stepSide = 1;
+}
+function stepFx(sprint, ang) {
+  const v = P.sneak ? .012 : sprint ? .045 : .028;
+  if (!P.inside) noise(.09, v, 650 + rnd(350)); else { noise(.04, v * .8, 2600); tone(105 + rnd(30), .05, 'triangle', v * .5); }
+  const t = tileAt(P.x, P.y);
+  if (t === SNOW || t === ROAD) {
+    P.stepSide = -P.stepSide;
+    R.prints.push({ x: P.x + Math.cos(ang + 1.57) * 4 * P.stepSide, y: P.y + Math.sin(ang + 1.57) * 4 * P.stepSide, a: ang, life: 30 });
+    if (R.prints.length > 260) R.prints.shift();
+  }
+}
+function atmoUpdate(dt) {
+  const k = clamp(R.t / R.stormAt, 0, 1);
+  R.dark = Math.min(.9, R.per.d0 + (R.per.d1 - R.per.d0) * k + (R.storm ? .08 : 0));
+  const pb = playerBuilding();
+  for (let i = 0; i < R.roofA.length; i++) R.roofA[i] += ((i === pb ? 0 : 1) - R.roofA[i]) * Math.min(1, dt * 7);
+  for (let i = R.prints.length - 1; i >= 0; i--) if ((R.prints[i].life -= dt) <= 0) R.prints.splice(i, 1);
+  if (!P.inside) {
+    P.breath -= dt;
+    if (P.breath <= 0) { P.breath = rnd(1.1, 1.8); for (let j = 0; j < 4; j++) R.parts.push({ x: P.x + Math.cos(P.ang) * 10, y: P.y + Math.sin(P.ang) * 10, vx: Math.cos(P.ang) * rnd(10, 25) + rnd(-6, 6), vy: Math.sin(P.ang) * rnd(10, 25) - rnd(4, 12), life: rnd(.6, 1.1), max: 1.1, c: 'rgba(235,245,255,.6)', s: rnd(3, 5), o: 1 }); }
+  }
+  for (const f of R.fires) {
+    if (Math.random() < dt * 4 && R.parts.length < 600) R.parts.push({ x: f.x + rnd(-4, 4), y: f.y - 10, vx: rnd(-8, 8) + (R.W.id === 'vento' || R.storm ? 40 : 6), vy: rnd(-40, -22), life: rnd(1.4, 2.4), max: 2.4, c: 'rgba(90,95,105,.35)', s: rnd(5, 8), o: 1 });
+    const d = Math.hypot(f.x - P.x, f.y - P.y); if (d < 260 && Math.random() < dt * 5) noise(.03, .035 * (1 - d / 260), 3200);
+  }
+  for (const l of R.lamps) if (l.flick) { l.ft -= dt; if (l.ft <= 0) { l.ft = rnd(.05, l.lit ? 1.6 : .25); l.lit = !l.lit; } }
+  for (const b of R.banks) { b.x += b.v * dt * (R.storm ? 4 : 1); if (b.x > R.MW * T + b.r) b.x = -b.r; }
+}
+function drawFogLight(z, cx, cy) {
+  const FW = fogC.width, FH = fogC.height, fz = z * FW / cvs.width, dk = R.dark, fogLight = R.W.fog || R.storm;
+  fctx.globalCompositeOperation = 'source-over'; fctx.setTransform(1, 0, 0, 1, 0, 0); fctx.clearRect(0, 0, FW, FH);
+  fctx.fillStyle = fogLight ? 'rgba(214,224,236,.96)' : R.W.aurora ? 'rgba(8,22,30,.88)' : 'rgba(22,30,46,.8)'; fctx.fillRect(0, 0, FW, FH);
+  const world = () => { fctx.globalCompositeOperation = 'destination-out'; fctx.setTransform(fz, 0, 0, fz, -cx * fz, -cy * fz); };
+  const hole = (x, y, rad, a = 1) => { const g = fctx.createRadialGradient(x, y, rad * .2, x, y, rad); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(.6, `rgba(0,0,0,${a * .85})`); g.addColorStop(1, 'rgba(0,0,0,0)'); fctx.fillStyle = g; fctx.beginPath(); fctx.arc(x, y, rad, 0, TAU); fctx.fill(); };
+  world(); hole(P.x, P.y, visR());
+  if (dk > .02) {
+    fctx.globalCompositeOperation = 'source-over'; fctx.setTransform(1, 0, 0, 1, 0, 0);
+    fctx.fillStyle = `rgba(3,6,16,${dk})`; fctx.fillRect(0, 0, FW, FH);
+    world(); hole(P.x, P.y, 95, .9);
+    if (flashOn()) {
+      const fl = Math.random() < .015 ? .6 : 1, g = fctx.createRadialGradient(P.x, P.y, 10, P.x, P.y, FL.len);
+      g.addColorStop(0, `rgba(0,0,0,${.95 * fl})`); g.addColorStop(.6, `rgba(0,0,0,${.7 * fl})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+      fctx.fillStyle = g; fctx.beginPath(); fctx.moveTo(P.x, P.y); fctx.arc(P.x, P.y, FL.len, P.ang - FL.half, P.ang + FL.half); fctx.closePath(); fctx.fill();
+    }
+    for (const l of R.lamps) if (l.lit) hole(l.x, l.y, 100, .6);
+    for (const gl of R.glows) hole(gl.x, gl.y, gl.r, .8);
+  }
+  for (const f of R.fires) hole(f.x, f.y, 115, .85);
+  for (const l of R.lures) hole(l.x, l.y, 140);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(fogC, 0, 0, cvs.width, cvs.height);
+  ctx.setTransform(z, 0, 0, z, -cx * z, -cy * z);
+  const glow = (x, y, r, c, c2 = 'rgba(0,0,0,0)') => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, c); g.addColorStop(1, c2); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
+  ctx.globalCompositeOperation = 'multiply';   // luz quente: tinge a neve de âmbar
+  for (const f of R.fires) glow(f.x, f.y, 125, `rgba(255,135,55,${.35 + .4 * dk})`, 'rgba(255,135,55,0)');
+  if (dk > .2) for (const l of R.lamps) if (l.lit) glow(l.x, l.y, 105, `rgba(255,170,90,${.6 * dk})`, 'rgba(255,170,90,0)');
+  ctx.globalCompositeOperation = 'lighter';
+  for (const f of R.fires) glow(f.x, f.y, 70, `rgba(255,120,40,${.18 + .2 * dk})`);
+  if (dk > .2) {
+    for (const l of R.lamps) if (l.lit) glow(l.x, l.y, 40, `rgba(255,190,110,${.3 * dk})`);
+    for (const gl of R.glows) glow(gl.x, gl.y, gl.r, `rgba(80,255,220,${.22 * dk})`);
+    if (flashOn()) { ctx.fillStyle = `rgba(255,240,200,${.06 * dk})`; ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.arc(P.x, P.y, FL.len * .9, P.ang - FL.half, P.ang + FL.half); ctx.closePath(); ctx.fill(); }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  if (dk > .3) for (const f of R.foes) {   // olhos brilhando no escuro
+    if (f.vis || !f.los) continue; const d = Math.hypot(f.x - P.x, f.y - P.y); if (d > visR() * 1.1) continue;
+    const c = f.type === 'brute' ? '#ff3b6b' : f.type === 'spitter' ? '#eaff00' : '#00fff0', a = f.face, px = -Math.sin(a) * 3, py = Math.cos(a) * 3, ex = f.x + Math.cos(a) * f.r * .7, ey = f.y + Math.sin(a) * f.r * .7;
+    ctx.globalAlpha = .5 + .5 * Math.sin(R.t * 3 + f.seed); circ(ex + px, ey + py, 1.8, c); circ(ex - px, ey - py, 1.8, c); ctx.globalAlpha = 1;
+  }
+}
+
+// =====================================================================
+// ATMOSFERA — detalhes da cidade, telhados e efeitos de tela
+// =====================================================================
+function decorZone(G) {
+  const { MW, MH, tiles, rects, Z, cont, hr, vr } = G;
+  const get = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH) ? WALL : tiles[y * MW + x];
+  const onV = x => vr.some(v => x >= v && x <= v + 2), onH = y => hr.some(h => y >= h && y <= h + 2);
+  const rdir = new Uint8Array(MW * MH);
+  for (const y of hr) for (let x = 0; x < MW; x++) if (get(x, y + 1) === ROAD && !onV(x)) rdir[(y + 1) * MW + x] = 1;
+  for (const x of vr) for (let y = 0; y < MH; y++) if (get(x + 1, y) === ROAD && !onH(y)) rdir[y * MW + x + 1] = 2;
+  const bsty = rects.map(() => Z.hosp ? (Math.random() < .7 ? 1 : 2) : Z.dense ? (Math.random() < .6 ? 2 : pick([0, 3])) : Z.ship ? 2 : pick([0, 0, 3]));
+  const roofs = rects.map(([x, y, w, h]) => {
+    const open = [];
+    for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) {
+      if (xx !== x && yy !== y && xx !== x + w - 1 && yy !== y + h - 1) continue;
+      const t = get(xx, yy); if (t === DOOR || t === FLOOR) open.push([xx, yy, t === DOOR]);
+    }
+    return { hue: Z.dense || Z.hosp ? 215 : rint(0, 30), dmg: Math.random() < (Z.ship ? .6 : .25) ? [rnd(.2, .8), rnd(.2, .8), rnd(.6, 1.4)] : null, vents: rint(0, 3), open };
+  });
+  const props = [], taken = new Set(cont.map(c => c.ty * MW + c.tx));
+  rects.forEach(([x, y, w, h]) => {
+    for (let k = Math.round((w - 2) * (h - 2) / 9); k > 0; k--) {
+      const tx = rint(x + 1, x + w - 2), ty = rint(y + 1, y + h - 2);
+      if (get(tx, ty) !== FLOOR || taken.has(ty * MW + tx)) continue; taken.add(ty * MW + tx);
+      const kind = Z.hosp ? pick(['maca', 'papel', 'papel', 'vidro', 'tapete', 'cadeira']) : Z.dense ? pick(['mesa', 'cadeira', 'papel', 'vidro', 'estante', 'tapete'])
+        : pick(['tapete', 'sofa', 'cama', 'cadeira', 'papel', 'planta', 'vidro', 'estante']);
+      props.push({ x: tx * T + T / 2 + rnd(-4, 4), y: ty * T + T / 2 + rnd(-4, 4), kind, rot: pick([0, Math.PI / 2]) + rnd(-.15, .15), c: `hsl(${rint(0, 360)},${rint(15, 35)}%,${rint(28, 45)}%)` });
+    }
+  });
+  const lamps = [], glows = [];
+  for (let y = 1; y < MH - 1; y++) for (let x = 1; x < MW - 1; x++) {
+    const t = get(x, y), r = Math.random();
+    if (t === ROAD && r < .012) props.push({ x: x * T + rnd(8, 24), y: y * T + rnd(8, 24), kind: pick(['cone', 'lixo', 'pneu']), rot: rnd(TAU) });
+    else if (t === SNOW && r < .012) props.push({ x: x * T + 16, y: y * T + 16, kind: pick(['banco', 'lixo', 'placa', 'monte']), rot: pick([0, Math.PI / 2]) });
+    if (t === SNOW && (x + y) % 9 === 0 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => get(x + a, y + b) === ROAD) && Math.random() < .3)
+      lamps.push({ x: x * T + T / 2, y: y * T + T / 2, lit: Math.random() < .5, flick: Math.random() < .35, ft: rnd(2) });
+  }
+  for (let k = 0, g = 0, n = [0, 4, 8, 14, 30][Z.lvl]; k < n && g < 400; g++) {
+    const x = rint(2, MW - 3), y = rint(2, MH - 3), t = get(x, y);
+    if (t !== SNOW && t !== ROAD && t !== FLOOR && t !== CRYST) continue;
+    const c = { x: x * T + 16, y: y * T + 16, kind: 'veio', r: rnd(30, 70), seed: Math.random(), rot: rnd(TAU) }; props.unshift(c); k++;
+    if (Math.random() < .5) { props.push({ x: c.x + rnd(-20, 20), y: c.y + rnd(-20, 20), kind: 'casulo', rot: rnd(TAU), seed: Math.random() }); glows.push({ x: c.x, y: c.y, r: 70 }); }
+  }
+  for (const c of cont) if (c.kind === 'capsula') glows.push({ x: c.x, y: c.y, r: 90 });
+  assignNotes(cont);
+  return { rdir, bsty, roofs, props, lamps, glows };
+}
+
+function drawProp(p) {
+  ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0);
+  switch (p.kind) {
+    case 'tapete': ctx.globalAlpha = .5; ctx.fillStyle = p.c; ctx.fillRect(-20, -13, 40, 26); ctx.globalAlpha = 1; ctx.strokeStyle = 'rgba(255,255,255,.15)'; ctx.lineWidth = 1; ctx.strokeRect(-17, -10, 34, 20); break;
+    case 'sofa': ctx.fillStyle = p.c; ctx.fillRect(-18, -9, 36, 18); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(-18, -9, 36, 6); break;
+    case 'cama': ctx.fillStyle = '#d9d4c7'; ctx.fillRect(-12, -18, 24, 36); ctx.fillStyle = p.c; ctx.fillRect(-12, -4, 24, 22); ctx.fillStyle = '#f2efe8'; ctx.fillRect(-9, -16, 18, 8); break;
+    case 'maca': ctx.fillStyle = '#c9d2d8'; ctx.fillRect(-9, -17, 18, 34); ctx.fillStyle = '#eef3f6'; ctx.fillRect(-7, -15, 14, 9); break;
+    case 'cadeira': ctx.fillStyle = '#5a4634'; ctx.fillRect(-6, -6, 12, 12); ctx.fillRect(-6, -9, 12, 3); break;
+    case 'mesa': ctx.fillStyle = '#6b5540'; ctx.fillRect(-14, -9, 28, 18); ctx.fillStyle = 'rgba(240,240,230,.7)'; ctx.fillRect(-6, -4, 7, 9); break;
+    case 'estante': ctx.fillStyle = '#4d3c2c'; ctx.fillRect(-16, -5, 32, 10); ctx.fillStyle = p.c; for (let k = 0; k < 5; k++) ctx.fillRect(-14 + k * 6, -3, 4, 6); break;
+    case 'papel': ctx.fillStyle = 'rgba(240,240,230,.85)'; ctx.fillRect(-6, -4, 8, 10); ctx.rotate(.6); ctx.fillRect(2, -3, 7, 9); break;
+    case 'vidro': ctx.strokeStyle = 'rgba(210,235,250,.7)'; ctx.lineWidth = 1; ctx.beginPath(); for (let k = 0; k < 5; k++) { ctx.moveTo(0, 0); ctx.lineTo(Math.cos(k * 1.3) * 8, Math.sin(k * 1.3) * 6); } ctx.stroke(); break;
+    case 'planta': circ(0, 0, 6, '#6b4a33'); ctx.strokeStyle = '#7a6a45'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let k = 0; k < 5; k++) { ctx.moveTo(0, 0); ctx.lineTo(Math.cos(k * 1.25) * 11, Math.sin(k * 1.25) * 11); } ctx.stroke(); break;
+    case 'cone': ctx.fillStyle = '#e8702a'; ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(6, 6); ctx.lineTo(-6, 6); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(-3, -1, 6, 2); break;
+    case 'lixo': circ(0, 0, 7, '#262a30'); circ(6, 3, 5, '#30353c'); break;
+    case 'pneu': circ(0, 0, 8, '#1c1c1f'); circ(0, 0, 3.5, '#55585e'); break;
+    case 'banco': ctx.fillStyle = '#6a5038'; ctx.fillRect(-16, -4, 32, 8); ctx.fillStyle = 'rgba(245,248,252,.85)'; ctx.fillRect(-16, -4, 32, 3); break;
+    case 'placa': ctx.fillStyle = '#5c6470'; ctx.fillRect(-1.5, -2, 3, 10); ctx.fillStyle = '#2f6fb3'; ctx.fillRect(-9, -10, 18, 9); break;
+    case 'monte': ell(0, 0, 18, 10, 'rgba(250,252,255,.9)'); ell(-4, -2, 10, 5, '#fff'); break;
+    case 'veio': ctx.strokeStyle = 'rgba(140,60,200,.5)'; ctx.lineWidth = 3; ctx.beginPath();
+      for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + p.seed * 3; ctx.moveTo(0, 0); ctx.quadraticCurveTo(Math.cos(a + .5) * p.r * .5, Math.sin(a + .5) * p.r * .5, Math.cos(a) * p.r, Math.sin(a) * p.r); }
+      ctx.stroke(); circ(0, 0, 8, 'rgba(120,50,180,.6)'); break;
+    case 'casulo': ell(0, 0, 9, 13, '#4b2a66'); ell(0, 0, 5, 8, `rgba(120,255,220,${.35 + .25 * Math.sin(R.t * 2 + p.seed * 9)})`); break;
+  }
+  ctx.restore();
+}
+
+function drawGroundDecor(x0, y0, x1, y1, inView) {
+  const MW = R.MW, tl = R.tiles;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const i = y * MW + x, t = tl[i], X = x * T, Y = y * T;
+    if (t === FLOOR || t === FURN) {
+      const st = R.bsty[R.bid[i]];
+      if (st === 0) { ctx.fillStyle = 'rgba(0,0,0,.10)'; for (let k = 0; k < 4; k++) ctx.fillRect(X, Y + k * 8, T, 1); ctx.fillRect(X + ((y * 7 + x * 3) % 4) * 8, Y, 1, T); }
+      else if (st === 1) { if ((x + y) % 2) { ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(X, Y, T, T); } ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.fillRect(X, Y, T, 1); ctx.fillRect(X, Y, 1, T); }
+      else if (st === 2) { const h = hash(x, y); if (h < .25) { ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.beginPath(); ctx.arc(X + (h * 400) % 32, Y + 16, 6 + h * 20, 0, TAU); ctx.fill(); } }
+      else { ctx.fillStyle = 'rgba(120,40,40,.10)'; ctx.fillRect(X, Y, T, T); }
+    } else if (t === ROAD) {
+      const r = R.rdir[i]; ctx.fillStyle = 'rgba(230,200,90,.5)';
+      if (r === 1 && x % 2 === 0) ctx.fillRect(X + 6, Y + T / 2 - 1.5, 18, 3); else if (r === 2 && y % 2 === 0) ctx.fillRect(X + T / 2 - 1.5, Y + 6, 3, 18);
+      ctx.fillStyle = 'rgba(240,245,250,.55)';
+      if (y > 0 && tl[i - MW] === SNOW) ctx.fillRect(X, Y, T, 5); if (y < R.MH - 1 && tl[i + MW] === SNOW) ctx.fillRect(X, Y + T - 5, T, 5);
+      if (x > 0 && tl[i - 1] === SNOW) ctx.fillRect(X, Y, 5, T); if (x < MW - 1 && tl[i + 1] === SNOW) ctx.fillRect(X + T - 5, Y, 5, T);
+    }
+  }
+  ctx.fillStyle = 'rgba(110,130,160,.32)';
+  for (const p of R.prints) if (inView(p.x, p.y)) { ctx.globalAlpha = Math.min(1, p.life / 8); ctx.beginPath(); ctx.ellipse(p.x, p.y, 4, 2.4, p.a, 0, TAU); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  for (const p of R.props) if (inView(p.x, p.y, 80)) drawProp(p);
+  for (const l of R.lamps) if (inView(l.x, l.y)) { circ(l.x, l.y, 4, '#3d434d'); if (l.lit && R.dark > .2) circ(l.x, l.y, 3, '#ffe2a8'); }
+  ctx.fillStyle = 'rgba(20,30,50,.18)';
+  R.rects.forEach(([x, y, w, h], id) => {
+    if (R.roofA[id] < .05) return; const X = x * T, Y = y * T, W = w * T, H = h * T;
+    if (!inView(X + W / 2, Y + H / 2, Math.max(W, H))) return;
+    ctx.globalAlpha = R.roofA[id]; ctx.fillRect(X + 10, Y + H, W, 12); ctx.fillRect(X + W, Y + 10, 12, H + 2);
+  });
+  ctx.globalAlpha = 1;
+}
+
+function drawRoofs(inView) {
+  R.rects.forEach(([x, y, w, h], id) => {
+    const a = R.roofA[id]; if (a < .02) return;
+    const X = x * T, Y = y * T, W = w * T, H = h * T; if (!inView(X + W / 2, Y + H / 2, Math.max(W, H))) return;
+    const rf = R.roofs[id], hz = W >= H; ctx.globalAlpha = a;
+    ctx.fillStyle = '#b9c4d1'; ctx.fillRect(X - 3, Y - 3, W + 6, H + 6);
+    ctx.fillStyle = '#eef2f7'; hz ? ctx.fillRect(X, Y, W, H / 2) : ctx.fillRect(X, Y, W / 2, H);
+    ctx.fillStyle = '#d8e0ea'; hz ? ctx.fillRect(X, Y + H / 2, W, H / 2) : ctx.fillRect(X + W / 2, Y, W / 2, H);
+    ctx.fillStyle = 'rgba(90,100,120,.35)'; hz ? ctx.fillRect(X, Y + H / 2 - 1, W, 2) : ctx.fillRect(X + W / 2 - 1, Y, 2, H);
+    ctx.fillStyle = `hsla(${rf.hue},30%,35%,.22)`;
+    for (let k = 0; k < 6; k++) ctx.fillRect(X + hash(id, k) * (W - 20), Y + hash(k, id) * (H - 8), 20, 6);
+    for (let k = 0; k < rf.vents; k++) { const vx = X + 12 + hash(id, k + 9) * (W - 30), vy = Y + 12 + hash(k + 9, id) * (H - 30); ctx.fillStyle = '#6f7885'; ctx.fillRect(vx, vy, 12, 12); ctx.fillStyle = '#eef2f7'; ctx.fillRect(vx, vy, 12, 4); }
+    if (rf.dmg) { const hx = X + rf.dmg[0] * W, hy = Y + rf.dmg[1] * H, s = 14 * rf.dmg[2]; ctx.fillStyle = '#20242c'; ctx.beginPath(); ctx.ellipse(hx, hy, s * 1.3, s, .4, 0, TAU); ctx.fill(); ctx.strokeStyle = '#6a5848'; ctx.lineWidth = 2; ctx.stroke(); }
+    for (const [ox, oy, door] of rf.open) { ctx.fillStyle = door ? '#6b4a2c' : '#262b34'; ctx.fillRect(ox * T + 6, oy * T + 6, T - 12, T - 12); if (door) { ctx.fillStyle = '#e0b56a'; ctx.fillRect(ox * T + T / 2 - 2, oy * T + T / 2 - 2, 4, 4); } }
+    ctx.globalAlpha = 1;
+  });
+}
+
+function drawScreenFx() {
+  if (R.W.fog || R.storm) {
+    ctx.save(); const z = dpr * zoom; ctx.setTransform(z, 0, 0, z, -cam.x * z, -cam.y * z);
+    for (const b of R.banks) { const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r); g.addColorStop(0, 'rgba(235,242,250,.28)'); g.addColorStop(1, 'rgba(235,242,250,0)'); ctx.fillStyle = g; ctx.fillRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2); }
+    ctx.restore();
+  }
+  if (R.W.id === 'vento' || R.storm) {
+    ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (let i = 0; i < 24; i++) { const f = flakes[300 + i], x = ((f.x + R.t * .9 * f.z) % 1) * vw, y = f.y * vh; ctx.moveTo(x, y); ctx.lineTo(x + 40 * f.z, y + 4); }
+    ctx.stroke();
+  }
+}
+
+// =====================================================================
+// ATMOSFERA — bilhetes, rádio da base e cenários de fundo
+// =====================================================================
+const NOTES = [
+  ['Diário de um morador', 'Dia 3 depois da queda. O céu ficou verde por horas. Depois veio a neve, e ela não parou mais.'],
+  ['Bilhete amassado', 'Eles não enxergam bem no escuro, mas ouvem tudo. Se for atirar, atire e corra.'],
+  ['Aviso da prefeitura', 'Abrigo coletivo no Hospital Central. Tragam cobertores. (Rabiscado embaixo: "o hospital caiu na segunda noite.")'],
+  ['Anotação a lápis', 'Os grandes, roxos, aguentam muita pancada. Não brigue com eles no aberto.'],
+  ['Para a Ana', 'Fui buscar baterias no centro. Se eu não voltar antes da nevasca, vá para a ponte e não espere.'],
+  ['Caderno de campo', 'O frio não é natural. O termômetro marcou 60 graus negativos perto da cratera.'],
+  ['Folha arrancada', 'Ouvi um rádio falando de um comboio no sul. Precisamos de uma antena e de um transmissor.'],
+  ['Relatório inacabado', 'A nave não caiu. Ela pousou. Tem alguma coisa lá dentro pulsando como um coração.'],
+  ['Recado na parede', 'Os cuspidores recuam quando a gente chega perto. Encurrale um num corredor.'],
+  ['Papel queimado', 'Fogueira acesa é vida. Barulho é morte. Escolha bem.'],
+  ['Carta sem envelope', 'Encontrei um núcleo brilhante perto da cratera. Ele é quente. Quente de verdade.'],
+  ['Último bilhete', 'Se você está lendo isto, saia da cidade. Não espere a primavera. Ela não vai chegar.'],
+];
+function assignNotes(cont) {
+  if (!S) return; const found = S.notes || [];
+  const left = NOTES.map((_, i) => i).filter(i => !found.includes(i)).sort(() => Math.random() - .5);
+  let n = 0;
+  for (const c of cont) {
+    if (n >= 2 || !left.length) break;
+    if (['mesa', 'cadaver', 'armario', 'caixa'].includes(c.kind) && Math.random() < .09) { c.note = left.pop(); n++; }
+  }
+}
+function showNote(c) {
+  c.noteRead = true; S.notes = S.notes || [];
+  if (!S.notes.includes(c.note)) S.notes.push(c.note);
+  save(); sfx('pick');
+  const [t, txt] = NOTES[c.note], el = $('#note');
+  el.innerHTML = `<b>📜 ${t}</b><p style="margin-top:8px">${txt}</p><small>Bilhete ${S.notes.length} de ${NOTES.length} · toque para fechar</small>`;
+  el.classList.remove('hidden'); clearTimeout(showNote.tm); showNote.tm = setTimeout(() => el.classList.add('hidden'), 9000);
+}
+$('#note').addEventListener('pointerdown', () => $('#note').classList.add('hidden'));
+function notesHTML() {
+  const f = S.notes || [];
+  return `<div class="pan"><h3>📜 Bilhetes encontrados <span class="r">${f.length}/${NOTES.length}</span></h3>` +
+    (f.length ? f.map(i => `<p class="small" style="margin-top:6px"><b style="color:#e9eef6">${NOTES[i][0]}:</b> ${NOTES[i][1]}</p>`).join('') : '<p class="small">Procure em mesas, armários, caixas e corpos pela cidade.</p>') + '</div>';
+}
+
+const RADIO = {
+  pre: ['…kssshh… alguém na escuta… kssh…', '…temperatura em queda… evitem… kssh… áreas abertas…', '(estática) …se ouvir isto… monte uma antena…', '…kssh… comboio… sul… kssshh…'],
+  post: ['Estação Sul: "Vimos a nave pousada no centro do impacto. Tem energia lá dentro."', 'Comboio Sul: "Sem um veículo blindado vocês não atravessam a ponte congelada."',
+    'Estação Sul: "Os núcleos alienígenas não congelam. Um deles aquece um motor inteiro."', 'Estação Sul: "Se forem sair à noite, desliguem a lanterna perto deles."'],
+  tips: ['Dica: prédios seguram o calor. Atravesse a cidade por dentro quando puder.', 'Dica: cada tiro enche a barra de ameaça. Cheia, ela chama uma horda.',
+    'Dica: o que está no depósito nunca se perde. Leve para a rua só o necessário.', 'Dica: saídas ao anoitecer e à noite rendem mais loot, mas o escuro esconde os alienígenas.',
+    'Dica: um sinalizador arremessado atrai os alienígenas para longe de você.', 'Dica: agachado você anda devagar, mas sem fazer barulho.'],
+};
+function radioTick() {
+  if (mode !== 'base' || !S) return;
+  const pool = (S.stage ? RADIO.post : RADIO.pre).concat(RADIO.tips), el = $('#b-radio');
+  el.style.opacity = 0;
+  setTimeout(() => { el.textContent = '📻 ' + pick(pool); el.style.opacity = 1; }, 300);
+  noise(.25, .025, 1800);
+}
+setInterval(radioTick, 9000);
+
+function moveFlakes(n, wind = 25) { for (let i = 0; i < n; i++) { const f = flakes[i]; f.y += (30 + 50 * f.z) * dtLast / vh; f.x += wind * f.z * dtLast / vw; if (f.y > 1) f.y -= 1; if (f.x > 1) f.x -= 1; } }
+function drawTitleScene() {
+  drawBackdrop();
+  const t = performance.now() / 1000;
+  const ng = ctx.createRadialGradient(vw * .72, vh, 0, vw * .72, vh, vh * .7); ng.addColorStop(0, `rgba(110,255,210,${.22 + .06 * Math.sin(t * .7)})`); ng.addColorStop(1, 'rgba(110,255,210,0)');
+  ctx.fillStyle = ng; ctx.fillRect(0, 0, vw, vh);
+  const ag = ctx.createLinearGradient(0, 0, vw, vh * .5); ag.addColorStop(0, `rgba(90,255,170,${.06 + .03 * Math.sin(t * .5)})`); ag.addColorStop(.5, 'rgba(150,80,255,.05)'); ag.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = ag; ctx.fillRect(0, 0, vw, vh);
+  ctx.fillStyle = '#070b14'; const bw = Math.max(28, vw / 22);
+  for (let k = 0; k * bw < vw + bw; k++) { const h = vh * (.12 + hash(k, 7) * .22); ctx.fillRect(k * bw, vh - h, bw - 3, h); if (hash(k, 2) > .7) { ctx.fillStyle = 'rgba(255,210,140,.5)'; ctx.fillRect(k * bw + bw * .4, vh - h + 12, 4, 6); ctx.fillStyle = '#070b14'; } }
+}
+function drawBaseScene() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); moveFlakes(80, 18);
+  const t = performance.now() / 1000;
+  const g = ctx.createLinearGradient(0, 0, 0, vh); g.addColorStop(0, '#1d1a15'); g.addColorStop(1, '#0d0c0b'); ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh);
+  const ww = Math.min(440, vw * .36), wh = ww * .6, wx = vw * .58, wy = vh * .18;
+  ctx.save(); ctx.beginPath(); ctx.rect(wx, wy, ww, wh); ctx.clip();
+  const sk = ctx.createLinearGradient(0, wy, 0, wy + wh); sk.addColorStop(0, '#0b1830'); sk.addColorStop(1, '#2a3f5f'); ctx.fillStyle = sk; ctx.fillRect(wx, wy, ww, wh);
+  const ng = ctx.createRadialGradient(wx + ww * .7, wy + wh, 0, wx + ww * .7, wy + wh, ww * .55); ng.addColorStop(0, `rgba(120,255,210,${.35 + .1 * Math.sin(t)})`); ng.addColorStop(1, 'rgba(120,255,210,0)');
+  ctx.fillStyle = ng; ctx.fillRect(wx, wy, ww, wh);
+  ctx.fillStyle = '#0a0f1a'; for (let k = 0; k < 10; k++) { const bh = wh * (.2 + hash(k, 3) * .45); ctx.fillRect(wx + k * ww / 10, wy + wh - bh, ww / 10 - 2, bh); }
+  ctx.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 80; i++) { const f = flakes[i]; ctx.fillRect(wx + f.x * ww, wy + f.y * wh, 1 + f.z, 1 + f.z); }
+  ctx.restore();
+  ctx.strokeStyle = '#3a3027'; ctx.lineWidth = 8; ctx.strokeRect(wx, wy, ww, wh); ctx.lineWidth = 4; ctx.beginPath();
+  ctx.moveTo(wx + ww / 2, wy); ctx.lineTo(wx + ww / 2, wy + wh); ctx.moveTo(wx, wy + wh / 2); ctx.lineTo(wx + ww, wy + wh / 2); ctx.stroke();
+  const fl = .8 + .2 * Math.sin(t * 7) * Math.sin(t * 3.1), hx = vw * .14, hy = vh * .9;
+  const hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, vh * .6); hg.addColorStop(0, `rgba(255,130,40,${.38 * fl})`); hg.addColorStop(1, 'rgba(255,100,30,0)'); ctx.fillStyle = hg; ctx.fillRect(0, 0, vw, vh);
+  const lx = vw * .36 + Math.sin(t * .8) * 18, ly = -vh * .05;   // lâmpada balançando acima da tela
+  const lg = ctx.createRadialGradient(lx, ly, 0, lx, ly, vh * .6); lg.addColorStop(0, 'rgba(255,220,150,.22)'); lg.addColorStop(1, 'rgba(255,220,150,0)'); ctx.fillStyle = lg; ctx.fillRect(0, 0, vw, vh);
+}
+
 // ---------- loop ----------
 function drawBackdrop() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1684,8 +2116,9 @@ let last = performance.now(), hudT = 0, mmT = 0;
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; dtLast = dt;
   try {
+    musTick(dt);
     if (mode === 'raid' && R && !paused && !R.ended) { updatePlayer(dt); if (!R.ended) { updateFoes(dt); updateWorld(dt); } }
-    if (R && (mode === 'raid' || mode === 'result') && !S.won) render(); else drawBackdrop();
+    if (R && (mode === 'raid' || mode === 'result') && !S.won) render(); else if (mode === 'base') drawBaseScene(); else drawTitleScene();
     if (mode === 'raid' && R) {
       hudT -= dt; if (hudT <= 0 || hudDirty) { hudT = .1; hudDirty = false; updateHUD(); }
       mmT -= dt; if (mmT <= 0) { mmT = .2; drawMinimap(); }
@@ -1696,6 +2129,7 @@ function frame(now) {
 
 if (matchMedia('(pointer: coarse)').matches) enableTouch();
 if (location.hash.includes('debug')) window.__g = { get R() { return R; }, get P() { return P; }, get S() { return S; }, startRaid, endRaid, enterBase };
+$('#b-mute').textContent = muted ? '🔇' : '🔊'; $('#b-music').classList.toggle('off', !musicOn);
 showTitle();
 requestAnimationFrame(frame);
 </script>
