@@ -2,6 +2,7 @@
 // mistura de animações pela velocidade, agachar, vasculhar, tronco que acompanha o mouse, colisão, lanterna e silhueta atrás de paredes.
 import * as THREE from 'three';
 import { clamp, lerp } from './lib.js';
+import { collide, groundY, interiorAt } from './combat.js';
 
 const R = 0.34;
 // velocidades do jogo (m/s)
@@ -23,6 +24,8 @@ export class Player {
     this.vel = new THREE.Vector3(); this.face = Math.PI; this.speed = 0; this.interior = -1; this.busy = 0; this.target = null;
     this.crouch = false; this.cw = 0; this.phase = 0; this.twist = 0; this.lean = 0; this.pitch = 0; this.aimYaw = Math.PI;
     this.lampOn = false; this.lampK = 0; this.onStep = null;
+    // combate: vida, ferimentos, armas (pente e estado), munição solta nos bolsos
+    this.novaVida();
     const root = this.root = new THREE.Group(); scene.add(root);
     const model = this.model = gltf.scene; root.add(model);
     const skinned = [];
@@ -49,9 +52,18 @@ export class Player {
     for (const s of [-1, 1]) put(S, new THREE.BoxGeometry(0.04, 0.34, 0.02), '#2e2822', s * 0.11, 1.33, 0.2, -0.12);
     // lanterna na mão direita (em T, o antebraço aponta para -x)
     const hp = this.bones.hand.getWorldPosition(new THREE.Vector3()); model.worldToLocal(hp);
-    put(this.bones.hand, new THREE.CylinderGeometry(0.03, 0.026, 0.2, 7), '#2b2b2a', hp.x - 0.09, hp.y - 0.02, hp.z + 0.02, 0, 0, Math.PI / 2).castShadow = false;
+    this.torch = put(this.bones.hand, new THREE.CylinderGeometry(0.03, 0.026, 0.2, 7), '#2b2b2a', hp.x - 0.09, hp.y - 0.02, hp.z + 0.02, 0, 0, Math.PI / 2); this.torch.castShadow = false;
     this.torchLens = put(this.bones.hand, new THREE.CircleGeometry(0.03, 8), '#fff', hp.x - 0.195, hp.y - 0.02, hp.z + 0.02, 0, -Math.PI / 2, 0);
     this.torchLens.material = new THREE.MeshBasicMaterial({ color: '#fff3d6' });
+    // armas na mão direita, ao longo do antebraço (em T, -x); a boca do cano marca de onde sai o tiro
+    const gun = (parts, cano) => { const g = new THREE.Group(); g.position.copy(hp); model.add(g);
+      for (const [w, h, d, x, y, z, c] of parts) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c)); m.position.set(x, y, z); m.castShadow = true; g.add(m); extras.push(m); }
+      const mz = new THREE.Object3D(); mz.position.set(-cano, 0.03, 0); g.add(mz); g.updateMatrixWorld(true); this.bones.hand.attach(g); g.visible = false; g.userData.boca = mz; return g; };
+    this.guns = {
+      pm: gun([[0.17, 0.035, 0.03, -0.1, 0.03, 0.01, '#26292a'], [0.035, 0.09, 0.028, -0.04, -0.02, 0.01, '#3a2f27']], 0.19),
+      akm: gun([[0.42, 0.06, 0.05, -0.12, 0.03, 0.01, '#2a2c2b'], [0.34, 0.025, 0.025, -0.5, 0.045, 0.01, '#1f2120'], [0.2, 0.045, 0.045, -0.36, 0.0, 0.01, '#6a4a2e'],
+        [0.05, 0.13, 0.035, -0.2, -0.07, 0.01, '#2a2c2b'], [0.045, 0.09, 0.035, 0.0, -0.05, 0.01, '#5a3e26'], [0.26, 0.06, 0.04, 0.2, -0.0, 0.01, '#6a4a2e']], 0.68),
+    };
 
     // animações
     const mixer = this.mixer = new THREE.AnimationMixer(model);
@@ -59,6 +71,10 @@ export class Player {
     const act = (n, loop = true) => { const a = mixer.clipAction(clip(n)); a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); a.clampWhenFinished = true; a.play(); a.setEffectiveWeight(0); return a; };
     this.A = { idle: act('Idle_Loop'), cidle: act('Crouch_Idle_Loop'), kneel: act('Fixing_Kneeling'), reach: act('Interact') };
     for (const k in LOCO) { const L = LOCO[k]; L.a = act(L.clip); L.a.timeScale = 0; L.d = L.a.getClip().duration; this.A[k] = L.a; }
+    const UPPER = /^(spine_0[23]|neck_01|Head|clavicle|upperarm|lowerarm|hand|index|middle|ring|pinky|thumb)/;
+    const upper = (n, nome) => { const c = clip(n).clone(); c.name = nome; c.tracks = c.tracks.filter(t => UPPER.test(t.name)); const a = mixer.clipAction(c); a.play(); a.setEffectiveWeight(0); return a; };
+    this.A.recarga = upper('Pistol_Reload', 'recarga_sup'); this.A.dor = upper('Hit_Chest', 'dor_sup'); this.A.dor.setLoop(THREE.LoopOnce, 1); this.A.dor.clampWhenFinished = true;
+    this.A.morte = act('Death01', false);
     this.w = {}; for (const k in this.A) this.w[k] = 0; this.w.idle = 1;
     this.A.idle.time = Math.random() * 2;
 
@@ -76,6 +92,21 @@ export class Player {
     this.ring.rotation.x = -Math.PI / 2; scene.add(this.ring);
     this._q = new THREE.Quaternion(); this._p = new THREE.Quaternion(); this._v = new THREE.Vector3();
   }
+  novaVida() {
+    this.hp = 100; this.sangra = 0; this.cura = 0; this.dead = false; this.morteT = 0; this.psi = 0; this.dorT = 0; this.flashDano = 0;
+    this.armas = { pm: { mag: 8, travada: false, desgaste: 0.15, sabe: 'cheio' }, akm: null };
+    this.slot = null; this.empunhar = 0; this.acao = null; this.mirando = 0; this.recuo = 0; this.bolso = { m918: 16, municao: 0 };
+    if (this.A) { this.A.morte.stop(); this.A.morte.play(); this.A.morte.setEffectiveWeight(0); this.w.morte = 0; }
+  }
+  dano(d, sangra) {
+    if (this.dead) return;
+    this.hp -= d; this.dorT = 0.4; this.flashDano = 1; this.A.dor.reset().play();
+    if (sangra && this.sangra < 3) this.sangra++;
+    if (this.acao && this.acao.tipo !== 'destravar') this.acao = null;   // apanhar interrompe o que estiver fazendo
+    if (this.hp <= 0) this.morrer();
+  }
+  morrer() { this.hp = 0; this.dead = true; this.morteT = 0; this.acao = null; this.slot = null; this.lampOn = false; this.A.morte.reset().play(); }
+  boca() { const g = this.slot && this.guns[this.slot]; return g ? g.userData.boca.getWorldPosition(this._b || (this._b = new THREE.Vector3())) : this.pos.clone().setY(this.pos.y + 1.3); }
   setXray(v) { if (this._x !== v) { this._x = v; for (const x of this.xray) x.visible = v; } }
   toggleLamp() { this.lampOn = !this.lampOn; this.flick = 0.25; }
   toggleCrouch() { this.crouch = !this.crouch; }
@@ -86,9 +117,14 @@ export class Player {
     let wx = fx * inp.f + rx * inp.r, wz = fz * inp.f + rz * inp.r; const wl = Math.hypot(wx, wz);
     if (wl > 0) { wx /= wl; wz /= wl; }
     const busy = this.busy > 0;
-    if (busy) wx = wz = 0;
+    if (busy || this.dead) wx = wz = 0;
+    // ferimentos: sangramento drena, comida e iodo curam devagar, o pulso psíquico passa
+    if (!this.dead) { this.hp -= this.sangra * 1.1 * dt; const c = Math.min(this.cura, 4 * dt); this.cura -= c; this.hp = Math.min(100, this.hp + c); if (this.hp <= 0) this.morrer(); }
+    this.psi = Math.max(0, this.psi - dt * 0.35); this.flashDano = Math.max(0, this.flashDano - dt * 2.5); this.dorT = Math.max(0, this.dorT - dt);
+    this.empunhar = Math.max(0, this.empunhar - dt);
+    const mirar = !this.dead && !!this.slot && !this.acao && (inp.mira || !!inp.forcaMira);
     if (inp.run && wl && this.crouch) this.crouch = false; // correr levanta
-    const top = this.crouch ? VCROUCH : inp.run ? VRUN : VWALK;
+    const top = (this.crouch ? VCROUCH : inp.run && !mirar ? VRUN : VWALK) * (mirar ? 0.6 : 1) * (this.acao ? 0.55 : 1) * (this.hp < 30 ? 0.8 : 1);
     // inércia: arranca e freia com suavidade, mais pesado na corrida
     const acc = wl ? (inp.run ? 5 : 7) : 9;
     const k = 1 - Math.exp(-acc * dt);
@@ -107,16 +143,19 @@ export class Player {
 
     // direção: o corpo segue o movimento; parado, vira para o mouse; vasculhando, encara o objeto
     let aimYaw = null;
+    if (inp.forcaMira) inp.aim = inp.forcaMira;
     if (inp.aim) { const dx = inp.aim.x - p.x, dz = inp.aim.z - p.z; if (dx * dx + dz * dz > 0.3) aimYaw = Math.atan2(dx, dz); }
     let want = this.face, rate = 9;
     if (busy && this.target) { want = Math.atan2(this.target.x - p.x, this.target.z - p.z); rate = 7; }
+    else if (mirar && aimYaw !== null) { want = aimYaw; rate = 14; }
     else if (this.speed > 0.35 && wl) want = Math.atan2(this.vel.x, this.vel.z);
     else if (aimYaw !== null) { const d0 = wrap(aimYaw - this.face); if (Math.abs(d0) > 1.0) want = aimYaw - Math.sign(d0) * 0.6; rate = 4; }
     const dYaw = wrap(want - this.face) * (1 - Math.exp(-rate * dt)); this.face += dYaw;
     // tronco e cabeça acompanham o mouse (até ~65°)
-    const tw = busy || aimYaw === null ? 0 : clamp(wrap(aimYaw - this.face), -1.15, 1.15) * (this.speed > 2.8 ? 0.35 : 1);
+    const tw = busy || mirar || this.dead || aimYaw === null ? 0 : clamp(wrap(aimYaw - this.face), -1.15, 1.15) * (this.speed > 2.8 ? 0.35 : 1);
     this.twist = lerp(this.twist, tw, 1 - Math.exp(-8 * dt));
-    this.aimYaw = this.face + this.twist;
+    this.aimYaw = mirar && aimYaw !== null ? aimYaw : this.face + this.twist;
+    this.mira = mirar;
     // inclinação: para dentro da curva e para a frente ao acelerar
     const yawRate = dYaw / Math.max(dt, 1e-4);
     this.lean = lerp(this.lean, clamp(-yawRate * this.speed * 0.018, -0.16, 0.16), 1 - Math.exp(-6 * dt));
@@ -136,7 +175,14 @@ export class Player {
     const fade = 1 - Math.exp(-(busy || this._busy ? 6 : 10) * dt);
     if (busy && !this._busy) { const a = tg.kneel ? this.A.kneel : this.A.reach; a.time = tg.kneel ? 0.4 : 0; }
     this._busy = busy;
-    for (const n in tg) { this.w[n] = lerp(this.w[n], tg[n], fade); this.A[n].setEffectiveWeight(this.w[n]); }
+    if (this.dead) { for (const n in tg) tg[n] = 0; this.morteT += dt; }
+    tg.morte = this.dead ? 1 : 0;
+    const rec = this.acao && this.acao.tipo !== 'usar' && !this.dead ? 1 : 0;
+    tg.recarga = rec * 3; tg.dor = this.dorT > 0 && !this.dead ? 2.5 : 0;
+    if (rec && !this._rec) this.A.recarga.time = 0.2;
+    this._rec = rec;
+    for (const n in tg) { this.w[n] = lerp(this.w[n], tg[n], n === 'morte' && this.dead ? 1 : fade); this.A[n].setEffectiveWeight(this.w[n]); }
+    if (rec) this.A.recarga.timeScale = clamp(1.67 / (this.acao.total || 1.7), 0.5, 1.4);
     // passadas sincronizadas: uma fase comum, avançada pela distância percorrida / comprimento do ciclo
     let cyc = 0, ws = 0;
     for (const n in LOCO) { const L = LOCO[n], w = this.w[n]; cyc += w * L.v * L.d; ws += w; }
@@ -147,7 +193,12 @@ export class Player {
     if (this.onStep && s > 0.5 && half(prev) !== half(this.phase)) this.onStep(s > 3.6, this.cw > 0.5);
     // braço da lanterna
     this.lampK = lerp(this.lampK, this.lampOn ? 1 : 0, Math.min(1, dt * 10));
-    this.armK = lerp(this.armK || 0, this.lampOn && !busy ? 1 - 0.5 * clamp(s - 3.6, 0, 1) : 0, 1 - Math.exp(-8 * dt));
+    this.armK = lerp(this.armK || 0, this.lampOn && !busy && !this.slot && !this.dead ? 1 - 0.5 * clamp(s - 3.6, 0, 1) : 0, 1 - Math.exp(-8 * dt));
+    const armado = !!this.slot && !busy && !this.dead && !(this.acao && this.acao.tipo !== 'usar');
+    this.gunK = lerp(this.gunK || 0, armado ? 1 : 0, 1 - Math.exp(-10 * dt));
+    this.aimK = lerp(this.aimK || 0, mirar ? 1 : 0, 1 - Math.exp(-14 * dt));
+    for (const id in this.guns) this.guns[id].visible = this.slot === id;
+    this.torch.visible = this.torchLens.visible = !this.slot;
     this.mixer.update(dt);
     // torção de coluna/pescoço por cima da animação (sobre o eixo vertical do mundo)
     this.root.updateMatrixWorld(true);
@@ -157,6 +208,24 @@ export class Player {
       const fx = Math.sin(this.aimYaw), fz = Math.cos(this.aimYaw), bob = Math.sin(this.phase * Math.PI * 4) * 0.04 * clamp(s / 2, 0, 1);
       this.aim(this.bones.up, this.bones.low, this._v.set(fx * 0.5 - fz * 0.28, -0.8, fz * 0.5 + fx * 0.28), this.armK);
       this.aim(this.bones.low, this.bones.hand, this._v.set(fx + fz * 0.12, 0.06 + bob - this.cw * 0.1, fz - fx * 0.12), this.armK);
+    }
+
+    // arma: de prontidão (cano para baixo) ou na mira (braços estendidos, mão esquerda no guarda-mão)
+    if (this.gunK > 0.01) {
+      const fx = Math.sin(this.aimYaw), fz = Math.cos(this.aimYaw), rxx = -fz, rzz = fx, a = this.aimK, k = this.gunK, kick = this.recuo * 1.4;
+      const long = this.slot === 'akm';
+      this.aim(this.bones.up, this.bones.low, this._v.set(fx * lerp(0.3, 0.75, a) + rxx * 0.12, lerp(-0.92, -0.38, a), fz * lerp(0.3, 0.75, a) + rzz * 0.12), k);
+      this.aim(this.bones.low, this.bones.hand, this._v.set(fx, lerp(-0.6, 0.02, a) + kick - this.cw * 0.05, fz), k);
+      // mão esquerda apoia: aponta para um ponto à frente da mão direita
+      const L = this.bonesL || (this.bonesL = { up: this.model.getObjectByName('upperarm_l'), low: this.model.getObjectByName('lowerarm_l'), hand: this.model.getObjectByName('hand_l') });
+      const hr = this.bones.hand.getWorldPosition(this._g || (this._g = new THREE.Vector3())).addScaledVector(this._v.set(fx, 0, fz), long ? 0.36 : 0.04);
+      const kl = k * (long ? 1 : a);
+      if (kl > 0.01) {
+        const sh = L.up.getWorldPosition(this._s || (this._s = new THREE.Vector3()));
+        const mid = this._m || (this._m = new THREE.Vector3()); mid.copy(sh).lerp(hr, 0.5); mid.y -= 0.16; mid.addScaledVector(this._v.set(-rxx, 0, -rzz), -0.06);
+        this.aim(L.up, L.low, this._v.copy(mid).sub(sh), kl);
+        this.aim(L.low, L.hand, this._v.copy(hr).sub(L.low.getWorldPosition(this._s)), kl);
+      }
     }
 
     // lanterna (pisca ao ligar); o facho segue a mira
@@ -188,32 +257,7 @@ export class Player {
     b.parent.getWorldQuaternion(this._p);
     b.quaternion.premultiply(this._p).premultiply(this._q).premultiply(this._p.invert());
   }
-  groundY(x, z) {
-    const P = this.W.pondCol;
-    if (P && x > P.pier[0] && x < P.pier[2] && z > P.pier[1] && z < P.pier[3]) return Math.max(this.W.height(x, z), this.W.pond.level + 0.22);
-    return this.W.height(x, z);
-  }
-  collide(p) {
-    const W = this.W;
-    for (let it = 0; it < 2; it++) {
-      for (const b of W.boxes) {
-        if (p.x < b.x0 - R || p.x > b.x1 + R || p.z < b.z0 - R || p.z > b.z1 + R) continue;
-        const cx = clamp(p.x, b.x0, b.x1), cz = clamp(p.z, b.z0, b.z1), dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz);
-        if (d >= R) continue;
-        if (d > 1e-5) { p.x = cx + dx / d * R; p.z = cz + dz / d * R; }
-        else { const l = p.x - b.x0, r = b.x1 - p.x, t = p.z - b.z0, bb = b.z1 - p.z, m = Math.min(l, r, t, bb); if (m === l) p.x = b.x0 - R; else if (m === r) p.x = b.x1 + R; else if (m === t) p.z = b.z0 - R; else p.z = b.z1 + R; }
-      }
-      for (const c of W.circles) {
-        const dx = p.x - c.x, dz = p.z - c.z, rr = c.r + R; if (Math.abs(dx) > rr || Math.abs(dz) > rr) continue;
-        const d = Math.hypot(dx, dz); if (d < rr && d > 1e-5) { p.x = c.x + dx / d * rr; p.z = c.z + dz / d * rr; }
-      }
-      const P = W.pondCol;
-      if (P) { const onPier = p.x > P.pier[0] - 0.2 && p.x < P.pier[2] && p.z > P.pier[1] && p.z < P.pier[3];
-        const dx = p.x - P.x, dz = p.z - P.z, d = Math.hypot(dx, dz);
-        if (!onPier && d < P.r) { p.x = P.x + dx / d * P.r; p.z = P.z + dz / d * P.r; }
-        if (onPier && d < P.r) p.z = clamp(p.z, P.pier[1] + R * 0.6, P.pier[3] - R * 0.6); }
-    }
-    p.x = clamp(p.x, -W.bounds, W.bounds); p.z = clamp(p.z, -W.bounds, W.bounds);
-  }
+  groundY(x, z) { return groundY(this.W, x, z); }
+  collide(p) { collide(this.W, p, R); }
 }
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));

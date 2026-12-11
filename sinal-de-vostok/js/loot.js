@@ -13,23 +13,26 @@ export const ITENS = {
   mapa: { n: 'Mapa topográfico', p: 0.05, v: 40 }, radio: { n: 'Rádio portátil quebrado', p: 0.8, v: 35 }, dosimetro: { n: 'Dosímetro', p: 0.4, v: 110 },
   fragmento: { n: 'Fragmento violeta', p: 0.2, v: 400, raro: true }, tecido: { n: 'Amostra de tecido cinzento', p: 0.3, v: 250, raro: true },
   bilhete: { n: 'Bilhete', p: 0.01, v: 0, nota: true },
+  m918: { n: 'Caixa de 9×18', p: 0.3, v: 35 }, akm: { n: 'Fuzil AKM', p: 3.6, v: 600, arma: true },
 };
 export const KINDS = {
   armario: { n: 'Armário', t: 'casa' }, bau: { n: 'Baú', t: 'casa' }, geladeira: { n: 'Geladeira', t: 'comida' },
   prateleira: { n: 'Prateleira', t: 'loja' }, caixote: { n: 'Caixote', t: 'ferramentas' }, ferramentas: { n: 'Caixa de ferramentas', t: 'ferramentas' },
   portamalas: { n: 'Porta-malas', t: 'carro' }, militar: { n: 'Caixa militar', t: 'militar' }, lixo: { n: 'Contêiner de lixo', t: 'lixo' },
   mochila: { n: 'Mochila abandonada', t: 'mochila' }, destrocos: { n: 'Destroços', t: 'estranho' },
+  corpo: { n: 'Corpo do cinzento', t: 'estranho' }, restos: { n: 'Seus pertences', t: 'nada' },
 };
 const TAB = {
-  casa: [['pao', 3], ['kasha', 3], ['tushonka', 2], ['vodka', 2], ['cha', 2], ['papirosy', 3], ['fosforos', 4], ['velas', 3], ['rublos', 3], ['relogio', 1], ['cassete', 2], ['iodo', 1], ['bandagem', 1], ['bilhete', 3]],
+  casa: [['pao', 3], ['kasha', 3], ['tushonka', 2], ['vodka', 2], ['cha', 2], ['papirosy', 3], ['fosforos', 4], ['velas', 3], ['rublos', 3], ['relogio', 1], ['cassete', 2], ['iodo', 1], ['bandagem', 1], ['m918', 1], ['bilhete', 3]],
   comida: [['pao', 2], ['kasha', 4], ['tushonka', 3], ['vodka', 2], ['cha', 2]],
   loja: [['kasha', 4], ['tushonka', 3], ['cha', 3], ['papirosy', 4], ['fosforos', 4], ['velas', 3], ['pilhas', 2], ['vodka', 3], ['rublos', 1]],
   ferramentas: [['chave', 3], ['fita', 3], ['parafusos', 4], ['fio', 2], ['lampada', 2], ['querosene', 2], ['pilhas', 1]],
   carro: [['querosene', 2], ['chave', 2], ['fita', 2], ['cassete', 3], ['mapa', 1], ['vodka', 1], ['rublos', 1], ['dolares', 1]],
-  militar: [['municao', 4], ['racao', 3], ['mascara', 2], ['bandagem', 3], ['dosimetro', 1], ['mapa', 1], ['bilhete', 2]],
+  militar: [['municao', 4], ['m918', 3], ['racao', 3], ['mascara', 2], ['bandagem', 3], ['dosimetro', 1], ['mapa', 1], ['akm', 1], ['bilhete', 2]],
   lixo: [['lampada', 2], ['parafusos', 2], ['fio', 1], ['cassete', 2], ['papirosy', 1], ['bilhete', 1]],
-  mochila: [['tushonka', 2], ['papirosy', 2], ['pilhas', 2], ['bandagem', 2], ['mapa', 1], ['rublos', 2], ['radio', 1], ['bilhete', 3]],
+  mochila: [['tushonka', 2], ['papirosy', 2], ['pilhas', 2], ['bandagem', 2], ['m918', 2], ['mapa', 1], ['rublos', 2], ['radio', 1], ['bilhete', 3]],
   estranho: [['fragmento', 3], ['tecido', 2], ['dosimetro', 1]],
+  nada: [['pao', 1]],
 };
 export const NOTAS = [
   '14 de outubro. A luz no céu outra vez, para os lados da floresta. O rádio só chia — mas é um chiado com ritmo. Kolya diz que é o exército. Eu não acho.',
@@ -40,13 +43,14 @@ export const NOTAS = [
 ];
 
 export class Loot {
-  constructor(W) { this.W = W; this.inv = []; this.cap = 28; this.open = null; this.timer = 0; this.rand = mulberry(31); this.notes = 0; }
+  constructor(W) { this.W = W; this.onTake = null; this.inv = []; this.cap = 28; this.open = null; this.timer = 0; this.rand = mulberry(31); this.notes = 0; }
   weight() { return this.inv.reduce((s, it) => s + ITENS[it.id].p * it.n, 0); }
   value() { return this.inv.reduce((s, it) => s + ITENS[it.id].v * it.n, 0); }
   roll(L) {
     const t = TAB[KINDS[L.kind].t], tot = t.reduce((s, e) => s + e[1], 0), out = [];
     const r = this.rand(); let n = r < 0.12 ? 0 : r < 0.45 ? 1 : r < 0.75 ? 2 : r < 0.92 ? 3 : 4;
     if (L.kind === 'destrocos') n = 2 + Math.floor(this.rand() * 2);
+    if (L.kind === 'corpo') n = 1 + Math.floor(this.rand() * 2);
     for (let i = 0; i < n; i++) {
       let x = this.rand() * tot, id = t[0][0]; for (const [k, w] of t) { x -= w; if (x <= 0) { id = k; break; } }
       if (id === 'bilhete') { if (this.notes < NOTAS.length) out.push({ id, nota: this.notes++ }); }
@@ -86,8 +90,9 @@ export class Loot {
   take(i) {
     const L = this.open; if (!L || i >= L.shown) return 'ok';
     const it = L.items[i], def = ITENS[it.id];
-    if (this.weight() + def.p > this.cap + 1e-6) return 'cheia';
+    if (!(def.arma && this.onTake && this.onTake(it, true)) && this.weight() + def.p > this.cap + 1e-6) return 'cheia';
     L.items.splice(i, 1); L.shown--;
+    if (this.onTake && this.onTake(it)) return 'equipado';
     if (def.nota) this.inv.push({ id: it.id, n: 1, nota: it.nota });
     else { const s = this.inv.find(x => x.id === it.id); if (s) s.n++; else this.inv.push({ id: it.id, n: 1 }); }
     return def.raro ? 'raro' : 'ok';
