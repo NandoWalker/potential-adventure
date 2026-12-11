@@ -183,7 +183,7 @@ export function buildWorld(scene, q) {
     const gy = gAt(x0, z0, x1, z1, 'max'), gmin = gAt(x0, z0, x1, z1, 'min'), y0 = gy + 0.45;
     const bw = new Builder(rand), br = new Builder(rand), bl = new Builder(rand);
     const idx = W.interiors.length;
-    B.box(w + 0.3, y0 - gmin + 0.4, d + 0.3, cx, gmin - 0.4, cz, '#6a675f', { j: 0.05 });
+    B.box(w + 0.3, y0 - gmin + 0.39, d + 0.3, cx, gmin - 0.4, cz, '#6a675f', { j: 0.05 });
     B.box(w - 0.2, 0.06, d - 0.2, cx, y0 - 0.06, cz, '#55432f');
     const logC = opt.logC || '#4f3f30', frame = '#c4c0b2', shut = opt.shut || '#5f7686';
     const win = (a, lit) => ({ a: a - 0.45, b: a + 0.45, y0: 0.95, y1: 1.85, lit, broken: !lit && rand() < 0.25, boards: !lit && rand() < 0.25 });
@@ -268,7 +268,7 @@ export function buildWorld(scene, q) {
     const x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2;
     const gy = gAt(x0, z0, x1, z1, 'max'), gmin = gAt(x0, z0, x1, z1, 'min'), y0 = gy + 0.3, idx = W.interiors.length;
     const bw = new Builder(rand), br = new Builder(rand), bl = new Builder(rand), brick = '#76503f';
-    B.box(w + 0.3, y0 - gmin + 0.4, d + 0.3, cx, gmin - 0.4, cz, '#6f6c66'); B.box(w - 0.3, 0.05, d - 0.3, cx, y0 - 0.05, cz, '#6d6a5f');
+    B.box(w + 0.3, y0 - gmin + 0.39, d + 0.3, cx, gmin - 0.4, cz, '#6f6c66'); B.box(w - 0.3, 0.05, d - 0.3, cx, y0 - 0.05, cz, '#6d6a5f');
     const ops = { j: 0.06, frame: '#b9b5a6' };
     wallRun(bw, bl, x0, z0, x1, z0, y0, h, t, brick, [{ a: 1.2, b: 3.6, y0: 0.9, y1: 2.5, broken: true }, { a: w / 2 - 0.8, b: w / 2 + 0.8, y0: 0, y1: 2.3, door: true }, { a: 7.4, b: 9.8, y0: 0.9, y1: 2.5, boards: true }], { ...ops, ext: t / 2, out: -1 });
     wallRun(bw, bl, x0, z1, x1, z1, y0, h, t, brick, [{ a: 3, b: 4.2, y0: 1.4, y1: 2.4 }], { ...ops, ext: t / 2, out: 1 });
@@ -332,7 +332,7 @@ export function buildWorld(scene, q) {
         for (let s2 = 0; s2 < 2; s2++) B.box(2.0 - s2 * 0.3, 0.2, 1.2 - s2 * 0.4, xx, gy + 0.2 + s2 * 0.2, z1 + 0.6 - s2 * 0.2, '#706e68');
       }
     }
-    br.box(w + 0.3, 0.6, d + 0.3, cx, gy + h + 0.4, cz, '#5d5b55'); br.box(w - 0.4, 0.05, d - 0.4, cx, gy + h + 0.95, cz, '#3c3b38');
+    br.box(w + 0.3, 0.6, d + 0.3, cx, gy + h + 0.4, cz, '#5d5b55'); br.box(w - 0.4, 0.04, d - 0.4, cx, gy + h + 1.0, cz, '#3c3b38'); // manta acima da laje (no mesmo plano, as duas brigavam e piscavam)
     for (const xx of [cx - 9, cx + 1, cx + 11]) br.box(2.2, 1.6, 2.2, xx, gy + h + 0.95, cz, '#7c7970');
     for (let k = 0; k < 6; k++) { const xx = x0 + 3 + k * 5.3, zz = cz + R(-3, 3); br.cyl(0.04, 0.04, 2.2, 4, xx, gy + h + 0.95, zz, '#2f2f2d'); br.box(1.4, 0.05, 0.05, xx, gy + h + 2.6, zz, '#2f2f2d', { ry: R(0, 3) }); br.box(0.9, 0.05, 0.05, xx, gy + h + 2.95, zz, '#2f2f2d', { ry: R(0, 3) }); }
     finish(bw, br, bl, gy, null, false);
@@ -407,7 +407,7 @@ export function buildWorld(scene, q) {
     const x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2;
     const gy = gAt(x0, z0, x1, z1, 'max'), gmin = gAt(x0, z0, x1, z1, 'min'), y0 = gy + 0.15, idx = W.interiors.length;
     const bw = new Builder(rand), br = new Builder(rand), bl = new Builder(rand), wc = '#8b877a';
-    B.box(w + 0.3, y0 - gmin + 0.3, d + 0.3, cx, gmin - 0.3, cz, '#6f6c65'); B.box(w - 0.4, 0.04, d - 0.4, cx, y0 - 0.04, cz, '#5f5b52');
+    B.box(w + 0.3, y0 - gmin + 0.29, d + 0.3, cx, gmin - 0.3, cz, '#6f6c65'); B.box(w - 0.4, 0.04, d - 0.4, cx, y0 - 0.04, cz, '#5f5b52');
     const hi = k => ({ a: 2 + k * 4, b: 3.4 + k * 4, y0: 3.9, y1: 4.9, broken: rand() < 0.4 });
     wallRun(bw, bl, x0, z0, x1, z0, y0, h, t, wc, [hi(0), hi(1), hi(2), hi(3), hi(4)], { j: 0.04, ext: t / 2, out: -1 });
     wallRun(bw, bl, x0, z1, x1, z1, y0, h, t, wc, [hi(0), hi(1), hi(2), hi(3), hi(4)], { j: 0.04, ext: t / 2, out: 1 });
@@ -533,8 +533,9 @@ export function buildWorld(scene, q) {
     for (const run of runs) {
       for (let i = 0; i < run.length; i++) {
         const [x, z] = run[i], y = height(x, z);
-        B.cyl(0.12, 0.16, 8, 5, x, y - 0.3, z, '#4b4036', { j: 0.12 }); B.box(1.7, 0.12, 0.12, x, y + 7.3, z, '#3e352d');
-        for (const u of [-0.75, 0, 0.75]) B.box(0.08, 0.2, 0.08, x + u, y + 7.42, z, '#b8b4a8');
+        if (run === poles || i > 0) { // o 1.º poste do ramal é o mesmo da linha principal: desenhado duas vezes, piscava
+          B.cyl(0.12, 0.16, 8, 5, x, y - 0.3, z, '#4b4036', { j: 0.12 }); B.box(1.7, 0.12, 0.12, x, y + 7.3, z, '#3e352d');
+          for (const u of [-0.75, 0, 0.75]) B.box(0.08, 0.2, 0.08, x + u, y + 7.42, z, '#b8b4a8'); }
         colc(x, z, 0.3);
         if (i > 0) { const [px, pz] = run[i - 1], py = height(px, pz);
           for (const u of [-0.75, 0, 0.75]) { let prev = null; for (let s2 = 0; s2 <= 10; s2++) { const t = s2 / 10, sag = Math.sin(t * Math.PI) * 0.9; const v = new THREE.Vector3(lerp(px + u, x + u, t), lerp(py, y, t) + 7.6 - sag, lerp(pz, z, t)); if (prev) wires.push(prev, v); prev = v; } } }
