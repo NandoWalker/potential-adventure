@@ -63,8 +63,10 @@ export function buildWorld(scene, q) {
     crash: null, excl: [], height, zonaAt,
   };
   const std = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
+  // na sombra, só as faces de trás projetam: a face iluminada não sombreia a si mesma (listras que piscam no telhado e no chão)
+  std.shadowSide = THREE.BackSide;
   W.wetMats.push(std);
-  const invis = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+  const invis = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); invis.shadowSide = THREE.BackSide;
   const litMat = new THREE.MeshStandardMaterial({ color: '#2a2418', emissive: '#ffb25e', emissiveIntensity: 0, roughness: 0.6 });
   W.litMats.push(litMat);
   const water = new THREE.MeshStandardMaterial({ color: '#263131', roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.9 }); W.water = water;

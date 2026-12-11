@@ -28,7 +28,7 @@ export class Atmos {
     this.hemi = new THREE.HemisphereLight('#fff', '#444', 0.6); scene.add(this.hemi);
     const sun = this.sun = new THREE.DirectionalLight('#fff', 2);
     sun.castShadow = q.shadow > 0; sun.shadow.mapSize.set(q.shadow || 512, q.shadow || 512);
-    sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.09; sun.shadow.camera.near = 1; sun.shadow.camera.far = 300;
+    sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; sun.shadow.camera.near = 1; sun.shadow.camera.far = 300;
     scene.add(sun, sun.target);
     scene.fog = new THREE.Fog('#888', 60, 200); scene.background = new THREE.Color('#888');
     this.dir = new THREE.Vector3(); this.fogC = new THREE.Color(); this.tmp = new THREE.Color(); this.sunC = new THREE.Color();
