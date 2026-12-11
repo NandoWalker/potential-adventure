@@ -148,6 +148,7 @@ labels();
 { const c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d'), d = x.createImageData(160, 160);
   for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
   x.putImageData(d, 0, 0); $('#grain').style.backgroundImage = `url(${c.toDataURL()})`; }
+// grão desligado por enquanto (cintilava ao andar); para religar, tirar o hidden de #grain no index.html
 
 // ---------- câmera, cortes e esmaecimento ----------
 // tamanho do canvas só quando a janela muda (redimensionar todo quadro recria o buffer e trava)
@@ -164,7 +165,13 @@ function updateCamera(dt) {
   camT.lerp(tmpT.copy(player.pos).add(lookS), 1 - Math.exp(-5 * dt));
   const D = u.dist; cam.position.set(camT.x + Math.cos(u.el) * Math.sin(u.az) * D, camT.y + 1 + Math.sin(u.el) * D, camT.z + Math.cos(u.el) * Math.cos(u.az) * D);
   cam.lookAt(camT.x, camT.y + 1, camT.z); frustum();
+  // prende a câmera à grade de pixels da tela: sem deslocamento sub-pixel, bordas e sombras não "fervem" ao andar
+  cam.updateMatrixWorld(); const px = 2 * zoom / renderer.domElement.height;
+  cr.setFromMatrixColumn(cam.matrixWorld, 0); cu.setFromMatrixColumn(cam.matrixWorld, 1);
+  const a = cam.position.dot(cr), b = cam.position.dot(cu);
+  cam.position.addScaledVector(cr, Math.round(a / px) * px - a).addScaledVector(cu, Math.round(b / px) * px - b);
 }
+const cr = new THREE.Vector3(), cu = new THREE.Vector3();
 const look = new THREE.Vector3(), lookS = new THREE.Vector3(), tmpT = new THREE.Vector3();
 const fwd = new THREE.Vector3(), o3 = new THREE.Vector3(), hit = new THREE.Vector3();
 function occlusion(dt) {

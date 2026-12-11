@@ -110,11 +110,13 @@ export class Atmos {
     // sol de dia, lua de noite; a troca acontece com a luz quase apagada
     const sf = smooth(5.15, 5.85, h) * (1 - smooth(19.15, 19.85, h));
     this.night = 1 - smooth(5.4, 7.0, h) * (1 - smooth(18.2, 20.0, h));
+    // direção da luz em passos de 2 min de jogo: girando a cada quadro, a sombra não fica presa aos texels e cintila
+    const hq = Math.round(h * 30) / 30;
     if (sf > 0.5) {
-      const k = clamp((h - 5.5) / 14, 0, 1), el = Math.sin(k * Math.PI) * 0.92 + 0.12, az = k * Math.PI;
+      const k = clamp((hq - 5.5) / 14, 0, 1), el = Math.sin(k * Math.PI) * 0.92 + 0.12, az = k * Math.PI;
       this.dir.set(Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az) * 0.8 + 0.25).normalize();
     } else {
-      const k = ((h + 4.5) % 24) / 10;
+      const k = ((hq + 4.5) % 24) / 10;
       this.dir.set(-Math.cos(k * 2.2) * 0.6, 0.78, 0.45 + Math.sin(k * 2.2) * 0.3).normalize();
     }
     sunI *= Math.abs(sf * 2 - 1) * lerp(1, 0.22, cl) * lerp(1, 0.75, rn);
