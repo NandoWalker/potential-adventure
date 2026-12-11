@@ -26,7 +26,8 @@ Jogo de extração 2D visto de cima, em pixel art. Uma região rural da Rússia 
 - **Conforto (bônus, sem castigo)**: comida quente (cozinha ou fogão) antes de sair faz fome e sede caírem pela metade na primeira meia hora da incursão (vale por 6 h); dormir 4 h ou mais no beliche com o bunker a 14 °C ou mais dá +10% de fôlego (vale por 12 h). No abrigo, comida fria não é consumida.
 - **Peso por faixas**: leve, pesado, sobrecarregado, crítico. A mochila dá carga extra; comer e beber bem dá +4 kg; Vigor sobe a carga.
 - **HUD**: vida e fôlego sempre visíveis; o resto aparece como ícone só quando foge do normal. Detalhes em Tab → Condição.
-- **Dificuldade**: Turista, Stalker ou Veterano, com ajuste fino de fome, frio, cansaço, ferimentos, quantidade de cinzentos e regra de morte.
+- **Dificuldade**: Turista, Stalker ou Veterano, com ajuste fino de fome, frio, cansaço, ferimentos, quantidade de inimigos (30% a 160%) e regra de morte. Dá para mudar no meio do jogo pela pausa no abrigo (vale a partir da próxima incursão).
+- **Quantidade de inimigos**: Lesnoye (fácil) é bem mais vazio que Vostok-12. Tudo escala com a dificuldade: grupo inicial, ninhos, pontos quentes, comboio, ondas, teto de cinzentos vivos e matilhas de lobos e cães.
 - **Grays**: comum (corpo a corpo), psíquico (ataque à distância contra a mente; a máscara de gás reduz) e ancião (se teleporta).
 - **Visão e luz**: só se vê o que está no campo de visão; à noite, só o que a lanterna alcança.
 - **Armas (17)**: pistolas (PM, PSM, TT, Nagant, Stechkin APS), submetralhadoras e carabinas (PPSh-41, Bizon, AKS-74U, SKS, Saiga-12, IZh-81), fuzis e metralhadora (AKM, AK-74, RPK, VSS Vintorez) e de precisão (Mosin, SVD).
@@ -84,7 +85,9 @@ Jogo de extração 2D visto de cima, em pixel art. Uma região rural da Rússia 
 | Controle | Ação |
 |---|---|
 | Joystick esquerdo | Andar; até a borda, correr |
-| Joystick direito | Mirar; até a borda, atirar ou golpear. Solto, o personagem olha para onde anda. Assistência de mira leve (liga e desliga na pausa) |
+| Mira automática (padrão) | Trava no inimigo visível mais próximo dentro do alcance da arma, e também vira para um cinzento que já te persegue. Animal manso só vira alvo se não houver ameaça. Sem alvo, olha para onde anda |
+| Botão ATIRAR | Segurar atira (vira GOLPEAR sem arma de fogo). Segurar também para de correr, porque correndo não se atira |
+| Mira manual (opção na pausa) | Joystick direito mira; até a borda, atira. Assistência leve, liga e desliga na pausa. No estande do abrigo a mira é sempre manual |
 | Botões à direita | Recarregar (vira Desengasgar com a arma travada), trocar arma, mirar com precisão, golpe, agachar |
 | Botões de contexto | Interagir (mostra a ação), tratar ferimento, granada, mapa e lanterna aparecem só quando servem |
 | Rodapé | Toque nos atalhos; toque na munição para conferir |

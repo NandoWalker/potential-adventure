@@ -346,7 +346,7 @@ document.addEventListener('click', e => {
 function pauseMenu() {
   const raid = GAME.mode === 'raid';
   $('#pause-btns').innerHTML = `<button class="pri" data-act="resume">Continuar</button><button data-act="mute">Som: ${AU.muted ? 'desligado' : 'ligado'}</button>` +
-    (raid ? '<button data-act="abandon">Abandonar a incursão (conta como morte)</button>' : '<button data-act="tomenu">Salvar e voltar ao menu</button>') + '<button data-act="howto">Como jogar</button>';
+    (raid ? '<button data-act="abandon">Abandonar a incursão (conta como morte)</button>' : '<button data-act="diffedit">Dificuldade (quantidade de inimigos e mais)</button><button data-act="tomenu">Salvar e voltar ao menu</button>') + '<button data-act="howto">Como jogar</button>';
   $('#pause').classList.remove('hidden'); GAME.paused = raid;
 }
 

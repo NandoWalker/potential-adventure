@@ -48,9 +48,11 @@ const RAID = {
       const tab = LOOT[pick(LOOSE)].filter(e => e[1] > 0); this.ground.push({ x: tx * T + rint(8, 24), y: ty * T + rint(12, 26), it: rollItem(wpick(tab)) });
     }
     // cinzentos
-    this.foes = []; const n0 = Math.round(((mapId === 'vostok' ? 15 : 10) + (night ? 5 : 0)) * SV.dv('foes'));
+    // equilíbrio: Lesnoye (fácil) bem mais vazio que Vostok-12; tudo escala com a dificuldade (quantidade de cinzentos)
+    this.foes = []; const easy = mapId !== 'vostok'; this.easy = easy; this.waveT = (easy ? 240 : 150) * (night ? .75 : 1) / SV.dv('foes'); this.foeCap = Math.max(4, Math.round((easy ? 12 : 22) * SV.dv('foes')));
+    const n0 = this.scN((easy ? 5 : 11) + (night ? (easy ? 3 : 4) : 0));
     for (let i = 0; i < n0; i++) this.spawnFoe(null, 520);
-    for (const ns of Wd.nests) for (let i = 0; i < (this.cond === 'ninho' ? 4 : 2); i++) this.spawnFoe(chance(.5) ? 'psi' : 'gray', 420, ns);
+    for (const ns of Wd.nests) for (let i = 0, k = this.scN(this.cond === 'ninho' ? (easy ? 3 : 4) : (easy ? 1 : 2)); i < k; i++) this.spawnFoe(chance(.5) ? 'psi' : 'gray', 420, ns);
     if (mapId === 'vostok' && chance(.6)) this.spawnFoe('elder', 650);
     ZN.start(this); ZB.start(this);
     GAME.mode = 'raid'; GAME.paused = false;
@@ -69,6 +71,7 @@ const RAID = {
     for (let i = 0; i < n + (pad ? 1 : 0); i++) gridAdd(c.grid, rollItem(wpick(tab)));
     for (const e of c.grid.items) e.it.hidden = true;
   },
+  scN(n) { const v = n * SV.dv('foes'); return Math.floor(v) + (Math.random() < v % 1 ? 1 : 0); }, // quantidade escalada pela dificuldade (fração vira sorteio)
   spawnFoe(type, minD = 500, near = null) {
     const Wd = this.Wd, P = this.P;
     for (let tries = 0; tries < 40; tries++) {
@@ -241,7 +244,7 @@ const RAID = {
       for (const z of Wd.zones) if (P.x > z.x && P.x < z.x + z.w && P.y > z.y && P.y < z.y + z.h && !this.visit[z.id]) { this.visit[z.id] = 1; toast(`<span class="mut">Local:</span> ${z.name}`); questProgress('visit', { map: this.map, zone: z.id }); }
     }
     // ---- ondas ----
-    if ((this.waveT -= dt) <= 0) { this.waveT = rnd(110, 170) * (this.night ? .75 : 1) / SV.dv('foes'); if (this.foes.length < 26) { const nb = ZN.waveSpot(this); for (let i = 0, n = rint(2, 3); i < n; i++) this.spawnFoe(null, 560, nb); } }
+    if ((this.waveT -= dt) <= 0) { this.waveT = (this.easy ? rnd(240, 330) : rnd(130, 190)) * (this.night ? .75 : 1) / SV.dv('foes'); if (this.foes.length < this.foeCap) { const nb = ZN.waveSpot(this); for (let i = 0, n = this.easy ? rint(1, 2) : rint(2, 3); i < n; i++) this.spawnFoe(null, 560, nb); } }
     // ---- inimigos ----
     if ((this.flowT -= dt) <= 0) { this.flowT = .3; this.computeFlow(); }
     ZN.update(this, dt); ZB.tick(this, dt);
@@ -283,7 +286,7 @@ const RAID = {
   updFoe(e, dt) {
     const P = this.P, Wd = this.Wd, F = FOES[e.type], d = dist(e.x, e.y, P.x, P.y), ang = Math.atan2(P.y - e.y, P.x - e.x);
     e.t += dt; e.cd -= dt; e.hurt = Math.max(0, e.hurt - dt); e.blinkCd -= dt;
-    const losP = d < 760 && Wd.los(e.x, e.y - 8, P.x, P.y - 8);
+    const losP = d < 760 && Wd.los(e.x, e.y - 8, P.x, P.y - 8); e.losP = losP; // (mira automática no celular usa)
     // o jogador vê o inimigo?
     const cone = this.visCone();
     let v = losP && (d < (this.night ? 82 : 96) || (d < cone[0] && Math.abs(angDiff(P.aim, Math.atan2(e.y - P.y, e.x - P.x))) < cone[1] + .08));

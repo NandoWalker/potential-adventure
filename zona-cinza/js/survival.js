@@ -307,24 +307,34 @@ const SV = {
   },
 
   // ---------- dificuldade (novo jogo) ----------
-  diffHTML(preset) {
-    const D = DIFF[preset];
+  diffHTML(preset, cur) {
+    const D = { ...DIFF[preset] || DIFF.stalker, ...(cur || {}) };
     const tabs = Object.entries(DIFF).map(([k, d]) => `<button class="${k === preset ? 'on' : ''}" data-act="dpreset:${k}">${d.n}</button>`).join('');
     const sl = DIFF_KEYS.map(([k, n, a, b]) => `<label class="dsl"><span>${n}</span><input type="range" min="${a}" max="${b}" step="0.05" value="${D[k]}" data-dk="${k}"><output>${Math.round(D[k] * 100)}%</output></label>`).join('');
     const op = Object.entries(DEATH_OPTS).map(([k, t]) => `<option value="${k}" ${k === D.death ? 'selected' : ''}>${t}</option>`).join('');
-    return `<h2>Novo jogo</h2><p class="mut">${D.d} Escolha uma predefinição e ajuste o que quiser.</p><div class="tabs">${tabs}</div>
+    return `<h2>${this.editing ? 'Dificuldade' : 'Novo jogo'}</h2><p class="mut">${this.editing ? 'Ajuste o jogo em andamento. Vale a partir da próxima incursão.' : (DIFF[preset] || DIFF.stalker).d + ' Escolha uma predefinição e ajuste o que quiser.'}</p><div class="tabs">${tabs}</div>
       <div class="dsls">${sl}<label class="dsl"><span>Ao morrer</span><select id="d-death">${op}</select></label></div>
       <p class="mut" style="font-size:12px">100% é o equilíbrio padrão. Valores maiores deixam aquele aspecto mais duro.</p>`;
   },
+  readDiff() {
+    const diff = { preset: this.preset }; for (const [k] of DIFF_KEYS) { const e = document.querySelector(`#m-body [data-dk="${k}"]`); diff[k] = e ? +e.value : DIFF[this.preset][k]; }
+    const sel = document.querySelector('#d-death'); diff.death = sel ? sel.value : DIFF[this.preset].death;
+    if (DIFF[this.preset] && DIFF_KEYS.some(([k]) => Math.abs(diff[k] - DIFF[this.preset][k]) > .001)) diff.preset = 'custom';
+    return diff;
+  },
+  diffEdit() { // ajustar no meio do jogo (pela pausa, no abrigo)
+    this.editing = true; this.preset = DIFF[S.diff.preset] ? S.diff.preset : 'stalker';
+    modal(this.diffHTML(this.preset, S.diff), [['Cancelar', () => { this.editing = false; }], ['Salvar', () => { this.editing = false; S.diff = this.readDiff(); save(); toast('Dificuldade ajustada. Vale a partir da próxima incursão.', 'good'); }, 'pri']]);
+  },
   diffModal(preset = 'stalker') {
-    this.preset = preset;
+    this.editing = false; this.preset = preset;
     modal(this.diffHTML(preset), [['Cancelar'], ['Começar', () => {
       const diff = { preset: this.preset }; for (const [k] of DIFF_KEYS) { const e = document.querySelector(`#m-body [data-dk="${k}"]`); diff[k] = e ? +e.value : DIFF[this.preset][k]; }
       const sel = document.querySelector('#d-death'); diff.death = sel ? sel.value : DIFF[this.preset].death;
       startNewGame(diff);
     }, 'pri']]);
   },
-  diffText(d = S.diff) { return `${DIFF[d.preset] ? DIFF[d.preset].n : 'Personalizado'} · ${DEATH_OPTS[d.death] || ''}`; },
+  diffText(d = S.diff) { return `${DIFF[d.preset] ? DIFF[d.preset].n : 'Personalizado'} · inimigos ${Math.round((d.foes ?? 1) * 100)}% · ${DEATH_OPTS[d.death] || ''}`; },
 };
 
 document.addEventListener('input', e => { const r = e.target.closest && e.target.closest('[data-dk]'); if (r) { const o = r.parentElement.querySelector('output'); if (o) o.textContent = Math.round(r.value * 100) + '%'; } });
@@ -334,4 +344,5 @@ Object.assign(ACT, {
   cook(k) { SV.cook(k); },
   fireout() { const f = SV.curFire; if (f) { RAID.fires = RAID.fires.filter(x => x !== f); toast('Fogo apagado.'); } closePanel(); },
   dpreset(k) { SV.preset = k; $('#m-body').innerHTML = SV.diffHTML(k); },
+  diffedit() { SV.diffEdit(); },
 });

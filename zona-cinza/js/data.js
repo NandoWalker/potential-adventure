@@ -492,11 +492,11 @@ const PERKS = {
 };
 // ---------- dificuldade (escolhida no novo jogo) ----------
 const DIFF = {
-  turista: { n: 'Turista', d: 'Para conhecer a zona.', food: .6, cold: .6, fat: .6, inj: .5, foes: .75, death: 'equip' },
+  turista: { n: 'Turista', d: 'Para conhecer a zona.', food: .6, cold: .6, fat: .6, inj: .5, foes: .55, death: 'equip' },
   stalker: { n: 'Stalker', d: 'O equilíbrio pensado para o jogo.', food: 1, cold: 1, fat: 1, inj: 1, foes: 1, death: 'pouch' },
   veterano: { n: 'Veterano', d: 'Tudo pesa mais.', food: 1.35, cold: 1.4, fat: 1.3, inj: 1.5, foes: 1.25, death: 'pouch' },
 };
-const DIFF_KEYS = [['food', 'Fome e sede', .5, 2], ['cold', 'Frio', .5, 2], ['fat', 'Cansaço', .5, 2], ['inj', 'Ferimentos', .5, 2], ['foes', 'Quantidade de cinzentos', .6, 1.6]];
+const DIFF_KEYS = [['food', 'Fome e sede', .5, 2], ['cold', 'Frio', .5, 2], ['fat', 'Cansaço', .5, 2], ['inj', 'Ferimentos', .5, 2], ['foes', 'Quantidade de inimigos', .3, 1.6]];
 const DEATH_OPTS = { pouch: 'Perde tudo, menos os bolsos seguros da mochila', clothes: 'Mantém as roupas e os bolsos seguros', equip: 'Perde só a bagagem (bolsos, colete de carga e mochila); os bolsos seguros voltam' };
 const xpForLevel = l => Math.round(800 * Math.pow(l, 1.45));
 

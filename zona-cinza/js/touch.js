@@ -1,12 +1,15 @@
 // ============ ZONA CINZA — controles de toque (celular deitado) ============
-// Joystick esquerdo anda (na borda corre). Joystick direito mira; empurrado até a borda, atira.
-// Botões fixos à direita; botões de contexto só aparecem quando servem. O PC não muda nada.
+// Joystick esquerdo anda (na borda corre). Na incursão a mira é automática (trava no alvo mais próximo) e o botão ATIRAR dispara;
+// na pausa dá para trocar para a mira manual (joystick direito; na borda, atira). Botões de contexto só aparecem quando servem. O PC não muda nada.
 const TC = {
   on: false, R: 56, // raio do joystick (px CSS)
   st: {}, // ponteiros ativos: id -> { k: 'mv'|'am', x0, y0 }
   mv: { x: 0, y: 0, m: 0 }, am: { a: 0, m: 0, on: false },
   face: 0, relT: 9, fireOn: false, fireT: 0, ads: false, shift: false, visT: 0, vis: {}, eLbl: '',
+  fireHeld: false, tgt: null, lockT: 0,
   assist: (() => { try { return localStorage.getItem('zonacinza.assist') !== '0'; } catch (e) { return true; } })(),
+  aim: (() => { try { return localStorage.getItem('zonacinza.aim') || 'auto'; } catch (e) { return 'auto'; } })(), // 'auto' | 'manual'
+  auto() { return this.aim === 'auto' && GAME.mode === 'raid'; }, // no estande do abrigo a mira continua no joystick
 
   // ---------- ligar ----------
   init() {
@@ -32,7 +35,8 @@ const TC = {
       <div class="stk idle" id="stk-mv"><i></i></div><div class="stk idle" id="stk-am"><i></i></div>
       <div id="tc-top">${B('inv', 'Mochila')}${B('map', 'Mapa')}${B('exits', 'Saídas')}${B('light', 'Lanterna')}${B('char', 'Personagem')}${B('jour', 'Missões')}${B('pause', 'Pausa')}</div>
       <div id="tc-col">${B('crouch', 'Agachar')}${B('melee', 'Golpe')}${B('ads', 'Mirar')}${B('swap', 'Trocar arma')}${B('reload', 'Recarregar', 'big')}</div>
-      <div id="tc-ctx">${B('gren', 'Granada')}${B('heal', 'Tratar')}${B('use', 'Interagir', 'pri')}</div>`;
+      <div id="tc-ctx">${B('gren', 'Granada')}${B('heal', 'Tratar')}${B('use', 'Interagir', 'pri')}</div>
+      <button class="tb hidden" id="tc-fire">Atirar</button>`;
     document.body.appendChild(d);
     document.body.insertAdjacentHTML('beforeend', '<button id="tc-rot" class="hidden">Girar</button><div id="rotate"><div><b>Gire o celular</b><br>O jogo é feito para a tela deitada.</div></div>');
     for (const z of ['tz-l', 'tz-r']) {
@@ -43,12 +47,17 @@ const TC = {
     }
     d.addEventListener('pointerdown', e => { const b = e.target.closest('[data-tb]'); if (!b) return; e.preventDefault(); e.stopPropagation(); AU.init(); this.press(b.dataset.tb, b); });
     d.addEventListener('contextmenu', e => e.preventDefault());
+    // botão de tiro: segurar atira (automática em rajada, semiautomática repete sozinha)
+    const fb = $('#tc-fire'), off = e => { if (this.firePid !== e.pointerId) return; this.firePid = null; this.fireHeld = false; fb.classList.remove('on'); };
+    fb.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); AU.init(); if (this.firePid != null) return; this.firePid = e.pointerId; this.fireHeld = true; fb.classList.add('on'); try { fb.setPointerCapture(e.pointerId); } catch (er) { } });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) fb.addEventListener(ev, off);
     $('#tc-rot').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const D = INV.drag; if (!D) return; D.r ^= 1; INV.moveDrag({ clientX: D.lx, clientY: D.ly, pointerId: D.pid }); });
   },
 
   // ---------- joysticks ----------
   down(e, k, el) {
     e.preventDefault(); AU.init();
+    if (k === 'am' && this.auto()) return; // mira automática: o lado direito fica só com os botões
     if (k === 'am' && !this.aimOK()) k = 'mv'; // no abrigo, fora do estande, a tela toda anda
     if (Object.values(this.st).some(s => s.k === k)) return;
     const R = this.R, x0 = clamp(e.clientX, R + 8, innerWidth - R - 8), y0 = clamp(e.clientY, R + 8, innerHeight - R - 8);
@@ -68,7 +77,7 @@ const TC = {
     const el = $('#stk-' + s.k); el.classList.add('idle'); el.classList.remove('hot'); el.style.left = el.style.top = ''; $('#stk-' + s.k + ' i').style.transform = '';
     if (s.k === 'mv') this.mv = { x: 0, y: 0, m: 0 }; else { this.am.on = false; this.am.m = 0; this.relT = 0; }
   },
-  release() { for (const id in this.st) this.up({ pointerId: id }); },
+  release() { for (const id in this.st) this.up({ pointerId: id }); if (this.fireHeld) { this.fireHeld = false; this.firePid = null; $('#tc-fire').classList.remove('on'); } },
   aimOK() { return GAME.mode === 'raid' || (GAME.mode === 'base' && HO.inRange && !!HO.gun()); },
 
   // ---------- botões ----------
@@ -101,25 +110,33 @@ const TC = {
     const bm = GAME.mode === 'base'; if (bm !== this.bm) { this.bm = bm; document.body.classList.toggle('base-mode', bm); }
     $('#tc-rot').classList.toggle('hidden', !(INV.drag && INV.drag.moved && INV.drag.touch));
     if (innerHeight > innerWidth && GAME.mode === 'raid' && !isOpen('#pause') && !RAID.done) pauseMenu(); // em pé, a incursão pausa
-    if (!play) { if (Object.keys(this.st).length) this.release(); if (this.shift) { KEYS.delete('ShiftLeft'); this.shift = false; } if (M.down && this.fireOn) { M.down = false; this.fireOn = false; } return; }
+    if (!play) { if (Object.keys(this.st).length || this.fireHeld) this.release(); this.tgt = null; if (this.shift) { KEYS.delete('ShiftLeft'); this.shift = false; } if (M.down && this.fireOn) { M.down = false; this.fireOn = false; } return; }
     if ((this.visT -= dt) <= 0) { this.visT = .15; this.updVis(); }
     // correr
-    const run = this.mv.m > .92; if (run !== this.shift) { this.shift = run; if (run) KEYS.add('ShiftLeft'); else KEYS.delete('ShiftLeft'); }
-    // atirar: joystick da mira na borda
-    const aimOK = this.aimOK(); if (!aimOK && this.ads) this.ads = false;
-    const fire = aimOK && this.am.on && this.am.m >= .8;
+    const run = this.mv.m > .92 && !this.fireHeld; if (run !== this.shift) { this.shift = run; if (run) KEYS.add('ShiftLeft'); else KEYS.delete('ShiftLeft'); }
+    // atirar: botão ATIRAR (mira automática) ou joystick da mira na borda (manual)
+    const aimOK = this.aimOK(), auto = this.auto(); if (!aimOK && this.ads) this.ads = false;
+    const fire = aimOK && (auto ? this.fireHeld : this.am.on && this.am.m >= .8);
     if (fire) { if (!this.fireOn) { M.click = true; this.fireT = .2; } else if ((this.fireT -= dt) <= 0) { M.click = true; this.fireT = .2; } M.down = true; } // semiautomática: um disparo a cada toque simulado
     else if (this.fireOn) M.down = false;
     this.fireOn = fire;
     M.rdown = this.ads && aimOK;
     // ponto de mira na tela (câmera, granada e retícula)
     const H = GAME.mode === 'raid' ? RAID : HO, P = H.P; if (!P || !H.cam) return;
+    const t = auto && this.tgt; // travado: a retícula fica sobre o alvo (granada e câmera vão para lá)
+    if (t) { M.x = (t.x - H.cam.x) * SC; M.y = (t.y - 12 - H.cam.y) * SC; return; }
     const d = (this.ads ? 165 : 90) * SC, px = (P.x - H.cam.x) * SC, py = (P.y - 11 - H.cam.y) * SC;
     M.x = px + Math.cos(this.face) * d; M.y = py + Math.sin(this.face) * d;
   },
   // ângulo da mira: joystick direito (com assistência leve) ou, solto, para onde anda
   aimAngle(H, P, dt) {
     this.relT += dt;
+    if (this.auto()) { // mira automática: gira rápido até o alvo; sem alvo, olha para onde anda
+      const t = this.pick(H, P, dt);
+      if (t) { const a = Math.atan2(t.y - 12 - (P.y - 11), t.x - P.x), df = Math.atan2(Math.sin(a - this.face), Math.cos(a - this.face)); this.face += clamp(df, -14 * dt, 14 * dt); }
+      else if (this.mv.m) { const a = Math.atan2(this.mv.y, this.mv.x), df = Math.atan2(Math.sin(a - this.face), Math.cos(a - this.face)); this.face += clamp(df, -10 * dt, 10 * dt); }
+      return this.face;
+    }
     if (this.am.on) {
       let a = this.am.a;
       if (this.assist && GAME.mode === 'raid') a += this.pull(H, P, a);
@@ -129,6 +146,20 @@ const TC = {
       this.face += clamp(df, -10 * dt, 10 * dt);
     }
     return this.face;
+  },
+  // alvo da mira automática: o hostil visível mais próximo dentro do alcance; animal manso só se não houver ameaça.
+  // Fica no alvo atual até outro estar bem mais perto (evita pular de um para outro).
+  pick(R, P, dt) {
+    const ws = R.ws, rng = ws ? Math.min(ws.range || 420, 520) : 95;
+    // visível, ou um cinzento que já te persegue com linha de visão (vira para ele mesmo fora do cone)
+    const ok = e => e && e.hp > 0 && (e.va > .4 || (!e.fa && e.st === 'chase' && e.losP && e.seen < .6 && dist(e.x, e.y, P.x, P.y) < 300)) && dist(e.x, e.y, P.x, P.y) <= rng * (e === this.tgt ? 1.12 : 1);
+    const hostile = a => !a.fa || ['chase', 'wind', 'charge'].includes(a.st) || ['lobo', 'cao'].includes(a.kind);
+    let best = null, bd = 1e9, calm = null, cd = 1e9;
+    for (const e of R.foes) if (ok(e)) { const d = dist(e.x, e.y, P.x, P.y); if (d < bd) { bd = d; best = e; } }
+    for (const a of R.fauna || []) if (ok(a)) { const d = dist(a.x, a.y, P.x, P.y); if (hostile(a)) { if (d < bd) { bd = d; best = a; } } else if (d < cd) { cd = d; calm = a; } }
+    best = best || calm; const cur = this.tgt;
+    if (ok(cur) && cur !== best && best) { const dc = dist(cur.x, cur.y, P.x, P.y), db = dist(best.x, best.y, P.x, P.y); if (db * 1.3 > dc && (hostile(cur) || !hostile(best))) best = cur; }
+    if (best !== cur) this.lockT = 0; this.lockT += dt; this.tgt = best; return best;
   },
   pull(R, P, a) { // puxa até 60% do caminho para o alvo visível mais próximo do ângulo (dentro de ~12°)
     const ws = R.ws, rng = ws ? Math.min(ws.range || 420, 460) : 70; let best = 0, bd = .21;
@@ -157,7 +188,11 @@ const TC = {
     $('#tc [data-tb=crouch]').classList.toggle('on', raid && !!P.crouch);
     $('#tc [data-tb=ads]').classList.toggle('on', this.ads);
     $('#tc [data-tb=light]').classList.toggle('on', raid && !!P.light);
-    $('#stk-am').classList.toggle('hidden', !this.aimOK());
+    const auto = this.auto();
+    $('#stk-am').classList.toggle('hidden', !this.aimOK() || auto);
+    $('#tc-fire').classList.toggle('hidden', !auto);
+    $('#tc-fire').textContent = gun ? 'Atirar' : 'Golpear';
+    document.body.classList.toggle('aim-auto', auto);
   },
 
   // ---------- tela cheia e opções ----------
@@ -170,7 +205,9 @@ const TC = {
   },
   how: `<h2>Controles no celular</h2><ul>
     <li><b>Joystick esquerdo:</b> andar; empurrado até a borda, correr.</li>
-    <li><b>Joystick direito:</b> mirar; empurrado até a borda, atira (ou golpeia). Solto, o personagem olha para onde anda. Assistência de mira leve (liga e desliga na pausa).</li>
+    <li><b>Mira automática (padrão):</b> o personagem trava no inimigo visível mais próximo dentro do alcance da arma (a retícula marca o alvo). Segure <b>ATIRAR</b> para disparar. Sem inimigo, olha para onde anda. Animal manso só vira alvo se não houver ameaça.</li>
+    <li><b>Mira manual (opção na pausa):</b> o joystick direito mira; empurrado até a borda, atira. Tem assistência leve, que liga e desliga na pausa.</li>
+    <li><b>Estande de tiro do abrigo:</b> usa sempre o joystick direito.</li>
     <li><b>Botões à direita:</b> recarregar (vira desengasgar com a arma travada), trocar arma, mirar com precisão, golpe e agachar.</li>
     <li><b>Aparecem só quando servem:</b> interagir (com o nome da ação), tratar ferimento, granada, mapa, lanterna.</li>
     <li><b>Atalhos:</b> toque nos quadrados do rodapé. Toque na munição para conferir o número exato.</li>
@@ -178,7 +215,8 @@ const TC = {
   </ul>`,
 };
 ACT.fs = () => TC.fs();
+ACT.aimmode = () => { TC.aim = TC.aim === 'auto' ? 'manual' : 'auto'; TC.tgt = null; TC.release(); try { localStorage.setItem('zonacinza.aim', TC.aim); } catch (e) { } TC.visT = 0; pauseMenu(); };
 ACT.assist = () => { TC.assist = !TC.assist; try { localStorage.setItem('zonacinza.assist', TC.assist ? '1' : '0'); } catch (e) { } pauseMenu(); };
-{ const pm0 = pauseMenu; pauseMenu = function () { pm0(); if (!TOUCHV) return; $('#pause-btns').insertAdjacentHTML('beforeend', `<button data-act="assist">Assistência de mira: ${TC.assist ? 'ligada' : 'desligada'}</button><button data-act="fs">Tela cheia</button>`); }; }
+{ const pm0 = pauseMenu; pauseMenu = function () { pm0(); if (!TOUCHV) return; $('#pause-btns').insertAdjacentHTML('beforeend', `<button data-act="aimmode">Mira: ${TC.aim === 'auto' ? 'automática' : 'manual'}</button>${TC.aim === 'manual' ? `<button data-act="assist">Assistência de mira: ${TC.assist ? 'ligada' : 'desligada'}</button>` : ''}<button data-act="fs">Tela cheia</button>`); }; }
 { const h0 = ACT.howto; ACT.howto = function () { if (TOUCHV) modal(TC.how + HOWTO); else h0.call(this); }; }
 TC.init();

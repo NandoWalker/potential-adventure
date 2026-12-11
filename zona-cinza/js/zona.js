@@ -268,8 +268,8 @@ const ZN = {
   start(R) {
     const Wd = R.Wd;
     this.spawnFauna(R);
-    for (const h of Wd.hot) for (let i = 0; i < 2; i++) R.spawnFoe(null, 380, h);
-    if (Wd.convoy) for (let i = 0; i < 4; i++) R.spawnFoe(null, 420, Wd.convoy);
+    for (const h of Wd.hot) for (let i = 0, k = h.empty && R.easy ? 0 : R.scN(R.easy ? 1 : 2); i < k; i++) R.spawnFoe(null, 380, h);
+    if (Wd.convoy) for (let i = 0, k = Math.max(1, R.scN(R.easy ? 2 : 3)); i < k; i++) R.spawnFoe(null, 420, Wd.convoy);
     this.checkStash(R);
     AU.setWeather(R.wx.rain || 0, 1 + (R.wx.wind || 0) / 9);
     const al = $('#h-alert'); if (al) al.classList.add('hidden');
@@ -307,7 +307,7 @@ const ZN = {
       R.ground.push({ x, y, it: rollItem('psicrystal') }); n++;
       for (let j = 0; j < 10; j++) R.parts.push({ x: x + rnd(-6, 6), y: y - rnd(0, 18), z: 0, vx: rnd(-15, 15), vy: rnd(-30, -5), vz: 0, t: rnd(.4, .9), col: '#c9b4ff', s: 1, glow: 1 });
     }
-    for (let i = 0, k = rint(2, 3); i < k; i++) R.spawnFoe(null, 520, this.waveSpot(R));
+    for (let i = 0, k = R.easy ? rint(1, 2) : rint(2, 3); i < k && R.foes.length < R.foeCap + 2; i++) R.spawnFoe(null, 520, this.waveSpot(R));
     const mv = ZB.afterStorm(R);
     toast(`A onda passou. Cristais psíquicos caíram pela zona${mv ? ', as distorções mudaram de lugar' : ''} e alguma coisa acordou.`, 'xp');
   },
@@ -325,7 +325,7 @@ const ZN = {
     const plan = R.map === 'lesnoye'
       ? [['cervo', 2], ['javali', 2], ['lobo', (night ? 1 : 0) + (win ? 1 : 0) + (chance(.5) ? 1 : 0)], ['cao', 1]]
       : [['cao', 2 + (night ? 1 : 0)], ['lobo', win ? 1 : 0], ['cervo', chance(.5) ? 1 : 0]];
-    for (const [k, n] of plan) for (let i = 0; i < n; i++) this.spawnPack(R, k);
+    for (const [k, n] of plan) for (let i = 0, m = ['lobo', 'cao'].includes(k) ? R.scN(n) : n; i < m; i++) this.spawnPack(R, k); // bichos agressivos também seguem a dificuldade
   },
   spawnPack(R, k, minD = 650) {
     const F = FAUNA[k], Wd = R.Wd, P = R.P, ok = [G.GRASS, G.FIELD, G.DIRT, G.MUD, G.SAND];

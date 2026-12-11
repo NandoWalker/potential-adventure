@@ -216,6 +216,9 @@ body.touch canvas#game { touch-action: none; }
 #tc-col { position: fixed; z-index: 16; right: 8px; bottom: 8px; display: flex; flex-direction: column; gap: 6px; width: 92px; }
 #tc-col .tb.big { height: 54px; font-size: 12px; }
 #tc-ctx { position: fixed; z-index: 16; right: 108px; bottom: 72px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+#tc #tc-fire { position: fixed; z-index: 16; right: 108px; bottom: 62px; width: 92px; height: 92px; border-radius: 50%; font-size: 13px; font-weight: bold; letter-spacing: .08em; text-transform: uppercase; background: rgba(90,22,14,.62); border: 2px solid rgba(220,80,60,.85); color: #ffd2c6; padding: 0; }
+#tc #tc-fire.on { background: rgba(170,40,24,.8); border-color: #ff9a80; transform: scale(.95); }
+body.touch.aim-auto #tc-ctx { right: 210px; bottom: 62px; }
 #tc-rot { position: fixed; z-index: 120; left: 50%; top: 4px; transform: translateX(-50%); height: 56px; min-width: 96px; font-size: 14px; border-radius: 8px; background: rgba(74,61,28,.92); border-color: var(--amb); color: #f3dca0; touch-action: none; }
 body.touch.base-mode #tc-top { top: 34px; }
 body.touch #h-vit { left: 8px; top: 6px; bottom: auto; width: 170px; }
