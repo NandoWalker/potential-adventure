@@ -147,7 +147,7 @@ export class Atmos {
     this.lampsOn = Math.max(1 - smooth(5.6, 6.6, h), smooth(18.7, 19.6, h));
     for (const L of this.W.lamps) {
       let f = 1; if (L.flick) { L.t -= dt; if (L.t < 0) { L.t = this.rand() < 0.2 ? 0.05 + this.rand() * 0.15 : 0.3 + this.rand() * 3; L.base = L.base > 0.5 && this.rand() < 0.5 ? 0.15 : 1; } f = L.base; }
-      L.light.intensity = 30 * this.lampsOn * f; L.light.visible = this.lampsOn > 0.01; L.sp.material.opacity = 0.42 * this.lampsOn * f;
+      L.light.intensity = 30 * this.lampsOn * f; L.sp.material.opacity = 0.42 * this.lampsOn * f;
     }
     for (const m of this.W.litMats) m.emissiveIntensity = (0.12 + this.night * 1.6) * (0.92 + Math.sin(this.t * 7.3) * 0.04 + Math.sin(this.t * 2.1) * 0.04);
 
@@ -222,7 +222,7 @@ export class Atmos {
   // o objeto da cratera pulsa; a cada tanto, o sinal: três pulsos longos e um curto
   updCrash(dt, T) {
     const C = this.W.crash; if (!C) return;
-    const near = Math.hypot(T.x - C.x, T.z - C.z) < 90; this.spores.visible = near; C.light.visible = near;
+    const near = Math.hypot(T.x - C.x, T.z - C.z) < 90; this.spores.visible = near;
     const S = this.signal; S.t += dt; let g = 0;
     if (S.step < 0) { if (S.t > S.next) { S.step = 0; S.t = 0; } }
     else {

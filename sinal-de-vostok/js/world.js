@@ -168,6 +168,7 @@ export function buildWorld(scene, q) {
     }
     const box = new THREE.Box3().setFromObject(walls).union(new THREE.Box3().setFromObject(roof));
     const rec = { walls, roof, box, mats: [wm, rm, ...extraMats], op: 1, rect, floorY: y0, cut: 1, enterable };
+    for (const m of rec.mats) m.transparent = true;   // fixo: trocar em jogo recompila o shader
     W.occluders.push(rec);
     if (enterable) { rec.index = W.interiors.length; W.interiors.push(rec); }
     return rec;

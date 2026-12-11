@@ -85,7 +85,7 @@ export class Player {
     const s = Math.sin(this.face), c = Math.cos(this.face);
     this.spot.position.set(p.x + s * 0.35, p.y + 1.25, p.z + c * 0.35);
     this.spot.target.position.set(p.x + s * 9, p.y - 0.4, p.z + c * 9);
-    this.spot.intensity = 70 * this.lampK * fl; this.spot.visible = this.lampK > 0.01;
+    this.spot.intensity = 70 * this.lampK * fl; 
     this.glow.position.set(p.x + s * 0.8, p.y + 1.0, p.z + c * 0.8); this.glow.intensity = 4 * this.lampK * fl;
     this.torchLens.material.color.setScalar(this.lampOn ? 1 : 0.25);
     this.ring.position.set(p.x, p.y + 0.04, p.z);

@@ -128,8 +128,9 @@ labels();
   x.putImageData(d, 0, 0); $('#grain').style.backgroundImage = `url(${c.toDataURL()})`; }
 
 // ---------- câmera, cortes e esmaecimento ----------
-function resize() {
-  renderer.setSize(innerWidth, innerHeight, false);
+// tamanho do canvas só quando a janela muda (redimensionar todo quadro recria o buffer e trava)
+function resize() { renderer.setSize(innerWidth, innerHeight, false); frustum(); }
+function frustum() {
   const a = innerWidth / innerHeight; cam.left = -zoom * a; cam.right = zoom * a; cam.top = zoom; cam.bottom = -zoom; cam.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
@@ -138,7 +139,7 @@ function updateCamera(dt) {
   zoom = lerp(zoom, zoomT, Math.min(1, dt * 8));
   camT.lerp(player.pos, Math.min(1, dt * 6));
   const D = u.dist; cam.position.set(camT.x + Math.cos(u.el) * Math.sin(u.az) * D, camT.y + 1 + Math.sin(u.el) * D, camT.z + Math.cos(u.el) * Math.cos(u.az) * D);
-  cam.lookAt(camT.x, camT.y + 1, camT.z); resize();
+  cam.lookAt(camT.x, camT.y + 1, camT.z); frustum();
 }
 const fwd = new THREE.Vector3(), o3 = new THREE.Vector3(), hit = new THREE.Vector3();
 function occlusion(dt) {
@@ -152,7 +153,7 @@ function occlusion(dt) {
     const nop = lerp(O.op, t, Math.min(1, dt * 8));
     if (Math.abs(nop - O.op) > 0.002 || (t === 1 && O.op !== 1 && nop > 0.995)) {
       O.op = nop > 0.995 ? 1 : nop;
-      for (const m of O.mats) { const tr = O.op < 1; if (m.transparent !== tr) { m.transparent = tr; m.depthWrite = !tr; m.needsUpdate = true; } m.opacity = O.op; }
+      for (const m of O.mats) { m.depthWrite = O.op >= 1; m.opacity = O.op; }
     }
     if (O.enterable) {
       const ct = player.interior === O.index ? (O.cutTo || 0.3) : 1; O.cut = lerp(O.cut, ct, Math.min(1, dt * 9)); if (Math.abs(O.cut - ct) < 0.003) O.cut = ct;
