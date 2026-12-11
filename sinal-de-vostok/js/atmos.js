@@ -28,7 +28,7 @@ export class Atmos {
     this.hemi = new THREE.HemisphereLight('#fff', '#444', 0.6); scene.add(this.hemi);
     const sun = this.sun = new THREE.DirectionalLight('#fff', 2);
     sun.castShadow = q.shadow > 0; sun.shadow.mapSize.set(q.shadow || 512, q.shadow || 512);
-    sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; sun.shadow.camera.near = 1; sun.shadow.camera.far = 300;
+    sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.09; sun.shadow.camera.near = 1; sun.shadow.camera.far = 300;
     scene.add(sun, sun.target);
     scene.fog = new THREE.Fog('#888', 60, 200); scene.background = new THREE.Color('#888');
     this.dir = new THREE.Vector3(); this.fogC = new THREE.Color(); this.tmp = new THREE.Color(); this.sunC = new THREE.Color();
@@ -131,7 +131,8 @@ export class Atmos {
     const hz = 1 - vis; this.scene.fog.near = D - zoom * (0.6 + 1.2 * hz); this.scene.fog.far = D + zoom * (3.4 * vis + 0.6) + 18 * vis;
 
     // sombra acompanha o jogador, presa à grade de texels para não tremer
-    const ext = zoom * 1.9 + 8, sc = this.sun.shadow.camera;
+    // tamanho em degraus: mudar a cada quadro (zoom suave) muda o texel e faz a sombra cintilar
+    const ext = Math.ceil((zoom * 1.9 + 8) / 4) * 4, sc = this.sun.shadow.camera;
     if (sc.right !== ext) { sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.updateProjectionMatrix(); }
     const texel = 2 * ext / this.sun.shadow.mapSize.x, fwd = this.dir, rt = V1.set(0, 1, 0).cross(fwd).normalize(), up = V2.copy(fwd).cross(rt);
     const u = target.dot(rt), v = target.dot(up), st = V3.copy(target).addScaledVector(rt, Math.round(u / texel) * texel - u).addScaledVector(up, Math.round(v / texel) * texel - v);

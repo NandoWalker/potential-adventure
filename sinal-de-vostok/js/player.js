@@ -49,7 +49,7 @@ export class Player {
     for (const s of [-1, 1]) put(S, new THREE.BoxGeometry(0.04, 0.34, 0.02), '#2e2822', s * 0.11, 1.33, 0.2, -0.12);
     // lanterna na mão direita (em T, o antebraço aponta para -x)
     const hp = this.bones.hand.getWorldPosition(new THREE.Vector3()); model.worldToLocal(hp);
-    put(this.bones.hand, new THREE.CylinderGeometry(0.03, 0.026, 0.2, 7), '#2b2b2a', hp.x - 0.09, hp.y - 0.02, hp.z + 0.02, 0, 0, Math.PI / 2);
+    put(this.bones.hand, new THREE.CylinderGeometry(0.03, 0.026, 0.2, 7), '#2b2b2a', hp.x - 0.09, hp.y - 0.02, hp.z + 0.02, 0, 0, Math.PI / 2).castShadow = false;
     this.torchLens = put(this.bones.hand, new THREE.CircleGeometry(0.03, 8), '#fff', hp.x - 0.195, hp.y - 0.02, hp.z + 0.02, 0, -Math.PI / 2, 0);
     this.torchLens.material = new THREE.MeshBasicMaterial({ color: '#fff3d6' });
 
@@ -163,7 +163,8 @@ export class Player {
     this.flick = Math.max(0, (this.flick || 0) - dt);
     const fl = this.flick > 0 ? (Math.sin(t * 90) > 0 ? 1 : 0.2) : 1;
     const sa = Math.sin(this.aimYaw), ca = Math.cos(this.aimYaw), hy = this.cw * -0.45;
-    this.spot.position.set(p.x + sa * 0.35, p.y + 1.3 + hy, p.z + ca * 0.35);
+    // a luz sai da frente do corpo: cabeça e braço ficam atrás dela e não fazem sombra no facho
+    this.spot.position.set(p.x + sa * 0.62, p.y + 1.15 + hy, p.z + ca * 0.62);
     this.spot.target.position.set(p.x + sa * 9, p.y - 0.4, p.z + ca * 9);
     this.spot.intensity = 70 * this.lampK * fl;
     this.glow.position.set(p.x + sa * 1.3, p.y + 0.9 + hy, p.z + ca * 1.3); this.glow.intensity = 3 * this.lampK * fl;
