@@ -4,10 +4,11 @@ import * as THREE from '../vendor/three.module.min.js';
 export const MAPS = {
   lesnoye: {
     n: 'Lesnoye', s: 'aldeia rural', d: 'Aldeia isolada ao pé de um mastro de rádio. Casas de toras, um bloco de concreto, uma torre d\'água e uma nave caída dos Grays. Poucos Grays, saque comum.', time: 900, risk: 'baixo',
-    exits: [{ id: 'sul', n: 'Estrada sul', x: 10, z: 40 }, { id: 'leste', n: 'Estrada leste', x: 41, z: 2 }, { id: 'dreno', n: 'Túnel de drenagem', x: -38, z: -14, pay: 300 }],
+    exits: [{ id: 'sul', n: 'Estrada sul', x: 10, z: 40 }, { id: 'leste', n: 'Estrada leste', x: 41, z: 2 }, { id: 'dreno', n: 'Túnel de drenagem', x: -38, z: -14 }],
   },
 };
-const EXTRACT_S = 7, RAD = 3.6;
+const EXTRACT_S = 3, // provisório: rever na revisão do sistema de extração
+   RAD = 3.6;
 const mmss = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
 export function createRaid(c) {
