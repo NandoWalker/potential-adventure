@@ -3,12 +3,14 @@ import * as THREE from '../vendor/three.module.min.js';
 import { buildWorld, hgt, rng, LIMIT } from './world.js';
 import { buildAtmos, periodo } from './atmos.js';
 import { createCombat } from './combat.js';
+import { createBase } from './base.js';
 
 const PFX = 'sinal-de-vostok.';
 const KEY = PFX + 'save', KEY_MUTE = PFX + 'mute';
 const $ = s => document.querySelector(s);
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
 const save = {}; Object.assign(save, load()); save.opened = save.opened || {}; save.inv = save.inv || {}; if (typeof save.hour !== 'number') save.hour = 16.6;
+save.t = save.t || 0;
 if (!save.start2) { save.start2 = 1; save.inv['Cartuchos 7,62'] = (save.inv['Cartuchos 7,62'] || 0) + 16; save.inv['Ataduras'] = (save.inv['Ataduras'] || 0) + 2; }
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { } };
 
@@ -45,9 +47,9 @@ let started = false, paused = false, moveTarget = null, autoOpen = null, flashMa
 addEventListener('keydown', e => {
   if (!started) return; const k = e.code; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) e.preventDefault();
   if (keys[k]) return; keys[k] = true;
-  if (k === 'KeyE') interact(); if (k === 'KeyR') combat.startReload(); if (k === 'Digit1') combat.swap('pistol'); if (k === 'Digit2') combat.swap('shotgun'); if (k === 'KeyB') combat.bandage(); if (k === 'Space') combat.toggleTactical(); if (k === 'KeyF') { flashMan = !(flashMan ?? atm.env.night > .45); toast(flashMan ? 'Lanterna ligada' : 'Lanterna desligada'); }
-  if (k === 'KeyT') { save.hour = (save.hour + 1) % 24; toast('Hora: ' + fmtHour(save.hour)); } if (k === 'KeyM') setMute(!muted);
-  if (k === 'KeyH') $('#help').classList.toggle('hide'); if (k === 'KeyI') $('#inv').classList.toggle('open'); if (k === 'Escape') togglePause();
+  if (k === 'KeyF') interact(); if (k === 'KeyR') combat.startReload(); if (k === 'Digit1') combat.swap('pistol'); if (k === 'Digit2') combat.swap('shotgun'); if (k === 'KeyB') combat.bandage(); if (k === 'Space') combat.toggleTactical(); if (k === 'KeyT') { flashMan = !(flashMan ?? atm.env.night > .45); toast(flashMan ? 'Lanterna ligada' : 'Lanterna desligada'); }
+  if (k === 'KeyY') { save.hour = (save.hour + 1) % 24; toast('Hora: ' + fmtHour(save.hour)); } if (k === 'KeyM') setMute(!muted);
+  if (k === 'KeyH') $('#help').classList.toggle('hide'); if (k === 'KeyI') $('#inv').classList.toggle('open'); if (k === 'Escape') { if (base.open) base.close(); else togglePause(); }
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; combat.release(); });
@@ -70,30 +72,33 @@ function collide(p, pr) {
 
 let speedNow = 0;
 const combat = createCombat({ scene, camera, canvas, world, player, save, collide, hgt, log: h => log(h), toast: t => toast(t), burst: (...a) => burst(...a), persist, renderInv: () => renderInv(), mouse, getSpeed: () => speedNow });
+const base = createBase({ scene, world, save, hgt, log: h => log(h), persist, renderInv: () => renderInv(), burst: (...a) => burst(...a) });
 // ---------- itens e saque ----------
 const TABLE = {
-  crate: [['Lata de tushonka', 1, 2, 5], ['Chá em lata', 1, 2, 3], ['Pacote de macarrão', 1, 3, 3], ['Maço de fósforos', 1, 3, 4], ['Ataduras', 1, 2, 3], ['Rublos', 40, 220, 4], ['Cigarros', 3, 10, 2], ['Cartuchos 12', 2, 5, 2]],
-  locker: [['Pilhas', 2, 4, 4], ['Cartuchos 7,62', 5, 20, 5], ['Peças de rádio', 1, 3, 4], ['Corda', 1, 1, 2], ['Lanterna a dínamo', 1, 1, 1], ['Rublos', 60, 300, 3]],
-  barrel: [['Vodka', 1, 2, 5], ['Óleo de motor', 1, 1, 3], ['Chapa enferrujada', 1, 3, 3], ['Rublos', 20, 90, 2]],
-  duffel: [['Fita cassete', 1, 1, 3], ['Mapa rasgado', 1, 1, 2], ['Ataduras', 1, 2, 3], ['Cigarros', 3, 10, 2], ['Rublos', 100, 400, 3], ['Lata de tushonka', 1, 2, 3], ['Cartuchos 12', 2, 5, 2]],
-  car: [['Peças de rádio', 1, 3, 3], ['Cartuchos 7,62', 8, 20, 3], ['Vodka', 1, 1, 2], ['Mapa rasgado', 1, 1, 2], ['Rublos', 150, 500, 3]],
+  crate: [['Lata de tushonka', 1, 2, 5], ['Chá em lata', 1, 2, 3], ['Pacote de macarrão', 1, 3, 3], ['Maço de fósforos', 1, 3, 4], ['Ataduras', 1, 2, 3], ['Rublos', 40, 220, 4], ['Cigarros', 3, 10, 2], ['Cartuchos 12', 2, 5, 2], ['Tábuas', 2, 5, 6], ['Pano velho', 1, 3, 3]],
+  locker: [['Pilhas', 2, 4, 4], ['Cartuchos 7,62', 5, 20, 5], ['Peças de rádio', 1, 3, 4], ['Corda', 1, 2, 3], ['Chapa enferrujada', 1, 2, 2], ['Lanterna a dínamo', 1, 1, 1], ['Rublos', 60, 300, 3]],
+  barrel: [['Vodka', 1, 2, 5], ['Óleo de motor', 1, 1, 3], ['Chapa enferrujada', 1, 4, 5], ['Tábuas', 1, 3, 3], ['Rublos', 20, 90, 2]],
+  duffel: [['Pano velho', 1, 3, 4], ['Fita cassete', 1, 1, 3], ['Mapa rasgado', 1, 1, 2], ['Ataduras', 1, 2, 3], ['Cigarros', 3, 10, 2], ['Rublos', 100, 400, 3], ['Lata de tushonka', 1, 2, 3], ['Cartuchos 12', 2, 5, 2]],
+  car: [['Chapa enferrujada', 1, 3, 3], ['Peças de rádio', 1, 3, 3], ['Cartuchos 7,62', 8, 20, 3], ['Vodka', 1, 1, 2], ['Mapa rasgado', 1, 1, 2], ['Rublos', 150, 500, 3]],
 };
 function roll(l) {
-  const R = rng(l.id * 7919 + 13), tb = TABLE[l.type] || TABLE.crate; const out = []; const n = 2 + Math.floor(R() * 2);
+  const R = rng(l.id * 7919 + 13 + Math.floor(save.t / 24) * 101), tb = TABLE[l.type] || TABLE.crate; const out = []; const n = 2 + Math.floor(R() * 2);
   for (let i = 0; i < n; i++) { const tot = tb.reduce((s, t) => s + t[3], 0); let r = R() * tot, it = tb[0]; for (const t of tb) { r -= t[3]; if (r <= 0) { it = t; break; } } const q = it[1] + Math.floor(R() * (it[2] - it[1] + 1)); const ex = out.find(o => o[0] === it[0]); if (ex) ex[1] += q; else out.push([it[0], q]); }
-  if (l.id === 10) out.push(['Fragmento cinzento', 1]); if (l.id === 7) out.push(['Espingarda', 1], ['Cartuchos 12', 8]); return out;
+  if (l.id === 10) out.push(['Fragmento cinzento', 1]); if (l.id === 7 && !save.weapons.shotgun) out.push(['Espingarda', 1], ['Cartuchos 12', 8]); return out;
 }
 let nearest = null, opening = null;
-function interact() { if (!started || paused || opening || combat.dead || combat.tactical) return; if (nearest && !nearest.opened) startOpen(nearest); }
+function interact() { if (base.open) return base.close(); if (!started || paused || opening || combat.dead || combat.tactical) return; if (nearest && !nearest.opened) startOpen(nearest); else if (base.near(player.position.x, player.position.z)) { base.openPanel(); combat.release(); } }
 function startOpen(l) { opening = { l, t: 0 }; moveTarget = null; sfx('open'); }
 function finishOpen(l) {
-  l.opened = true; save.opened[l.id] = 1; l.marker.visible = false; const items = roll(l); if (items.some(i => i[0] === 'Espingarda')) { save.weapons.shotgun = 1; save.mag.shotgun = 0; log('<b>Nova arma:</b> espingarda (tecla 2)'); }
+  l.opened = true; save.opened[l.id] = save.t; l.marker.visible = false; const items = roll(l); if (items.some(i => i[0] === 'Espingarda')) { save.weapons.shotgun = 1; save.mag.shotgun = 0; log('<b>Nova arma:</b> espingarda (tecla 2)'); }
   for (const [n, q] of items) { save.inv[n] = (save.inv[n] || 0) + q; } persist(); sfx('loot');
   log(`<b>${l.name}</b>: ` + items.map(([n, q]) => (q > 1 ? q + '× ' : '') + n).join(', ')); renderInv();
 }
+const USE = { 'Lata de tushonka': 10, 'Chá em lata': 5, 'Pacote de macarrão': 4, 'Refeição quente': 30, 'Chá quente': 12 };
+function useItem(n) { if (combat.dead) return; if (n === 'Ataduras') return combat.bandage(); const h = USE[n]; if (!h || !(save.inv[n] > 0)) return; if (save.hp >= 100) return toast('Vida cheia'); save.inv[n]--; combat.heal(h); persist(); renderInv(); toast('+' + h + ' de vida'); }
 function renderInv() {
   const ks = Object.keys(save.inv).filter(k => save.inv[k] > 0); const rub = save.inv['Rublos'] || 0; $('#invcount').textContent = ks.length ? ks.length + ' tipos · ' + rub + ' ₽' : 'vazia';
-  $('#invlist').innerHTML = ks.length ? ks.map(k => `<li><span>${k}</span><b>${save.inv[k]}</b></li>`).join('') : '<li class="mut">Nada ainda. Revista os caixotes marcados com um losango.</li>';
+  $('#invlist').innerHTML = ks.length ? ks.map(k => `<li class="${USE[k] || k === 'Ataduras' ? 'use' : ''}" data-n="${k}"><span>${k}</span><b>${save.inv[k]}</b></li>`).join('') : '<li class="mut">Nada ainda. Revista os caixotes marcados com um losango.</li>';
 }
 const logEl = $('#log'); function log(h) { const d = document.createElement('div'); d.className = 'ln'; d.innerHTML = h; logEl.appendChild(d); while (logEl.children.length > 5) logEl.firstChild.remove(); setTimeout(() => d.classList.add('old'), 9000); setTimeout(() => d.remove(), 16000); }
 let toastT = 0; function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1600); }
@@ -120,6 +125,7 @@ function togglePause() { paused = !paused; $('#pause').classList.toggle('on', pa
 $('#resume').onclick = togglePause;
 $('#newgame').onclick = () => { if (!confirm('Apagar o progresso de Sinal de Vostok?')) return; try { Object.keys(localStorage).filter(k => k.startsWith(PFX) && k !== KEY_MUTE).forEach(k => localStorage.removeItem(k)); } catch (e) { } location.reload(); };
 $('#start').onclick = () => { started = true; $('#title').classList.add('gone'); initAudio(); if (AC && AC.state === 'suspended') AC.resume(); renderInv(); log('Você chegou a Vostok-12. O rádio do mastro ainda emite o sinal. Há Grays por perto.'); setTimeout(() => $('#help').classList.add('hide'), 14000); };
+$('#invlist').addEventListener('click', e => { const li = e.target.closest('li[data-n]'); if (li) useItem(li.dataset.n); });
 $('#invbtn').onclick = () => $('#inv').classList.toggle('open');
 document.addEventListener('visibilitychange', () => { if (document.hidden && started && !paused) togglePause(); });
 
@@ -127,11 +133,11 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 const clock = new THREE.Clock(); let T = 0, tSave = 0, stepAcc = 0; const fwd = new THREE.Vector3(), tmp = new THREE.Vector3(), camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(); camTarget.copy(player.position);
 const rayC = new THREE.Ray(), hitB = new THREE.Vector3(), HOUR_PER_SEC = 1 / 22;
 function frame() {
-  requestAnimationFrame(frame); const rdt = Math.min(clock.getDelta(), .05); let dt = combat.tactical ? 0 : rdt; if (paused) { renderer.render(scene, camera); return; }
-  T += dt; if (started) save.hour = (save.hour + dt * HOUR_PER_SEC) % 24; else camYaw += rdt * .05;
+  requestAnimationFrame(frame); const rdt = Math.min(clock.getDelta(), .05); let dt = (combat.tactical || base.open) ? 0 : rdt; if (paused) { renderer.render(scene, camera); return; }
+  T += dt; if (started) { const dh = dt * HOUR_PER_SEC; save.hour = (save.hour + dh) % 24; save.t += dh; } else camYaw += rdt * .05;
   // movimento
   let ix = 0, iz = 0; if (started && !opening && !combat.dead) { if (keys.KeyW || keys.ArrowUp) iz += 1; if (keys.KeyS || keys.ArrowDown) iz -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1; if (keys.KeyA || keys.ArrowLeft) ix -= 1; }
-  if (keys.KeyQ) camYaw += rdt * 1.4; if (keys.KeyC) camYaw -= rdt * 1.4;
+  if (keys.KeyQ) camYaw += rdt * 1.4; if (keys.KeyE) camYaw -= rdt * 1.4;
   let mx = 0, mz = 0; const sy = Math.sin(camYaw), cy = Math.cos(camYaw);
   if (ix || iz) { moveTarget = null; autoOpen = null; const l = Math.hypot(ix, iz); ix /= l; iz /= l; mx = -sy * iz + cy * ix; mz = -cy * iz - sy * ix; }
   else if (moveTarget && started && !opening) { const dx = moveTarget.x - player.position.x, dz = moveTarget.z - player.position.z, d = Math.hypot(dx, dz); const stop = autoOpen ? 1.7 : .25; if (d < stop) { moveTarget = null; if (autoOpen) { const l = autoOpen; autoOpen = null; if (!l.opened) startOpen(l); } } else { mx = dx / d; mz = dz / d; } }
@@ -146,7 +152,7 @@ function frame() {
   // saque
   nearest = null; if (started && !opening) { let bd = 2.6; for (const l of world.loot) { if (l.opened) continue; const d = Math.hypot(l.x - player.position.x, l.z - player.position.z); if (d < bd) { bd = d; nearest = l; } } }
   if (opening) { opening.t += dt; const l = opening.l; l.lid && (l.lid.rotation[l.axis] = l.angle * Math.min(1, opening.t / .9)); if (opening.t >= .9) { const o = opening.l; opening = null; o.cur = o.angle; finishOpen(o); } }
-  const pr = $('#prompt'); if (opening) { pr.className = 'on'; pr.innerHTML = '<i style="width:' + Math.min(100, opening.t / .9 * 100) + '%"></i><span>Revistando…</span>'; } else if (nearest) { pr.className = 'on'; pr.innerHTML = '<span><kbd>E</kbd> Revistar · ' + nearest.name + '</span>'; } else pr.className = '';
+  const pr = $('#prompt'); if (opening) { pr.className = 'on'; pr.innerHTML = '<i style="width:' + Math.min(100, opening.t / .9 * 100) + '%"></i><span>Revistando…</span>'; } else if (nearest) { pr.className = 'on'; pr.innerHTML = '<span><kbd>F</kbd> Revistar · ' + nearest.name + '</span>'; } else if (started && !combat.dead && base.near(player.position.x, player.position.z)) { pr.className = 'on'; pr.innerHTML = '<span><kbd>F</kbd> Acampamento</span>'; } else pr.className = '';
   for (const l of world.loot) if (!l.opened && !l.marker.userData.s) { l.marker.material.color.set(l === nearest ? 0xfff0b0 : 0xd9b25a); l.marker.scale.setScalar(l === nearest ? 1.5 : 1); }
   // câmera
   camDist += (camDistT - camDist) * Math.min(1, rdt * 6); camTarget.lerp(tmp.set(player.position.x, player.position.y + 1, player.position.z), Math.min(1, rdt * 5));
@@ -163,7 +169,8 @@ function frame() {
     const b = f.box.clone(); b.max.y += 1; const inside = b.containsPoint(player.position); const h = rayC.intersectBox(b, hitB); const tgt = (h && hitB.distanceTo(camera.position) < dist - .5 && !inside) ? .18 : 1;
     const nf = f.f + (tgt - f.f) * Math.min(1, rdt * 9); if (Math.abs(nf - f.f) > .002) { f.f = nf; for (const m of f.list) { const tr = nf < .99; if (m.transparent !== tr && !m.isMeshBasicMaterial) { m.transparent = tr; m.needsUpdate = true; } m.opacity = nf; m.depthWrite = nf > .5; } }
   }
-  combat.update(dt, rdt, T);
+  combat.update(dt, rdt, T); base.update(T); base.radar(rdt, player.position.x, player.position.z, camYaw, combat.enemies, world.loot);
+  for (const l of world.loot) if (l.opened && save.t - (save.opened[l.id] || 0) >= 24) { l.opened = false; delete save.opened[l.id]; l.cur = 0; if (l.lid) l.lid.rotation[l.axis] = 0; l.marker.visible = true; log('<span style="color:#9be8d4">Algo novo apareceu em ' + l.name + '.</span>'); }
   // HUD
   const clk = $('#clock'); clk.textContent = fmtHour(save.hour) + ' · ' + periodo(save.hour);
   tSave += dt; if (tSave > 8 && started) { tSave = 0; persist(); }
@@ -171,4 +178,4 @@ function frame() {
 }
 renderInv(); frame(); persist();
 addEventListener('pagehide', persist);
-window.__vostok = { combat, player, world, save, atm, camera, scene, renderer, setHour: h => { save.hour = h; }, start: () => $('#start').click(), THREE };
+window.__vostok = { base, combat, player, world, save, atm, camera, scene, renderer, setHour: h => { save.hour = h; }, start: () => $('#start').click(), THREE };

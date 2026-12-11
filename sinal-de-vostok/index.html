@@ -62,6 +62,14 @@ button.sm:hover { color: var(--tx); border-color: var(--amb); }
 #tact.on { display: block; } #tact small { color: var(--mut); }
 #dead.on { display: flex; z-index: 6; background: rgba(40,4,4,.8); }
 body.tactical #c { filter: saturate(.7) brightness(.92); }
+#radar { position: fixed; top: 52px; left: 18px; width: 150px; height: 150px; pointer-events: none; }
+#basep.on { display: flex; z-index: 4; background: rgba(6,8,8,.82); }
+#basebody { width: min(760px, 94vw); max-height: 86vh; overflow: auto; background: #101311; border: 1px solid #3a3d34; padding: 14px 18px; text-align: left; }
+#basebody .tabs { display: flex; gap: 6px; margin-bottom: 12px; } #basebody .tab, #basebody button { font: inherit; background: #1a1d18; color: var(--tx); border: 1px solid #3a3d34; padding: 5px 12px; cursor: pointer; } #basebody .tab.on { border-color: var(--amb); color: #f1dca2; } #basebody .x { margin-left: auto; }
+#basebody button:hover:not(:disabled) { border-color: var(--amb); } #basebody button:disabled { opacity: .4; cursor: default; }
+#basebody .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; } .card { border: 1px solid #2c2f2a; padding: 10px; background: #151814; } .card h4 { margin: 0 0 4px; color: var(--amb); font-weight: 600; } .card h4 i { color: var(--teal); font-size: 11px; font-style: normal; } .card p { margin: 4px 0; font-size: 13px; } .mut { color: var(--mut); } .ok { color: #9fd08a; } .no { color: #d27a66; }
+#basebody .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } #basebody ul { list-style: none; margin: 0; padding: 0; } #basebody li { display: flex; gap: 8px; align-items: center; padding: 3px 0; border-bottom: 1px solid #22251f; } #basebody li span { flex: 1; } #basebody li button { padding: 0 8px; }
+#inv li.use { cursor: pointer; } #inv li.use:hover { background: #1c2019; color: #f1dca2; }
 </style>
 </head>
 <body>
@@ -70,16 +78,18 @@ body.tactical #c { filter: saturate(.7) brightness(.92); }
 <div id="clock" class="hud"></div>
 <div id="log" class="hud"></div>
 <div id="prompt"></div>
-<div id="help" class="hud"><b>WASD</b> andar · <b>Shift</b> correr · <b>Mouse</b> mirar · <b>Clique</b> atirar<br><b>R</b> recarregar · <b>1 / 2</b> arma · <b>B</b> curativo · <b>E</b> revistar<br><b>Espaço</b> pausa tática · <b>Q / C</b> ou <b>botão direito</b> girar · <b>Roda</b> zoom<br><b>F</b> lanterna · <b>T</b> avançar 1 h · <b>M</b> som · <b>I</b> mochila · <b>Esc</b> pausa</div>
+<div id="help" class="hud"><b>WASD</b> andar · <b>Shift</b> correr · <b>Mouse</b> mirar · <b>Clique</b> atirar<br><b>R</b> recarregar · <b>1 / 2</b> arma · <b>B</b> curativo · <b>F</b> interagir<br><b>Espaço</b> pausa tática · <b>Q / E</b> ou <b>botão direito</b> girar · <b>Roda</b> zoom<br><b>T</b> lanterna · <b>Y</b> avançar 1 h · <b>M</b> som · <b>I</b> mochila · <b>Esc</b> pausa</div>
 <button id="invbtn">Mochila: <span id="invcount">vazia</span></button>
 <div id="inv"><h3>Mochila</h3><ul id="invlist"></ul></div>
 <div id="toast"></div>
+<canvas id="radar" width="150" height="150" style="display:none"></canvas>
+<div id="basep" class="scr"><div id="basebody"></div></div>
 <div id="hurt"></div>
 <div id="hp" class="hud"><div id="hpbar"><i id="hpfill"></i></div><span id="hptxt">100</span> <small id="status"></small><div id="ammo"></div></div>
 <div id="tact" class="hud"><b>PAUSA TÁTICA</b> · <span id="tactinfo">—</span><br><small>Clique: agendar disparo (<span id="tactn">0</span>/3) · Espaço: retomar e executar</small></div>
 <div id="dead" class="scr"><h2 style="letter-spacing:.3em;font-weight:300;margin:0 0 8px">VOCÊ CAIU</h2><p style="color:var(--mut);margin:0 0 18px">Perdeu o que carregava, menos metade dos rublos.</p><button class="big" id="revive">Levantar</button></div>
 <div id="pause" class="scr"><h2 style="letter-spacing:.3em;font-weight:300;margin:0 0 16px">PAUSA</h2><button class="big" id="resume">Continuar</button><div style="margin-top:14px"><button class="sm" id="mute">Som</button><button class="sm" id="newgame">Novo jogo</button></div></div>
-<div id="title" class="scr on"><h1>Sinal de <b>Vostok</b></h1><p>1994. A região foi isolada depois da chegada dos Grays. O mastro de rádio ainda emite um sinal que ninguém sabe explicar.<br><br>Etapa 2: combate. Há Grays perto do mastro e da nave. A fogueira é o único lugar seguro.</p><button class="big" id="start">Entrar</button><div class="foot">Jogo original, em desenvolvimento · Three.js (MIT)</div></div>
+<div id="title" class="scr on"><h1>Sinal de <b>Vostok</b></h1><p>1994. A região foi isolada depois da chegada dos Grays. O mastro de rádio ainda emite um sinal que ninguém sabe explicar.<br><br>Etapa 3: acampamento. Junte materiais, construa na fogueira (F) e sobreviva aos Grays.</p><button class="big" id="start">Entrar</button><div class="foot">Jogo original, em desenvolvimento · Three.js (MIT)</div></div>
 <script type="module" src="js/main.js"></script>
 <script src="js/pwa.js" defer></script>
 </body>

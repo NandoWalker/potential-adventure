@@ -1,9 +1,9 @@
 // SINAL DE VOSTOK — guarda o jogo no aparelho para abrir sem internet.
 // Com internet, busca a versão nova primeiro (e atualiza a cópia); sem internet, usa a cópia.
 // Ao criar ou renomear arquivos do jogo, atualize FILES e troque CACHE.
-const CACHE = 'sinal-de-vostok-v2';
+const CACHE = 'sinal-de-vostok-v3';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
-  'vendor/three.module.min.js', 'js/world.js', 'js/atmos.js', 'js/combat.js', 'js/main.js', 'js/pwa.js'];
+  'vendor/three.module.min.js', 'js/world.js', 'js/atmos.js', 'js/combat.js', 'js/base.js', 'js/main.js', 'js/pwa.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sinal-de-vostok-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));

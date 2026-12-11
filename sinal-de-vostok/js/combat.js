@@ -196,6 +196,6 @@ export function createCombat(c) {
     document.getElementById('tactn').textContent = queue.length;
   }
   spawnAll();
-  Object.assign(S, { update, click, swap, startReload, bandage, toggleTactical, respawn, release: () => { S.fireDown = false; }, hurt, hitscan, killEnemy });
+  Object.assign(S, { heal: n => { save.hp = Math.min(100, save.hp + n); }, update, click, swap, startReload, bandage, toggleTactical, respawn, release: () => { S.fireDown = false; }, hurt, hitscan, killEnemy });
   return S;
 }

@@ -5,7 +5,7 @@ Repositório de jogos de navegador, um por pasta. A página inicial (`index.html
 | Pasta | Jogo | Situação |
 |---|---|---|
 | `zona-cinza/` | ZONA CINZA | Na página inicial; instalável |
-| `sinal-de-vostok/` | SINAL DE VOSTOK | Etapa 2 (mapa 3D e combate); na página inicial; instalável |
+| `sinal-de-vostok/` | SINAL DE VOSTOK | Etapa 3 (mapa 3D, combate e acampamento); na página inicial; instalável |
 
 **Novo jogo:** crie uma pasta com o `index.html` do jogo, acrescente um cartão em `index.html` da raiz e, para instalar como app, copie de `zona-cinza/` o `manifest.webmanifest`, o `sw.js` (com a lista dos arquivos do jogo e outro nome de cache), o `js/pwa.js` e a pasta `icons/`.
 
