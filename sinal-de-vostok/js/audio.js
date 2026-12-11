@@ -25,11 +25,11 @@ export class Sound {
     this.hum.gain.setTargetAtTime(near * near * 0.12, t, 0.3);
     this.beepG.gain.setTargetAtTime(st.signal * (0.015 + near * 0.08), t, 0.03);
   }
-  step(run, surface) {
+  step(run, surface, quiet) {
     if (!this.ctx || !this.on) return; const c = this.ctx, t = c.currentTime;
     const s = c.createBufferSource(); s.buffer = this.white; const f = c.createBiquadFilter(); f.type = 'bandpass';
     f.frequency.value = surface === 'madeira' ? 520 : surface === 'asfalto' ? 1600 : 900; f.Q.value = 1.4;
-    const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(run ? 0.09 : 0.055, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(run ? 0.09 : quiet ? 0.022 : 0.055, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
     s.connect(f).connect(g).connect(this.master); s.start(t, Math.random() * 2, 0.15);
   }
   rustle() {

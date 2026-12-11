@@ -6,6 +6,8 @@ import { Atmos } from './atmos.js';
 import { Player } from './player.js';
 import { Loot, ITENS, KINDS, NOTAS } from './loot.js';
 import { Sound } from './audio.js';
+import { icon } from './icons.js';
+import { GLTFLoader } from './vendor/jsm/loaders/GLTFLoader.js';
 
 window.SV_OK = true;
 const $ = s => document.querySelector(s);
@@ -37,7 +39,11 @@ atmos.day = store.get('dia', 1);
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 500);
 cam.userData = { az: Math.PI / 4, azT: Math.PI / 4, dist: 120, el: 0.62 };
 let zoom = clamp(store.get('zoom', 9), 6, 20), zoomT = zoom;
-const player = new Player(scene, W, q);
+$('#load').textContent = 'Carregando personagem…';
+let gltf;
+try { gltf = await new GLTFLoader().loadAsync('models/personagem.glb'); }
+catch (e) { fail('Não foi possível carregar o modelo do personagem (models/personagem.glb).'); throw e; }
+const player = new Player(scene, W, q, gltf);
 const loot = new Loot(W);
 const sound = new Sound(); sound.on = store.get('som', true);
 const camT = player.pos.clone();
@@ -56,6 +62,7 @@ addEventListener('keydown', e => {
     case 'KeyE': if (loot.open) loot.close(); else { const L = loot.near(player.pos, player.interior); if (L) { loot.start(L); sound.rustle(); } } renderLoot(); break;
     case 'KeyF': if (loot.open) takeAll(); break;
     case 'Tab': toggleInv(); break;
+    case 'KeyC': player.toggleCrouch(); break;
     case 'KeyL': player.toggleLamp(); sound.click(player.lampOn); seen.lamp = true; break;
     case 'KeyZ': cam.userData.azT += Math.PI / 2; break;
     case 'KeyX': cam.userData.azT -= Math.PI / 2; break;
@@ -74,41 +81,56 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 function toast(msg, cls = '') { const d = document.createElement('div'); d.textContent = msg; if (cls) d.className = cls; $('#toast').appendChild(d); setTimeout(() => d.remove(), 2600); while ($('#toast').children.length > 4) $('#toast').firstChild.remove(); }
 const kg = v => v.toFixed(1).replace('.', ',');
 let tmax = 1;
+const seenRows = new WeakSet();
+const sub = d => d.raro ? 'não é deste mundo' : d.nota ? 'papel dobrado' : '';
+function row(it, i, cls = '') {
+  const d = ITENS[it.id], li = document.createElement('li'); li.dataset.i = i;
+  li.innerHTML = `<i class="ic">${icon(it.id)}</i><span class="nm"></span><small>${kg(d.p * (it.n || 1))} kg</small>`;
+  li.querySelector('.nm').textContent = d.n + (it.n > 1 ? ` ×${it.n}` : '');
+  li.className = [cls, d.raro ? 'raro' : '', d.nota ? 'nota' : ''].join(' ').trim(); if (sub(d)) li.title = sub(d);
+  return li;
+}
 function renderLoot() {
   const L = loot.open, el = $('#loot');
-  if (!L) { el.hidden = true; return; }
-  el.hidden = false; $('#lt').textContent = KINDS[L.kind].n;
+  if (!L) { el.hidden = true; panelAt = null; return; }
+  if (el.hidden) { el.hidden = false; panelAt = null; }
+  $('#lt').textContent = KINDS[L.kind].n; $('#ln').textContent = `ОСМОТР · ${String(L.id + 1).padStart(3, '0')}`;
   $('#ls').textContent = loot.timer > 0 ? 'vasculhando…' : L.items.length ? `${L.items.length} ${L.items.length > 1 ? 'itens' : 'item'}` : 'vazio';
   const ul = $('#ll'); ul.innerHTML = '';
   L.items.forEach((it, i) => {
     if (i >= L.shown) return;
-    const d = ITENS[it.id], li = document.createElement('li'); li.dataset.i = i;
-    li.innerHTML = `<span></span><small>${kg(d.p)} kg</small>`; li.firstChild.textContent = d.n; if (d.raro) li.className = 'raro'; if (d.nota) li.className = 'nota';
-    ul.appendChild(li);
+    const fresh = !seenRows.has(it); seenRows.add(it);
+    ul.appendChild(row(it, i, fresh ? 'new' : ''));
   });
-  if (loot.timer > 0) { const li = document.createElement('li'); li.className = 'unk'; li.textContent = 'procurando…'; ul.appendChild(li); }
-  else if (!L.items.length) { const li = document.createElement('li'); li.className = 'unk'; li.textContent = 'Nada de útil.'; ul.appendChild(li); }
+  if (loot.timer > 0) { const li = document.createElement('li'); li.className = 'unk busca'; li.innerHTML = '<i class="ic"></i><span class="nm"></span>'; ul.appendChild(li); }
+  else if (!L.items.length) { const li = document.createElement('li'); li.className = 'unk'; li.innerHTML = '<i class="ic"></i><span class="nm">Nada de útil.</span>'; ul.appendChild(li); }
   $('#lall').disabled = !L.shown;
 }
-$('#ll').addEventListener('click', e => { const li = e.target.closest('li[data-i]'); if (!li) return; result(loot.take(+li.dataset.i)); renderLoot(); renderInv(); });
+// pegar: a linha desliza para fora antes de sumir
+$('#ll').addEventListener('click', e => { const li = e.target.closest('li[data-i]'); if (!li || li.classList.contains('out')) return; li.classList.add('out'); setTimeout(() => { result(loot.take(+li.dataset.i)); renderLoot(); renderInv(); }, 140); });
 $('#lall').addEventListener('click', takeAll);
-function takeAll() { result(loot.takeAll()); renderLoot(); renderInv(); }
+function takeAll() { const rows = $('#ll').querySelectorAll('li[data-i]'); rows.forEach((li, k) => { li.style.transitionDelay = `${k * 30}ms`; li.classList.add('out'); }); setTimeout(() => { result(loot.takeAll()); renderLoot(); renderInv(); }, rows.length ? 140 + rows.length * 30 : 0); }
 function result(r) { if (r === 'cheia') toast('A mochila não aguenta mais peso.', 'mau'); else { sound.click(r === 'raro'); if (r === 'raro') toast('Isto não é deste mundo.', 'raro'); } }
 function toggleInv(v) { const el = $('#inv'); el.hidden = v === undefined ? !el.hidden : !v; renderInv(); }
 function renderInv() {
-  $('#iw').textContent = `${kg(loot.weight())} / ${loot.cap} kg · ${loot.value()} ₽`;
-  $('#peso').textContent = `Mochila ${kg(loot.weight())} / ${loot.cap} kg`;
+  const w = loot.weight();
+  $('#iw').textContent = `${kg(w)} / ${loot.cap} kg · ${loot.value()} ₽`;
+  $('#peso').textContent = `Mochila ${kg(w)} / ${loot.cap} kg`;
   if ($('#inv').hidden) return;
-  const ul = $('#il'); ul.innerHTML = '';
-  if (!loot.inv.length) { ul.innerHTML = '<li class="unk">Vazia.</li>'; return; }
+  $('#icap').style.width = `${Math.min(100, w / loot.cap * 100)}%`; $('#inv .cap').classList.toggle('cheia', w > loot.cap * 0.9);
+  const g = $('#il'); g.innerHTML = '';
   loot.inv.forEach((it, i) => {
-    const d = ITENS[it.id], li = document.createElement('li'); li.dataset.i = i;
-    li.innerHTML = `<span></span><small>${kg(d.p * it.n)} kg</small>`; li.firstChild.textContent = d.n + (it.n > 1 ? ` ×${it.n}` : ''); if (d.raro) li.className = 'raro'; if (d.nota) li.className = 'nota';
-    ul.appendChild(li);
+    const d = ITENS[it.id], t = document.createElement('div'); t.dataset.i = i;
+    t.className = 'tile' + (d.raro ? ' raro' : '') + (d.nota ? ' nota' : ''); t.innerHTML = icon(it.id) + (it.n > 1 ? `<b>${it.n}</b>` : '');
+    g.appendChild(t);
   });
+  for (let k = loot.inv.length; k < Math.max(15, Math.ceil(loot.inv.length / 5) * 5); k++) { const t = document.createElement('div'); t.className = 'tile vazio'; g.appendChild(t); }
+  $('#idet').innerHTML = loot.inv.length ? 'Passe o mouse num item.' : 'Vazia.';
 }
-$('#il').addEventListener('click', e => { const li = e.target.closest('li[data-i]'); if (!li) return; const it = loot.inv[+li.dataset.i]; if (it && it.nota !== undefined) { $('#nt').textContent = NOTAS[it.nota]; $('#note').hidden = false; } });
-$('#il').addEventListener('contextmenu', e => { e.preventDefault(); const li = e.target.closest('li[data-i]'); if (!li) return; loot.drop(+li.dataset.i); renderInv(); });
+$('#il').addEventListener('pointerover', e => { const t = e.target.closest('[data-i]'); if (!t) return; const it = loot.inv[+t.dataset.i]; if (!it) return; const d = ITENS[it.id];
+  $('#idet').innerHTML = `<b></b>${kg(d.p * it.n)} kg${d.v ? ` · ≈ ${d.v * it.n} ₽` : ''}${d.nota ? ' · clique para ler' : ''}${sub(d) && !d.nota ? ' · ' + sub(d) : ''}`; $('#idet b').textContent = d.n + (it.n > 1 ? ` ×${it.n}` : ''); });
+$('#il').addEventListener('click', e => { const li = e.target.closest('[data-i]'); if (!li) return; const it = loot.inv[+li.dataset.i]; if (it && it.nota !== undefined) { $('#nt').textContent = NOTAS[it.nota]; $('#note').hidden = false; } });
+$('#il').addEventListener('contextmenu', e => { e.preventDefault(); const li = e.target.closest('[data-i]'); if (!li) return; loot.drop(+li.dataset.i); renderInv(); });
 $('#nclose').addEventListener('click', () => { $('#note').hidden = true; });
 
 function setPaused(v) {
@@ -137,10 +159,13 @@ addEventListener('resize', resize);
 function updateCamera(dt) {
   const u = cam.userData; u.az = lerp(u.az, u.azT, Math.min(1, dt * 7));
   zoom = lerp(zoom, zoomT, Math.min(1, dt * 8));
-  camT.lerp(player.pos, Math.min(1, dt * 6));
+  // antecipa um pouco para onde o personagem anda
+  look.set(player.vel.x * 0.32, 0, player.vel.z * 0.32); lookS.lerp(look, 1 - Math.exp(-2.5 * dt));
+  camT.lerp(tmpT.copy(player.pos).add(lookS), 1 - Math.exp(-5 * dt));
   const D = u.dist; cam.position.set(camT.x + Math.cos(u.el) * Math.sin(u.az) * D, camT.y + 1 + Math.sin(u.el) * D, camT.z + Math.cos(u.el) * Math.cos(u.az) * D);
   cam.lookAt(camT.x, camT.y + 1, camT.z); frustum();
 }
+const look = new THREE.Vector3(), lookS = new THREE.Vector3(), tmpT = new THREE.Vector3();
 const fwd = new THREE.Vector3(), o3 = new THREE.Vector3(), hit = new THREE.Vector3();
 function occlusion(dt) {
   cam.getWorldDirection(fwd); let any = false;
@@ -163,6 +188,28 @@ function occlusion(dt) {
   player.setXray(any || player.interior >= 0 && false);
 }
 
+// ---------- interface presa ao mundo ----------
+const sp3 = new THREE.Vector3();
+function toScreen(L, up) { sp3.set(L.x, L.y + up, L.z).project(cam); return [(sp3.x + 1) / 2 * innerWidth, (1 - sp3.y) / 2 * innerHeight]; }
+let promptHtml = '';
+function prompt(L, html, prog = 0) {
+  const pr = $('#prompt');
+  if (!L) { pr.classList.add('off'); return; }
+  pr.classList.remove('off');
+  if (html !== promptHtml) { promptHtml = html; pr.lastChild.innerHTML = html; }
+  const [x, y] = toScreen(L, 1.25);
+  pr.style.transform = `translate(${Math.round(x - 16)}px, ${Math.round(y - 15)}px)`;
+  $('#pring').style.strokeDashoffset = (94.25 * (1 - prog)).toFixed(1);
+}
+let panelAt = null;
+function anchorPanel(L, dt) {
+  const el = $('#loot'), w = el.offsetWidth, h = el.offsetHeight, [x, y] = toScreen(L, 0.8);
+  let tx = x + 70; if (tx + w > innerWidth - 12) tx = x - 70 - w;
+  tx = clamp(tx, 12, innerWidth - w - 12); const ty = clamp(y - h * 0.45, 12, innerHeight - h - 12);
+  if (!panelAt) panelAt = [tx, ty]; else { const k = 1 - Math.exp(-10 * dt); panelAt[0] += (tx - panelAt[0]) * k; panelAt[1] += (ty - panelAt[1]) * k; }
+  el.style.transform = `translate(${Math.round(panelAt[0])}px, ${Math.round(panelAt[1])}px)`;
+}
+
 // ---------- dicas ----------
 const seen = { move: false, loot: false, lamp: false };
 let hintT = 0;
@@ -177,7 +224,7 @@ function hints() {
 // ---------- laço ----------
 const clock = new THREE.Clock(); let t = 0, hudT = 0, saveT = 0, lastLoot = null;
 function surface() { if (player.interior >= 0) return 'madeira'; return W.zonaAt(player.pos.x, player.pos.z) === 'Estrada de Vostok' ? 'asfalto' : 'terra'; }
-player.onStep = run => sound.step(run, surface());
+player.onStep = (run, quiet) => sound.step(run, surface(), quiet);
 function frame() {
   const dt = Math.min(0.05, clock.getDelta()); t += dt;
   if (!paused) {
@@ -185,15 +232,19 @@ function frame() {
     const inp = { f: (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0), r: (k('KeyD') || k('ArrowRight') ? 1 : 0) - (k('KeyA') || k('ArrowLeft') ? 1 : 0), run: k('ShiftLeft') || k('ShiftRight'), aim: null };
     if (inp.f || inp.r) seen.move = true;
     if (mouse) { ndc.set(mouse[0] / innerWidth * 2 - 1, -(mouse[1] / innerHeight) * 2 + 1); ray.setFromCamera(ndc, cam); plane.constant = -(player.pos.y + 1); if (ray.ray.intersectPlane(plane, aim)) inp.aim = aim; }
-    player.busy = loot.searching ? 1 : 0;
+    player.busy = loot.searching ? 1 : 0; player.target = loot.open;
     player.update(dt, inp, cam, t);
     if (loot.update(dt, player.pos)) { renderLoot(); if (loot.open) sound.rustle(); }
-    if (loot.open && loot.timer > 0) { if (loot.timer > tmax || lastLoot !== loot.open) tmax = loot.timer; $('#lb').style.width = `${(1 - loot.timer / tmax) * 100}%`; } else $('#lb').style.width = loot.open ? '100%' : '0';
+    let prog = 0;
+    if (loot.open && loot.timer > 0) { if (loot.timer > tmax || lastLoot !== loot.open) tmax = loot.timer; prog = 1 - loot.timer / tmax; } else if (loot.open) prog = 1;
+    $('#lb').style.width = `${prog * 100}%`;
     lastLoot = loot.open; if (loot.open) seen.loot = true;
     const near = loot.open ? null : loot.near(player.pos, player.interior);
-    const pr = $('#prompt'); if (near) { pr.hidden = false; const tx = `${near.searched ? 'Abrir' : 'Vasculhar'}: ${KINDS[near.kind].n.toLowerCase()}`; if (pr.lastChild.textContent !== tx) pr.lastChild.textContent = tx; } else pr.hidden = true;
-    player.ring.material.opacity = near ? 0.5 : 0;
-  } else $('#prompt').hidden = true;
+    const tgt = near || (loot.open && loot.timer > 0 ? loot.open : null);
+    prompt(tgt, near ? `<b>${near.searched ? 'abrir' : 'vasculhar'}</b> ${KINDS[near.kind].n}` : '<b>vasculhando…</b>', near ? 0 : prog);
+    if (loot.open) anchorPanel(loot.open, dt);
+    player.ring.material.opacity = near ? 0.35 : 0;
+  } else prompt(null);
   atmos.update(dt, player.pos, cam, zoom, paused ? 0 : (keys.has('KeyT') ? 40 : 1));
   updateCamera(dt); occlusion(dt);
   hudT -= dt;
