@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1113"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Sinal de Vostok">
+<meta name="description" content="Extração em 3D low-poly isométrico na Rússia de 1994. Etapa 1: o mapa.">
+<title>Sinal de Vostok</title>
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root { --bg: #0f1113; --pn: rgba(17,19,20,.9); --bd: #33352f; --tx: #d9d5c7; --mut: #8b897d; --amb: #c9a45a; --red: #a84a3c; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--tx); font: 14px/1.45 "Segoe UI", Roboto, system-ui, sans-serif; user-select: none; }
+canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; filter: saturate(.74) contrast(1.1); outline: none; }
+#vig { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 48%, transparent 52%, rgba(0,0,0,.5) 100%); }
+#grain { position: fixed; inset: -50%; pointer-events: none; opacity: .07; mix-blend-mode: overlay; animation: grain .6s steps(4) infinite; }
+@keyframes grain { 0% { transform: translate(0,0) } 25% { transform: translate(-3%,2%) } 50% { transform: translate(2%,-3%) } 75% { transform: translate(-2%,-1%) } }
+kbd { display: inline-block; min-width: 20px; padding: 0 5px; border: 1px solid #5b5a50; border-bottom-width: 2px; border-radius: 3px; font: 600 11px/17px ui-monospace, Consolas, monospace; text-align: center; color: #eee3c4; background: #1c1d1b; }
+.mut { color: var(--mut); }
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#clock { position: absolute; top: 14px; left: 16px; display: flex; gap: 12px; align-items: baseline; text-shadow: 0 1px 3px #000; }
+#clock b { font: 600 22px/1 ui-monospace, Consolas, monospace; letter-spacing: .04em; }
+#clock span { color: #b5b1a3; font-size: 12.5px; text-transform: uppercase; letter-spacing: .12em; }
+#zona { position: absolute; top: 44px; left: 16px; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--amb); text-shadow: 0 1px 3px #000; }
+#peso { position: absolute; top: 14px; right: 16px; font-size: 12.5px; color: #b5b1a3; text-shadow: 0 1px 3px #000; }
+#hint { position: absolute; left: 16px; bottom: 16px; font-size: 12.5px; color: #c7c2b1; text-shadow: 0 1px 3px #000; display: flex; flex-direction: column; gap: 5px; transition: opacity .6s; }
+#prompt { position: fixed; left: 50%; bottom: 22%; transform: translateX(-50%); padding: 6px 12px; background: rgba(12,13,13,.78); border: 1px solid var(--bd); font-size: 13.5px; pointer-events: none; white-space: nowrap; }
+.panel { position: fixed; right: 18px; top: 50%; transform: translateY(-50%); width: 300px; max-height: 70vh; display: flex; flex-direction: column; background: var(--pn); border: 1px solid var(--bd); box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+.panel header { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 12px 6px; border-bottom: 1px solid var(--bd); }
+.panel header b { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; }
+.panel header span { font-size: 12px; color: var(--mut); }
+.panel ul { list-style: none; margin: 0; padding: 4px 0; overflow: auto; }
+.panel li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 12px; font-size: 13px; cursor: pointer; }
+.panel li:hover { background: rgba(201,164,90,.13); }
+.panel li small { color: var(--mut); white-space: nowrap; }
+.panel li.raro { color: #c7a8ff; }
+.panel li.unk { color: var(--mut); cursor: default; font-style: italic; }
+.panel li.unk:hover { background: none; }
+.panel li.nota { color: #e3d6a8; }
+.panel footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px 10px; border-top: 1px solid var(--bd); font-size: 12px; }
+.bar { height: 3px; background: #252622; margin: 0 12px; } .bar i { display: block; height: 100%; width: 0; background: var(--amb); }
+#inv { right: auto; left: 18px; }
+button { font: inherit; color: #efe6cb; background: #23241f; border: 1px solid #4c4b40; padding: 6px 12px; cursor: pointer; letter-spacing: .04em; }
+button:hover { border-color: var(--amb); }
+button.pri { background: rgba(84,66,30,.75); border-color: var(--amb); }
+#note { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.55); }
+#note .paper { width: min(440px, 90vw); padding: 22px 24px 16px; background: #d8d0b8; color: #2a251d; font: 16px/1.55 Georgia, "Times New Roman", serif; box-shadow: 0 10px 40px #000; transform: rotate(-.6deg); }
+#note button { margin-top: 10px; color: #2a251d; background: transparent; border-color: #8b8167; }
+#toast { position: fixed; top: 74px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+#toast div { padding: 6px 14px; background: rgba(12,13,13,.85); border: 1px solid var(--bd); font-size: 13px; animation: tin .25s ease-out; }
+#toast div.raro { border-color: #8b6bd6; color: #d8c6ff; } #toast div.mau { border-color: var(--red); }
+@keyframes tin { from { opacity: 0; transform: translateY(-6px) } }
+#menu { position: fixed; inset: 0; display: grid; place-items: center; background: linear-gradient(180deg, rgba(8,9,10,.55), rgba(8,9,10,.85)); }
+#menu .box { width: min(560px, 92vw); padding: 28px 30px 22px; background: rgba(14,15,16,.88); border: 1px solid var(--bd); }
+#menu h1 { margin: 0; font-size: 30px; letter-spacing: .22em; text-transform: uppercase; font-weight: 600; }
+#menu h1::after { content: ""; display: block; width: 64px; height: 2px; margin-top: 10px; background: var(--red); }
+#menu .sub { margin: 10px 0 18px; color: #aaa596; }
+.mbtns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.keys { width: 100%; border-collapse: collapse; font-size: 12.5px; } .keys td { padding: 3px 0; vertical-align: top; } .keys td:first-child { width: 46%; color: #c8c3b2; }
+.back { display: inline-block; margin-top: 14px; color: var(--mut); font-size: 12px; text-decoration: none; } .back:hover { color: var(--amb); }
+#load { margin: 12px 0 0; font-size: 12px; }
+#fail { position: fixed; inset: 0; display: none; place-items: center; padding: 20px; text-align: center; background: var(--bg); }
+</style>
+<script type="importmap">{ "imports": { "three": "./js/vendor/three.module.min.js" } }</script>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+<div id="grain"></div><div id="vig"></div>
+<div id="hud" hidden>
+  <div id="clock"><b id="hora">--:--</b><span id="dia"></span><span id="tempo"></span></div>
+  <div id="zona"></div>
+  <div id="peso"></div>
+  <div id="hint"></div>
+</div>
+<div id="prompt" hidden><kbd>E</kbd> <span></span></div>
+<div id="loot" class="panel" hidden>
+  <header><b id="lt"></b><span id="ls"></span></header>
+  <div class="bar"><i id="lb"></i></div>
+  <ul id="ll"></ul>
+  <footer><button id="lall">Pegar tudo <kbd>F</kbd></button><span class="mut">Clique num item para pegar</span></footer>
+</div>
+<div id="inv" class="panel" hidden>
+  <header><b>Mochila</b><span id="iw"></span></header>
+  <ul id="il"></ul>
+  <footer class="mut"><span>Clique num bilhete para ler · botão direito larga o item</span></footer>
+</div>
+<div id="note" hidden><div class="paper"><p id="nt"></p><button id="nclose">Fechar <kbd>Esc</kbd></button></div></div>
+<div id="toast"></div>
+<div id="menu">
+  <div class="box">
+    <h1>Sinal de Vostok</h1>
+    <p class="sub">Distrito de Vostok, outono de 1994. A aldeia foi evacuada depois que algo caiu na floresta. Toda noite, o rádio repete o mesmo sinal.</p>
+    <div class="mbtns">
+      <button id="bplay" class="pri" disabled>Entrar na zona</button>
+      <button id="bq"></button>
+      <button id="bs"></button>
+      <button id="binstall" hidden>Instalar como app</button>
+    </div>
+    <table class="keys">
+      <tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>Shift</kbd></td><td>Andar · correr</td></tr>
+      <tr><td>Mouse</td><td>Virar o personagem</td></tr>
+      <tr><td><kbd>E</kbd> · <kbd>F</kbd></td><td>Vasculhar e fechar · pegar tudo</td></tr>
+      <tr><td><kbd>Tab</kbd> · <kbd>L</kbd></td><td>Mochila · lanterna</td></tr>
+      <tr><td><kbd>Z</kbd> <kbd>X</kbd> · roda do mouse</td><td>Girar a câmera · aproximar</td></tr>
+      <tr><td><kbd>T</kbd> (segurar) · <kbd>P</kbd></td><td>Acelerar o relógio · mudar o tempo</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Pausa</td></tr>
+    </table>
+    <p class="mut" id="load">Montando o mapa…</p>
+    <a href="../" class="back">← Jogos</a>
+  </div>
+</div>
+<div id="fail"><div><h2>Não foi possível abrir o jogo</h2><p id="failmsg"></p></div></div>
+<script type="module" src="js/main.js"></script>
+<script src="js/pwa.js"></script>
+<script>
+addEventListener('error', function (e) { window.SV_ERR = 'Erro ao iniciar: ' + e.message; });
+// aviso se o jogo não carregar (arquivo local bloqueia módulos; navegador sem WebGL)
+setTimeout(function () {
+  if (window.SV_OK) return;
+  var f = document.getElementById('fail'), m = document.getElementById('failmsg');
+  m.textContent = location.protocol === 'file:' ? 'Aberto como arquivo local, o navegador bloqueia os módulos do jogo. Abra pelo endereço do site (GitHub Pages) ou por um servidor local.' : (window.SV_ERR || 'O navegador não carregou o jogo. Ele precisa de WebGL 2 ativado (Chrome, Edge ou Firefox atualizados).');
+  f.style.display = 'grid';
+}, 6000);
+</script>
+</body>
+</html>
