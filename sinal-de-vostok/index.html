@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0d0e">
+<meta name="description" content="Sinal de Vostok: sobreviventes numa Rússia de 1994 depois da chegada dos Grays. Etapa 1: o mapa.">
+<title>Sinal de Vostok</title>
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root { --bg: #0b0d0e; --tx: #dcd8c9; --mut: #8d8f86; --amb: #d6ae5c; --teal: #8fe0cc; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--tx); font: 14px/1.45 "Segoe UI", Roboto, system-ui, sans-serif; overflow: hidden; user-select: none; -webkit-user-select: none; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+#vig { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 52%, rgba(0,0,0,.62) 100%); }
+#grain { position: fixed; inset: -50%; pointer-events: none; opacity: .09; mix-blend-mode: overlay; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); animation: gr .5s steps(5) infinite; }
+@keyframes gr { 0% { transform: translate(0,0) } 20% { transform: translate(-3%,2%) } 40% { transform: translate(2%,-3%) } 60% { transform: translate(-2%,-1%) } 80% { transform: translate(3%,3%) } 100% { transform: translate(0,0) } }
+.hud { position: fixed; pointer-events: none; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+#clock { top: max(14px, env(safe-area-inset-top)); left: 18px; font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: #e5e0cf; }
+#clock small { display: block; color: var(--mut); letter-spacing: .06em; font-size: 11px; text-transform: none; }
+#log { left: 18px; bottom: 18px; width: min(460px, 70vw); display: flex; flex-direction: column; gap: 4px; }
+.ln { background: rgba(10,12,12,.62); border-left: 2px solid var(--amb); padding: 5px 10px; font-size: 13px; transition: opacity 1.2s; text-shadow: none; }
+.ln.old { opacity: .45; }
+#prompt { left: 50%; bottom: 14%; transform: translateX(-50%); opacity: 0; transition: opacity .15s; background: rgba(10,12,12,.7); border: 1px solid #5a5233; padding: 7px 16px; position: fixed; overflow: hidden; letter-spacing: .03em; }
+#prompt.on { opacity: 1; }
+#prompt i { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(214,174,92,.35); }
+#prompt span { position: relative; }
+kbd { display: inline-block; min-width: 20px; text-align: center; padding: 0 5px; border: 1px solid #8a7a45; background: #2b2819; color: #f0dc9c; font: 12px/18px inherit; }
+#help { top: max(14px, env(safe-area-inset-top)); right: 18px; text-align: right; font-size: 12.5px; color: #cfcab8; background: rgba(10,12,12,.55); padding: 8px 12px; border: 1px solid #2c2f2a; transition: opacity .6s; }
+#help.hide { opacity: 0; }
+#help b { color: var(--amb); font-weight: 600; }
+#invbtn { position: fixed; right: 18px; bottom: 18px; background: rgba(10,12,12,.7); color: var(--tx); border: 1px solid #3a3d34; padding: 8px 14px; font: inherit; cursor: pointer; letter-spacing: .05em; }
+#invbtn:hover { border-color: var(--amb); }
+#inv { position: fixed; right: 18px; bottom: 62px; width: 280px; max-height: 50vh; overflow: auto; background: rgba(12,14,13,.9); border: 1px solid #3a3d34; padding: 10px 14px; display: none; }
+#inv.open { display: block; }
+#inv h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--amb); font-weight: 600; }
+#inv ul { list-style: none; margin: 0; padding: 0; }
+#inv li { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid #22251f; }
+#inv li.mut { color: var(--mut); display: block; }
+#toast { position: fixed; top: 16%; left: 50%; transform: translateX(-50%); opacity: 0; transition: opacity .25s; background: rgba(10,12,12,.75); padding: 6px 16px; border: 1px solid #3a3d34; pointer-events: none; }
+#toast.on { opacity: 1; }
+.scr { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; text-align: center; background: rgba(6,8,8,.78); backdrop-filter: blur(3px); }
+.scr.on { display: flex; }
+#title { display: flex; background: radial-gradient(ellipse at center, rgba(8,10,10,.55), rgba(5,6,6,.92)); transition: opacity 1.2s, visibility 1.2s; z-index: 5; }
+#title.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+#title h1 { margin: 0; font-size: clamp(34px, 7vw, 74px); letter-spacing: .3em; font-weight: 300; text-transform: uppercase; text-indent: .3em; text-shadow: 0 0 40px rgba(143,224,204,.25); }
+#title h1 b { color: var(--teal); font-weight: 300; }
+#title p { color: var(--mut); max-width: 520px; margin: 14px 20px 26px; }
+button.big { font: inherit; letter-spacing: .2em; text-transform: uppercase; padding: 11px 34px; background: rgba(60,50,24,.55); color: #f1dca2; border: 1px solid var(--amb); cursor: pointer; }
+button.big:hover { background: rgba(90,74,32,.7); }
+button.sm { font: inherit; background: none; color: var(--mut); border: 1px solid #3a3d34; padding: 6px 12px; cursor: pointer; margin: 4px; }
+button.sm:hover { color: var(--tx); border-color: var(--amb); }
+.foot { position: absolute; bottom: 16px; font-size: 11px; color: #5d6058; }
+@media (max-width: 760px) { #help { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vig"></div><div id="grain"></div>
+<div id="clock" class="hud"></div>
+<div id="log" class="hud"></div>
+<div id="prompt"></div>
+<div id="help" class="hud"><b>WASD</b> andar · <b>Shift</b> correr<br><b>Clique</b> andar até o ponto · <b>E</b> revistar<br><b>Q / R</b> ou <b>botão direito</b> girar a câmera · <b>Roda</b> zoom<br><b>F</b> lanterna · <b>T</b> avançar 1 h · <b>M</b> som · <b>I</b> mochila · <b>Esc</b> pausa</div>
+<button id="invbtn">Mochila: <span id="invcount">vazia</span></button>
+<div id="inv"><h3>Mochila</h3><ul id="invlist"></ul></div>
+<div id="toast"></div>
+<div id="pause" class="scr"><h2 style="letter-spacing:.3em;font-weight:300;margin:0 0 16px">PAUSA</h2><button class="big" id="resume">Continuar</button><div style="margin-top:14px"><button class="sm" id="mute">Som</button><button class="sm" id="newgame">Novo jogo</button></div></div>
+<div id="title" class="scr on"><h1>Sinal de <b>Vostok</b></h1><p>1994. A região foi isolada depois da chegada dos Grays. O mastro de rádio ainda emite um sinal que ninguém sabe explicar.<br><br>Etapa 1: o mapa. Ande, explore e revista o que sobrou.</p><button class="big" id="start">Entrar</button><div class="foot">Jogo original, em desenvolvimento · Three.js (MIT)</div></div>
+<script type="module" src="js/main.js"></script>
+<script src="js/pwa.js" defer></script>
+</body>
+</html>
