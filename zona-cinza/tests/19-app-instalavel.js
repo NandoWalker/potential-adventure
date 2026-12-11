@@ -22,7 +22,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.
   const log = async (t, fn) => { try { console.log(t, await pg.evaluate(fn)); } catch (e) { console.log(t, 'EXC', e.message.split('\n')[0]); } };
   // página inicial
   await pg.goto(base + '/'); await pg.waitForTimeout(300);
-  await log('inicio', () => JSON.stringify({ titulo: document.title, jogos: [...document.querySelectorAll('.game h2')].map(h => h.textContent), img: document.querySelector('.game img').naturalWidth, geada: !!document.querySelector('a[href*=geada]') }));
+  await log('inicio', () => JSON.stringify({ titulo: document.title, jogos: [...document.querySelectorAll('.game h2')].map(h => h.textContent), img: document.querySelector('.game img').naturalWidth }));
   await pg.screenshot({ path: OUT + 'app_01_inicio.png' });
   await pg.click('.game'); await pg.waitForTimeout(1800);
   await log('jogo', () => JSON.stringify({ url: location.pathname, menu: !document.querySelector('#menu').classList.contains('hidden'), manifest: !!document.querySelector('link[rel=manifest]'), apple: !!document.querySelector('link[rel=apple-touch-icon]') }));
