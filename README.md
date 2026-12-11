@@ -1,3 +1,16 @@
+# Jogos
+
+Repositório de jogos de navegador, um por pasta. A página inicial (`index.html` na raiz) lista os jogos; publicado no GitHub Pages, cada jogo pode ser instalado no celular como app (ícone na tela inicial, tela cheia, funciona sem internet).
+
+| Pasta | Jogo | Situação |
+|---|---|---|
+| `zona-cinza/` | ZONA CINZA | Na página inicial; instalável |
+| `geada/` | GEADA | Antigo; fora da página inicial, pode ser apagado |
+
+**Novo jogo:** crie uma pasta com o `index.html` do jogo, acrescente um cartão em `index.html` da raiz e, para instalar como app, copie de `zona-cinza/` o `manifest.webmanifest`, o `sw.js` (com a lista dos arquivos do jogo e outro nome de cache), o `js/pwa.js` e a pasta `icons/`.
+
+---
+
 # ZONA CINZA — extração na Rússia de 1994
 
 Jogo de extração 2D visto de cima, em pixel art. Uma região rural da Rússia pós-soviética foi isolada depois do aparecimento dos **Grays**. Você vive num bunker, entra na zona, vasculha, luta e tenta extrair antes que o tempo acabe.
@@ -101,9 +114,13 @@ Jogo de extração 2D visto de cima, em pixel art. Uma região rural da Rússia 
 - **Conjuntos de equipamento** (botão Conjuntos no inventário do abrigo e linha "Montar conjunto salvo" no UAZ): até 4. Guardam armas, roupas, colete, mochila, atalhos e o que vai dentro. Montar puxa do depósito (a mesma arma, se ainda existir; senão a mais inteira do mesmo modelo; pentes mais cheios primeiro), carrega armas e pentes com a munição do depósito e avisa o que faltou. Se a mochila ou o colete de carga forem trocados, o que estava neles vai para o depósito.
 - **Direção do dano**: na incursão, uma marca vermelha em volta do personagem aponta de onde veio o golpe ou o tiro psíquico.
 
+## Instalar como app
+
+Publicado num endereço http(s) (GitHub Pages), o jogo traz manifesto, ícones e um service worker: no Android, o menu do jogo mostra **Instalar como app** (ou menu ⋮ do Chrome → Instalar app); no iPhone, Safari → Compartilhar → Adicionar à Tela de Início. Instalado, abre em tela cheia e deitado (no iPhone a tela não trava), sem a barra do navegador, e funciona sem internet: com internet busca sempre a versão nova. O progresso do app instalado é separado do navegador e do Claude; use a Cópia do progresso para levar de um para o outro. Dentro do Claude e aberto como arquivo local, nada disso é ativado.
+
 ## Testes
 
-`zona-cinza/tests/` tem 18 testes de navegador (Playwright + Chromium) que jogam o jogo de verdade: abrigo, incursão, armas, sobrevivência, zona, celular, mira automática, quantidade de inimigos, cópia do progresso e conjuntos. `node zona-cinza/tests/run-all.js` roda todos; `node zona-cinza/tests/run-all.js 13 17` roda só alguns. Precisa de `npm i -D playwright` e `npx playwright install chromium`.
+`zona-cinza/tests/` tem 19 testes de navegador (Playwright + Chromium) que jogam o jogo de verdade: abrigo, incursão, armas, sobrevivência, zona, celular, mira automática, quantidade de inimigos, cópia do progresso, conjuntos e app instalável (servidor local, sem internet). `node zona-cinza/tests/run-all.js` roda todos; `node zona-cinza/tests/run-all.js 13 17` roda só alguns. Precisa de `npm i -D playwright` e `npx playwright install chromium`.
 
 ## Arte
 
@@ -117,7 +134,7 @@ Jogo 2D visto de cima, no estilo extração: você parte da base, vasculha zonas
 
 ## Como jogar
 
-Abra o arquivo `index.html` no navegador (dois cliques). Não precisa instalar nada. Funciona no PC e no celular, e o progresso fica salvo no próprio navegador.
+Abra o arquivo `geada/index.html` no navegador (dois cliques). Não precisa instalar nada. Funciona no PC e no celular, e o progresso fica salvo no próprio navegador.
 
 ## Ciclo do jogo
 

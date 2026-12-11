@@ -20,7 +20,7 @@ const TC = {
   enable() {
     if (this.on) return; this.on = true; TOUCHV = true; document.body.classList.add('touch'); resize();
     this.build();
-    const mb = $('#menu .mbtns'); if (mb && !mb.querySelector('[data-act=fs]')) mb.insertAdjacentHTML('beforeend', '<button data-act="fs">Tela cheia</button>');
+    const mb = $('#menu .mbtns'), app = typeof PWA !== 'undefined' && PWA.standalone; if (mb && !app && !mb.querySelector('[data-act=fs]')) mb.insertAdjacentHTML('beforeend', '<button data-act="fs">Tela cheia</button>');
     const ih = $('#inv .ihelp'); if (ih) ih.innerHTML = 'Toque: informações · toque duplo: transferir · segure e arraste: mover (botão GIRAR durante o arraste) · segure parado: ações · deslize rápido: rolar';
     const mp = $('#mapov p'); if (mp) mp.textContent = 'Toque para fechar o mapa';
     $('#mapov').addEventListener('pointerdown', () => { if (this.on) $('#mapov').classList.add('hidden'); });
