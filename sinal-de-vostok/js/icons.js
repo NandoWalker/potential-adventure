@@ -27,6 +27,11 @@ const P = {
   dosimetro: '<rect x="6" y="3" width="12" height="18" rx="2"/><rect x="8.5" y="6" width="7" height="5"/><circle cx="12" cy="16" r="2"/>',
   fragmento: '<path d="M12 2l5 7-5 13-5-13z"/><path d="M7 9h10M12 2v20"/>',
   tecido: '<path d="M5 5c3 1 5-1 7 0s4-1 7 0v14c-3-1-5 1-7 0s-4 1-7 0z"/><path d="M8 9.5h8M8 13.5h8"/>',
+  fuzil: '<path d="M2 11h13l2-1h5v3h-4l-1 2h-3l-1 4h-2.5l.8-4H8l-2 2H3.5l1-3H2z"/><path d="M15 11v-1.5"/>',
+  pistola: '<path d="M4 7h15v3.5H10l-1.5 7H5l1.5-7H4z"/><path d="M12 10.5l-.5 2.5h-2"/>',
+  ushanka: '<path d="M6 12c0-4.5 2.7-7 6-7s6 2.5 6 7"/><path d="M5 11h14v2.5H5zM6 13.5v5h3v-5M15 13.5v5h3v-5"/>',
+  colete: '<path d="M8 3l-3 3v14h14V6l-3-3-2 3h-4z"/><path d="M7 12h4v4H7zM13 12h4v4h-4zM12 6v14"/>',
+  mochila: '<path d="M8 6a4 4 0 0 1 8 0"/><rect x="5" y="6" width="14" height="15" rx="2"/><path d="M8 13h8v5H8zM5 10h14"/>',
   bilhete: '<path d="M6 3h9l3 3v15H6z"/><path d="M15 3v3h3M9 10h6M9 13h6M9 16h4"/>',
 };
 const MAP = {
@@ -34,5 +39,6 @@ const MAP = {
   bandagem: 'bandagem', iodo: 'frasco', rublos: 'dinheiro', dolares: 'dinheiro', cassete: 'cassete', relogio: 'relogio', fio: 'fio', lampada: 'lampada',
   chave: 'chave', fita: 'fita', parafusos: 'parafuso', querosene: 'galao', municao: 'municao', racao: 'racao', mascara: 'mascara', mapa: 'mapa',
   radio: 'radio', dosimetro: 'dosimetro', fragmento: 'fragmento', tecido: 'tecido', bilhete: 'bilhete',
+  m918: 'municao', r918: 'municao', r762: 'municao', akm: 'fuzil', pm: 'pistola', ushanka: 'ushanka', colete: 'colete', veshmeshok: 'mochila',
 };
 export const icon = id => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${P[MAP[id]] || P.racao}</svg>`;

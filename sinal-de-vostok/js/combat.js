@@ -2,6 +2,7 @@
 // física comum de colisão e linha de visão (usada pelo personagem e pelos cinzentos).
 import * as THREE from 'three';
 import { clamp, lerp, softTexture } from './lib.js';
+import { SOLTA, mkItem, gridAdd, gridRemove } from './loot.js';
 
 // ---------- física comum ----------
 export function collide(W, p, R) {
@@ -97,13 +98,15 @@ export class Combate {
     const P = this.trLines.geometry.attributes.position.array; P.set([a.x, a.y, a.z, b.x, b.y, b.z], i * 6); t.life = 0.07;
     this.trLines.geometry.attributes.position.needsUpdate = true;
   }
-  // munição solta nos bolsos (abre caixas da mochila quando precisa)
-  reserva(cal) { const pl = this.player; return (pl.bolso[cal] || 0) + this.loot.inv.filter(i => i.id === cal).reduce((s, i) => s + i.n, 0) * CAIXA[cal]; }
+  // munição carregada: cartuchos soltos + caixas fechadas (bolsos, colete, mochila)
+  reserva(cal) { return this.loot.count(SOLTA[cal]) + this.loot.count(cal) * CAIXA[cal]; }
+  // tira cartuchos soltos primeiro; sem eles, abre uma caixa e o que sobra fica solto onde ela estava
   tirar(cal, n) {
-    const pl = this.player; let got = 0;
+    const L = this.loot, k = SOLTA[cal]; let got = n - L.take(k, n);
     while (got < n) {
-      if (!pl.bolso[cal]) { const box = this.loot.inv.find(i => i.id === cal); if (!box) break; if (--box.n <= 0) this.loot.inv.splice(this.loot.inv.indexOf(box), 1); pl.bolso[cal] = CAIXA[cal]; }
-      const k = Math.min(n - got, pl.bolso[cal]); pl.bolso[cal] -= k; got += k;
+      const box = L.find(cal); if (!box) break;
+      gridRemove(box.g, box.it); const m = Math.min(n - got, CAIXA[cal]); got += m;
+      if (CAIXA[cal] > m) { const r = mkItem(k, CAIXA[cal] - m); if (gridAdd(box.g, r)) L.carryAdd(r); }
     }
     return got;
   }
@@ -130,7 +133,7 @@ export class Combate {
     const pl = this.player; if (pl.dead || pl.acao) return false;
     const USO = { bandagem: 2.6, iodo: 1.6, tushonka: 2.2, kasha: 2.2, racao: 2.6, pao: 1.6 };
     if (!USO[id]) return false;
-    if (!this.loot.inv.find(i => i.id === id)) { this.ev('aviso', 'Você não tem isso.'); return false; }
+    if (!this.loot.count(id)) { this.ev('aviso', 'Você não tem isso.'); return false; }
     if (id === 'bandagem' && !pl.sangra) { this.ev('aviso', 'Não há sangramento.'); return false; }
     pl.acao = { tipo: 'usar', item: id, t: USO[id], total: USO[id] }; this.ev('usar', id); return true;
   }
@@ -140,8 +143,7 @@ export class Combate {
     else if (ac.tipo === 'destravar' && a) { a.travada = false; this.ev('aviso', 'Arma destravada.'); }
     else if (ac.tipo === 'conferir' && a) { a.sabe = estimativa(a.mag, ARMAS[pl.slot].cap); this.ev('pente', a.sabe); }
     else if (ac.tipo === 'usar') {
-      const it = this.loot.inv.find(i => i.id === ac.item); if (!it) return;
-      if (--it.n <= 0) this.loot.inv.splice(this.loot.inv.indexOf(it), 1);
+      if (this.loot.take(ac.item, 1)) return;
       if (ac.item === 'bandagem') { pl.sangra = 0; pl.hp = Math.min(100, pl.hp + 4); this.ev('aviso', 'Sangramento estancado.'); }
       else { const cura = { iodo: 12, tushonka: 8, kasha: 7, racao: 15, pao: 5 }[ac.item]; pl.cura += cura; this.ev('aviso', ac.item === 'iodo' ? 'Ferida desinfetada.' : 'Você come depressa, de pé.'); }
       this.ev('inv');

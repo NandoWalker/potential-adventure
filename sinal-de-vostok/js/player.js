@@ -94,8 +94,8 @@ export class Player {
   }
   novaVida() {
     this.hp = 100; this.sangra = 0; this.cura = 0; this.dead = false; this.morteT = 0; this.psi = 0; this.dorT = 0; this.flashDano = 0;
-    this.armas = { pm: { mag: 8, travada: false, desgaste: 0.15, sabe: 'cheio' }, akm: null };
-    this.slot = null; this.empunhar = 0; this.acao = null; this.mirando = 0; this.recuo = 0; this.bolso = { m918: 16, municao: 0 };
+    this.armas = { pm: null, akm: null };   // estado das armas equipadas (vem do inventário)
+    this.slot = null; this.empunhar = 0; this.acao = null; this.mirando = 0; this.recuo = 0; this.carga = 0;
     if (this.A) { this.A.morte.stop(); this.A.morte.play(); this.A.morte.setEffectiveWeight(0); this.w.morte = 0; }
   }
   dano(d, sangra) {
@@ -123,8 +123,9 @@ export class Player {
     this.psi = Math.max(0, this.psi - dt * 0.35); this.flashDano = Math.max(0, this.flashDano - dt * 2.5); this.dorT = Math.max(0, this.dorT - dt);
     this.empunhar = Math.max(0, this.empunhar - dt);
     const mirar = !this.dead && !!this.slot && !this.acao && (inp.mira || !!inp.forcaMira);
-    if (inp.run && wl && this.crouch) this.crouch = false; // correr levanta
-    const top = (this.crouch ? VCROUCH : inp.run && !mirar ? VRUN : VWALK) * (mirar ? 0.6 : 1) * (this.acao ? 0.55 : 1) * (this.hp < 30 ? 0.8 : 1);
+    if (inp.run && wl && this.crouch && this.carga < 2) this.crouch = false; // correr levanta
+    // carga: sobrecarregado não corre e anda 20% mais devagar; crítico anda pela metade
+    const top = (this.crouch ? VCROUCH : inp.run && !mirar && this.carga < 2 ? VRUN : VWALK) * (this.carga === 2 ? 0.8 : this.carga === 3 ? 0.5 : 1) * (mirar ? 0.6 : 1) * (this.acao ? 0.55 : 1) * (this.hp < 30 ? 0.8 : 1);
     // inércia: arranca e freia com suavidade, mais pesado na corrida
     const acc = wl ? (inp.run ? 5 : 7) : 9;
     const k = 1 - Math.exp(-acc * dt);

@@ -4,9 +4,9 @@ import { store, clamp, lerp } from './lib.js';
 import { buildWorld } from './world.js';
 import { Atmos } from './atmos.js';
 import { Player } from './player.js';
-import { Loot, ITENS, KINDS, NOTAS } from './loot.js';
+import { Loot, ITENS, KINDS, NOTAS, gridAdd } from './loot.js';
+import { makeInv } from './inv.js';
 import { Sound } from './audio.js';
-import { icon } from './icons.js';
 import { GLTFLoader } from './vendor/jsm/loaders/GLTFLoader.js';
 import { Combate, ARMAS, CAL, blockT } from './combat.js';
 import { Aliens } from './aliens.js';
@@ -60,9 +60,11 @@ addEventListener('keydown', e => {
   if (e.code === 'Tab') e.preventDefault();
   if (e.repeat) { keys.add(e.code); return; }
   keys.add(e.code);
-  if (e.code === 'Escape') { if (!$('#note').hidden) $('#note').hidden = true; else if (!$('#inv').hidden) toggleInv(false); else if (loot.open) { loot.close(); renderLoot(); } else setPaused(!paused); return; }
+  if (e.code === 'Escape') { if (!$('#note').hidden) $('#note').hidden = true; else if (INV.open) fecharInv(); else setPaused(!paused); return; }
   if (paused || player.dead) return;
-  if (!$('#note').hidden) { if (e.code === 'KeyE' || e.code === 'Enter') $('#note').hidden = true; return; }
+  if (!$('#note').hidden) { if (e.code === 'KeyF' || e.code === 'Enter') $('#note').hidden = true; return; }
+  // com o inventário aberto, só Tab/F fecham (R gira o item arrastado)
+  if (INV.open) { if (e.code === 'Tab' || e.code === 'KeyF') fecharInv(); return; }
   if (e.code === 'Space') { e.preventDefault(); setTatico(!tatico); return; }
   // na pausa tática, as ações viram ordens que correm quando o tempo volta
   const ordem = o => { combate.ordem.push(o); renderOrdens(); };
@@ -75,13 +77,10 @@ addEventListener('keydown', e => {
   }
   if (tatico) return;
   switch (e.code) {
-    case 'KeyE': if (loot.open) loot.close(); else { const L = loot.near(player.pos, player.interior); if (L) { loot.start(L); sound.rustle(); } } renderLoot(); break;
-    case 'KeyF': if (loot.open) takeAll(); break;
-    case 'Tab': toggleInv(); break;
+    case 'KeyF': { const L = loot.near(player.pos, player.interior); if (L) { loot.start(L); sound.rustle(); abrirInv(L); } break; }
+    case 'Tab': abrirInv(null); break;
     case 'KeyC': player.toggleCrouch(); break;
     case 'KeyL': player.toggleLamp(); sound.click(player.lampOn); seen.lamp = true; break;
-    case 'KeyZ': cam.userData.azT += Math.PI / 2; break;
-    case 'KeyX': cam.userData.azT -= Math.PI / 2; break;
     case 'KeyP': atmos.cycleWeather(); toast('Tempo: ' + atmos.label); break;
   }
 });
@@ -104,60 +103,30 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 function toast(msg, cls = '') { const d = document.createElement('div'); d.textContent = msg; if (cls) d.className = cls; $('#toast').appendChild(d); setTimeout(() => d.remove(), 2600); while ($('#toast').children.length > 4) $('#toast').firstChild.remove(); }
 const kg = v => v.toFixed(1).replace('.', ',');
 let tmax = 1;
-const seenRows = new WeakSet();
-const sub = d => d.raro ? 'não é deste mundo' : d.nota ? 'papel dobrado' : '';
-function row(it, i, cls = '') {
-  const d = ITENS[it.id], li = document.createElement('li'); li.dataset.i = i;
-  li.innerHTML = `<i class="ic">${icon(it.id)}</i><span class="nm"></span><small>${kg(d.p * (it.n || 1))} kg</small>`;
-  li.querySelector('.nm').textContent = d.n + (it.n > 1 ? ` ×${it.n}` : '');
-  li.className = [cls, d.raro ? 'raro' : '', d.nota ? 'nota' : ''].join(' ').trim(); if (sub(d)) li.title = sub(d);
-  return li;
+// inventário em grade (tela cheia): o mundo continua correndo
+const INV = makeInv(loot, {
+  cond: () => `Vida <b>${Math.round(Math.max(0, player.hp))}</b>${player.sangra ? ` · <span class="sg">sangrando${player.sangra > 1 ? ' ×' + player.sangra : ''}</span>` : ''}${player.cura > 0.5 ? ' · recuperando' : ''}`,
+  change: () => { syncArmas(); renderHud(); },
+  use: k => { if (tatico) { combate.ordem.push({ tipo: 'usar', item: k }); renderOrdens(); } else if (combate.usar(k)) fecharInv(); },
+  read: n => { $('#nt').textContent = NOTAS[n]; $('#note').hidden = false; },
+  drop: (f, detach) => { detach(); largar(f.it); return true; },
+  sound: ok => { if (ok) sound.click(false); },
+  toast: m => toast(m),
+});
+$('#inv-x').addEventListener('click', fecharInv);
+function abrirInv(L) { mouseL = mouseR = false; INV.show(L); seen.loot = true; }
+function fecharInv() { INV.hide(); loot.close(); syncArmas(); renderHud(); }
+// largar no chão: junta num monte perto dos pés
+function largar(it) {
+  let L = W.loot.find(l => l.kind === 'chao' && !l.vazio && l.inside === player.interior && Math.hypot(l.x - player.pos.x, l.z - player.pos.z) < 1.2);
+  if (!L || gridAdd(L.grid, it)) loot.pile('chao', player.pos, player.interior, [it]);   // o que não coube vai num monte novo
 }
-function renderLoot() {
-  const L = loot.open, el = $('#loot');
-  if (!L) { el.hidden = true; panelAt = null; return; }
-  if (el.hidden) { el.hidden = false; panelAt = null; }
-  $('#lt').textContent = KINDS[L.kind].n; $('#ln').textContent = `ОСМОТР · ${String(L.id + 1).padStart(3, '0')}`;
-  $('#ls').textContent = loot.timer > 0 ? 'vasculhando…' : L.items.length ? `${L.items.length} ${L.items.length > 1 ? 'itens' : 'item'}` : 'vazio';
-  const ul = $('#ll'); ul.innerHTML = '';
-  L.items.forEach((it, i) => {
-    if (i >= L.shown) return;
-    const fresh = !seenRows.has(it); seenRows.add(it);
-    ul.appendChild(row(it, i, fresh ? 'new' : ''));
-  });
-  if (loot.timer > 0) { const li = document.createElement('li'); li.className = 'unk busca'; li.innerHTML = '<i class="ic"></i><span class="nm"></span>'; ul.appendChild(li); }
-  else if (!L.items.length) { const li = document.createElement('li'); li.className = 'unk'; li.innerHTML = '<i class="ic"></i><span class="nm">Nada de útil.</span>'; ul.appendChild(li); }
-  $('#lall').disabled = !L.shown;
+// as armas equipadas no inventário são as que o personagem pode sacar
+function syncArmas() {
+  player.armas.pm = loot.eq.sec ? loot.eq.sec.a : null; player.armas.akm = loot.eq.prim ? loot.eq.prim.a : null;
+  if (player.slot && !player.armas[player.slot]) { player.slot = null; player.acao = null; }
+  player.carga = loot.band();
 }
-// pegar: a linha desliza para fora antes de sumir
-$('#ll').addEventListener('click', e => { const li = e.target.closest('li[data-i]'); if (!li || li.classList.contains('out')) return; li.classList.add('out'); setTimeout(() => { result(loot.take(+li.dataset.i)); renderLoot(); renderInv(); }, 140); });
-$('#lall').addEventListener('click', takeAll);
-function takeAll() { const rows = $('#ll').querySelectorAll('li[data-i]'); rows.forEach((li, k) => { li.style.transitionDelay = `${k * 30}ms`; li.classList.add('out'); }); setTimeout(() => { result(loot.takeAll()); renderLoot(); renderInv(); }, rows.length ? 140 + rows.length * 30 : 0); }
-function result(r) { if (r === 'cheia') toast('A mochila não aguenta mais peso.', 'mau'); else { sound.click(r === 'raro'); if (r === 'raro') toast('Isto não é deste mundo.', 'raro'); } }
-function toggleInv(v) { const el = $('#inv'); el.hidden = v === undefined ? !el.hidden : !v; renderInv(); }
-function renderInv() {
-  const w = loot.weight();
-  $('#iw').textContent = `${kg(w)} / ${loot.cap} kg · ${loot.value()} ₽`;
-  $('#peso').textContent = `Mochila ${kg(w)} / ${loot.cap} kg`;
-  if ($('#inv').hidden) return;
-  $('#icap').style.width = `${Math.min(100, w / loot.cap * 100)}%`; $('#inv .cap').classList.toggle('cheia', w > loot.cap * 0.9);
-  const g = $('#il'); g.innerHTML = '';
-  loot.inv.forEach((it, i) => {
-    const d = ITENS[it.id], t = document.createElement('div'); t.dataset.i = i;
-    t.className = 'tile' + (d.raro ? ' raro' : '') + (d.nota ? ' nota' : ''); t.innerHTML = icon(it.id) + (it.n > 1 ? `<b>${it.n}</b>` : '');
-    g.appendChild(t);
-  });
-  for (let k = loot.inv.length; k < Math.max(15, Math.ceil(loot.inv.length / 5) * 5); k++) { const t = document.createElement('div'); t.className = 'tile vazio'; g.appendChild(t); }
-  $('#idet').innerHTML = loot.inv.length ? 'Passe o mouse num item.' : 'Vazia.';
-}
-$('#il').addEventListener('pointerover', e => { const t = e.target.closest('[data-i]'); if (!t) return; const it = loot.inv[+t.dataset.i]; if (!it) return; const d = ITENS[it.id];
-  const USA = { bandagem: 'estanca sangramento', iodo: 'cura devagar', tushonka: 'comer', kasha: 'comer', racao: 'comer', pao: 'comer' };
-  $('#idet').innerHTML = `<b></b>${kg(d.p * it.n)} kg${d.v ? ` · ≈ ${d.v * it.n} ₽` : ''}${d.nota ? ' · clique para ler' : ''}${USA[it.id] ? ' · clique: ' + USA[it.id] : ''}${CAL[it.id] ? ` · ${it.n * (it.id === 'm918' ? 16 : 20)} balas` : ''}${sub(d) && !d.nota ? ' · ' + sub(d) : ''}`; $('#idet b').textContent = d.n + (it.n > 1 ? ` ×${it.n}` : ''); });
-$('#il').addEventListener('click', e => { const li = e.target.closest('[data-i]'); if (!li) return; const it = loot.inv[+li.dataset.i]; if (!it) return;
-  if (it.nota !== undefined) { $('#nt').textContent = NOTAS[it.nota]; $('#note').hidden = false; }
-  else if (tatico) { combate.ordem.push({ tipo: 'usar', item: it.id }); renderOrdens(); }
-  else combate.usar(it.id); });
-$('#il').addEventListener('contextmenu', e => { e.preventDefault(); const li = e.target.closest('[data-i]'); if (!li) return; loot.drop(+li.dataset.i); renderInv(); });
 $('#nclose').addEventListener('click', () => { $('#note').hidden = true; });
 
 function setPaused(v) {
@@ -184,7 +153,9 @@ function frustum() {
 }
 addEventListener('resize', resize);
 function updateCamera(dt) {
-  const u = cam.userData; u.az = lerp(u.az, u.azT, Math.min(1, dt * 7));
+  const u = cam.userData;
+  if (!paused && !INV.open) u.azT += ((keys.has('KeyE') ? 1 : 0) - (keys.has('KeyQ') ? 1 : 0)) * 1.9 * dt;   // segurar Q/E gira o mundo
+  u.az = lerp(u.az, u.azT, Math.min(1, dt * 9));
   zoom = lerp(zoom, zoomT, Math.min(1, dt * 8));
   // antecipa um pouco para onde o personagem anda
   look.set(player.vel.x * 0.32, 0, player.vel.z * 0.32); lookS.lerp(look, 1 - Math.exp(-2.5 * dt));
@@ -234,22 +205,9 @@ function prompt(L, html, prog = 0) {
   pr.style.transform = `translate(${Math.round(x - 16)}px, ${Math.round(y - 15)}px)`;
   $('#pring').style.strokeDashoffset = (94.25 * (1 - prog)).toFixed(1);
 }
-let panelAt = null;
-function anchorPanel(L, dt) {
-  const el = $('#loot'), w = el.offsetWidth, h = el.offsetHeight, [x, y] = toScreen(L, 0.8);
-  let tx = x + 70; if (tx + w > innerWidth - 12) tx = x - 70 - w;
-  tx = clamp(tx, 12, innerWidth - w - 12); const ty = clamp(y - h * 0.45, 12, innerHeight - h - 12);
-  if (!panelAt) panelAt = [tx, ty]; else { const k = 1 - Math.exp(-10 * dt); panelAt[0] += (tx - panelAt[0]) * k; panelAt[1] += (ty - panelAt[1]) * k; }
-  el.style.transform = `translate(${Math.round(panelAt[0])}px, ${Math.round(panelAt[1])}px)`;
-}
 
 // ---------- combate: eventos, pausa tática, morte ----------
 const dist = (x, z) => Math.hypot(x - player.pos.x, z - player.pos.z);
-loot.onTake = (it, check) => {
-  if (it.id !== 'akm' || player.armas.akm) return false;
-  if (!check) { player.armas.akm = { mag: 12 + Math.floor(Math.random() * 18), travada: false, desgaste: 0.35, sabe: '?' }; toast('AKM no ombro. [2] empunha.', 'raro'); renderHud(); }
-  return true;
-};
 combate.onEvent = (tp, d) => {
   if (tp === 'tiro') { sound.tiro(d.id); aliens.ouvir(d.x, d.z, d.r); }
   else if (tp === 'seco') sound.seco();
@@ -259,7 +217,7 @@ combate.onEvent = (tp, d) => {
   else if (tp === 'acerto') { sound.acerto(d.cab); if (d.cab) toast('Na cabeça.'); }
   else if (tp === 'aviso') toast(d);
   else if (tp === 'pente') toast('Pente: ' + d + '.');
-  else if (tp === 'inv') renderInv();
+  else if (tp === 'inv') INV.render();
   else if (tp === 'saque') sound.click(false);
   renderHud();
 };
@@ -315,7 +273,8 @@ function renderHud() {
   $('#anome').textContent = player.slot ? ARMAS[player.slot].n : 'Desarmado';
   const pe = $('#apente'); pe.classList.toggle('trav', !!(a && a.travada));
   pe.textContent = !a ? (player.armas.akm ? '[1] pistola · [2] AKM' : '[1] saca a pistola') : a.travada ? 'travada — [R]' : `pente: ${a.sabe || '?'}`;
-  $('#ares').textContent = a ? `${combate.reserva(ARMAS[player.slot].cal)} balas ${CAL[ARMAS[player.slot].cal]} na mochila` : '';
+  $('#ares').textContent = a ? `${combate.reserva(ARMAS[player.slot].cal)} balas ${CAL[ARMAS[player.slot].cal]} com você` : '';
+  $('#peso').textContent = `Carga ${kg(loot.weight())} / ${loot.cap} kg${['', ' · pesado', ' · sobrecarregado', ' · crítico'][player.carga]}`;
   document.body.classList.toggle('armado', !!player.slot && !paused);
 }
 let beat = 0, mortoT = 0;
@@ -325,14 +284,13 @@ function morte(dt) {
   if (mortoT > 2.4 && $('#morte').hidden) {
     $('#morte').hidden = false; setTatico(false); combate.ordem.length = 0;
     // o que carregava fica no chão, num monte que dá para revistar depois
-    const items = loot.inv.flatMap(it => it.nota !== undefined ? [{ id: it.id, nota: it.nota }] : Array.from({ length: it.n }, () => ({ id: it.id })));
-    if (player.armas.akm) items.push({ id: 'akm' });
-    if (items.length) W.loot.push({ id: W.loot.length, kind: 'restos', x: player.pos.x, z: player.pos.z, y: player.pos.y, inside: player.interior, searched: false, items, shown: 0 });
-    loot.inv = []; loot.close(); renderLoot(); renderInv();
+    fecharInv(); const items = loot.dump();
+    if (items.length) loot.pile('restos', player.pos, player.interior, items);
+    syncArmas();
   }
 }
 $('#bvolta').addEventListener('click', () => {
-  $('#morte').hidden = true; player.novaVida(); player.pos.set(START[0], W.height(...START), START[1]); camT.copy(player.pos); aliens.reset(); renderHud(); cv.focus();
+  $('#morte').hidden = true; player.novaVida(); loot.kit(); syncArmas(); player.pos.set(START[0], W.height(...START), START[1]); camT.copy(player.pos); aliens.reset(); renderHud(); cv.focus();
 });
 
 // ---------- dicas ----------
@@ -344,14 +302,14 @@ function hints() {
   if (seen.move && !player.slot && !seen.arma) out.push('<span><kbd>1</kbd> saca a pistola · botão direito mira · <kbd>Espaço</kbd> pausa tática</span>');
   if (player.slot) seen.arma = true;
   if (atmos.night > 0.6 && !player.lampOn && !seen.lamp) out.push('<span><kbd>L</kbd> liga a lanterna</span>');
-  if (!seen.loot && loot.inv.length === 0 && started) out.push('<span>Procure armários, caixotes e porta-malas. <kbd>E</kbd> vasculha.</span>');
+  if (!seen.loot && started) out.push('<span>Procure armários, caixotes e porta-malas. <kbd>F</kbd> vasculha · <kbd>Tab</kbd> inventário</span>');
   const h = out.join(''); if ($('#hint').innerHTML !== h) $('#hint').innerHTML = h;
 }
 
 // ---------- laço ----------
 const clock = new THREE.Clock(); let t = 0, hudT = 0, saveT = 0, lastLoot = null;
 function surface() { if (player.interior >= 0) return 'madeira'; return W.zonaAt(player.pos.x, player.pos.z) === 'Estrada de Vostok' ? 'asfalto' : 'terra'; }
-player.onStep = (run, quiet) => { sound.step(run, surface(), quiet); aliens.ouvir(player.pos.x, player.pos.z, run ? 9 : quiet ? 1.5 : 4); };
+player.onStep = (run, quiet) => { sound.step(run, surface(), quiet); aliens.ouvir(player.pos.x, player.pos.z, (run ? 9 : quiet ? 1.5 : 4) * (player.carga >= 1 ? 1.25 : 1)); };
 function frame() {
   const dt = Math.min(0.05, clock.getDelta()); t += dt;
   const sdt = paused || tatico ? 0 : dt;   // pausa tática: o mundo para, a câmera não
@@ -360,28 +318,25 @@ function frame() {
     const inp = { f: (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0), r: (k('KeyD') || k('ArrowRight') ? 1 : 0) - (k('KeyA') || k('ArrowLeft') ? 1 : 0), run: k('ShiftLeft') || k('ShiftRight'), aim: null };
     if (inp.f || inp.r) seen.move = true;
     if (mouse) { ndc.set(mouse[0] / innerWidth * 2 - 1, -(mouse[1] / innerHeight) * 2 + 1); ray.setFromCamera(ndc, cam); plane.constant = -(player.pos.y + 1); if (ray.ray.intersectPlane(plane, aim)) inp.aim = aim; }
-    if (tatico || player.dead) { inp.f = inp.r = 0; inp.run = false; }
-    inp.mira = mouseR && !tatico; inp.fogo = mouseL && !tatico && !loot.open; inp.aimPt = inp.aim;
+    if (tatico || player.dead || INV.open) { inp.f = inp.r = 0; inp.run = false; }
+    inp.mira = mouseR && !tatico && !INV.open; inp.fogo = mouseL && !tatico && !INV.open; inp.aimPt = inp.aim;
     if (inp.fogo && player.slot && !inp.mira) inp.mira = true;   // atirar sem mirar: levanta a arma e atira (pior)
-    player.busy = loot.searching ? 1 : 0; player.target = loot.open;
+    player.busy = loot.open ? 1 : 0; player.target = loot.open;
     if (sdt > 0) { const n0 = combate.ordem.length; combate.update(sdt, inp); if (n0 !== combate.ordem.length) renderOrdens(); }
     player.update(sdt, inp, cam, t);
     aliens.update(sdt, player, atmos.night);
     morte(dt);
     if (sdt > 0 && player.hp < 30 && !player.dead) { beat -= sdt; if (beat < 0) { beat = 0.85; sound.coracao(); } }
-    if (loot.update(sdt, player.pos)) { renderLoot(); if (loot.open) sound.rustle(); }
-    let prog = 0;
-    if (loot.open && loot.timer > 0) { if (loot.timer > tmax || lastLoot !== loot.open) tmax = loot.timer; prog = 1 - loot.timer / tmax; } else if (loot.open) prog = 1;
-    $('#lb').style.width = `${prog * 100}%`;
-    lastLoot = loot.open; if (loot.open) seen.loot = true;
-    const near = loot.open ? null : loot.near(player.pos, player.interior);
-    const tgt = near || (loot.open && loot.timer > 0 ? loot.open : null);
+    { const L0 = loot.open, h0 = L0 ? loot.hiddenLeft(L0) : 0;
+      if (loot.update(sdt, player.pos, player.carga >= 3 ? 0.6 : 1)) { if (L0 && !loot.open) INV.hide(); else { INV.render(); if (loot.hiddenLeft(L0) < h0) sound.rustle(); } } }
+    if (loot.open && loot.timer > 0) { if (loot.timer > tmax || lastLoot !== loot.open) tmax = loot.timer; const b = $('#inv-busca'); if (b) b.style.width = `${(1 - loot.timer / tmax) * 100}%`; }
+    lastLoot = loot.open;
+    const near = INV.open ? null : loot.near(player.pos, player.interior);
     if (player.acao) { const a = player.acao; prompt(player.pos, `<b>${ACAO[a.tipo] || USO[a.item] || 'comendo…'}</b>`, 1 - a.t / a.total); }
-    else prompt(player.dead ? null : tgt, near ? `<b>${near.searched ? 'abrir' : 'vasculhar'}</b> ${KINDS[near.kind].n}` : '<b>vasculhando…</b>', near ? 0 : prog);
-    if (loot.open) anchorPanel(loot.open, dt);
+    else prompt(player.dead ? null : near, near ? `<b>${near.searched ? 'abrir' : 'vasculhar'}</b> ${KINDS[near.kind].n}` : '', 0);
     player.ring.material.opacity = near ? 0.35 : 0;
     // mira: o círculo mostra a dispersão real
-    const mi = $('#mira'), arm = !!player.slot && !tatico && !player.dead && !!mouse;
+    const mi = $('#mira'), arm = !!player.slot && !tatico && !player.dead && !!mouse && !INV.open;
     mi.hidden = !arm;
     if (arm) { const def = ARMAS[player.slot], firme = clamp(player.mirando / 0.6, 0, 1), mov = clamp(player.speed / 2, 0, 1.6);
       const sp = def.disp * (1 + mov * 1.4) * (player.crouch ? 0.7 : 1) * lerp(2.2, 1, firme) * (1 + player.recuo * 6) * (1 + player.psi * 2);
@@ -398,7 +353,7 @@ function frame() {
     hudT = 0.2;
     $('#hora').textContent = atmos.clock(); $('#dia').textContent = `Dia ${atmos.day}`; $('#tempo').textContent = atmos.label;
     $('#zona').textContent = player.interior >= 0 ? interiorName() : W.zonaAt(player.pos.x, player.pos.z);
-    hints(); renderHud();
+    hints(); syncArmas(); renderHud();
     sound.update({ wind: W.windS.value, rain: atmos.mix[1], indoor: player.interior >= 0 ? 1 : 0, crashDist: Math.hypot(player.pos.x - W.crash.x, player.pos.z - W.crash.z), signal: atmos.signalNow || 0 });
   }
   saveT -= dt; if (saveT < 0) { saveT = 5; store.set('hora', +atmos.hour.toFixed(3)); store.set('tempo', atmos.weather); store.set('dia', atmos.day); store.set('zoom', +zoomT.toFixed(2)); }
@@ -409,9 +364,9 @@ function interiorName() { const z = W.zonaAt(player.pos.x, player.pos.z); return
 
 resize(); updateCamera(1); atmos.update(0.016, player.pos, cam, zoom, 0);
 renderer.compile(scene, cam);
-renderInv();
+syncArmas();
 $('#load').textContent = `Pronto. Qualidade ${QN[qk].toLowerCase()}.`; $('#bplay').disabled = false;
 requestAnimationFrame(frame);
 
 // para testes e depuração
-window.SV = { W, atmos, player, loot, combate, aliens, tatico: v => setTatico(v), cam, scene, renderer, setHour: h => { atmos.hour = h; }, tp: (x, z) => { player.pos.set(x, W.height(x, z), z); camT.copy(player.pos); }, weather: w => { atmos.setWeather(w); atmos.mix = { limpo: [0, 0, 0], nublado: [1, 0, 0.2], chuva: [1, 1, 0.45], neblina: [0.6, 0, 1] }[w].slice(); atmos.wet = w === 'chuva' ? 1 : 0; }, start: () => $('#bplay').click(), get zoom() { return zoomT; }, set zoom(v) { zoomT = zoom = v; } };
+window.SV = { W, atmos, player, loot, combate, aliens, INV, tatico: v => setTatico(v), cam, scene, renderer, setHour: h => { atmos.hour = h; }, tp: (x, z) => { player.pos.set(x, W.height(x, z), z); camT.copy(player.pos); }, weather: w => { atmos.setWeather(w); atmos.mix = { limpo: [0, 0, 0], nublado: [1, 0, 0.2], chuva: [1, 1, 0.45], neblina: [0.6, 0, 1] }[w].slice(); atmos.wet = w === 'chuva' ? 1 : 0; }, start: () => $('#bplay').click(), get zoom() { return zoomT; }, set zoom(v) { zoomT = zoom = v; } };
