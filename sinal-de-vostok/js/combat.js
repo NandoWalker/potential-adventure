@@ -9,7 +9,7 @@ const KINDS = {
   drone: { name: 'Gray', hp: 60, speed: 4.8, wander: 1.3, sight: 18, melee: true, dmg: 12 },
   atirador: { name: 'Gray atirador', hp: 45, speed: 3.4, wander: 1.1, sight: 20, melee: false, dmg: 9 },
 };
-const SPAWNS = [['drone', -26, 10], ['atirador', -34, 24], ['drone', 27, -27], ['atirador', 34, -14], ['drone', 2, 32]];
+const SPAWNS = [['drone', -26, 10], ['atirador', -34, 24], ['drone', 27, -27], ['atirador', 34, -14], ['drone', -14, 33]];
 const rnd = (a, b) => a + Math.random() * (b - a);
 const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
@@ -109,11 +109,13 @@ export function createCombat(c) {
     if (save.hp <= 0) die();
   }
   function die() {
-    S.dead = true; S.fireDown = false; queue = []; if (S.tactical) toggleTactical(); document.getElementById('dead').classList.add('on');
-    for (const k of Object.keys(save.inv)) if (k !== 'Rublos') delete save.inv[k]; save.inv['Rublos'] = Math.floor((save.inv['Rublos'] || 0) / 2); save.weapons = { pistol: 1, shotgun: 0 }; save.mag = { pistol: 0, shotgun: 0 }; save.wi = 'pistol'; c.persist(); c.renderInv();
+    S.dead = true; S.fireDown = false; queue = []; if (S.tactical) toggleTactical(); document.getElementById('dead').classList.add('on'); loseLoot();
+  }
+  function loseLoot() {
+    for (const k of Object.keys(save.inv)) if (k !== 'Rublos') delete save.inv[k]; save.inv['Rublos'] = Math.floor((save.inv['Rublos'] || 0) / 2); save.weapons = { pistol: 1, shotgun: 0 }; save.mag = { pistol: 8, shotgun: 0 }; save.wi = 'pistol'; save.inv['Cartuchos 7,62'] = 8; save.inv['Ataduras'] = 1; bleed = false; c.persist(); c.renderInv();
   }
   function respawn() {
-    S.dead = false; save.hp = 100; bleed = false; save.inv['Cartuchos 7,62'] = 8; save.inv['Ataduras'] = 1; save.mag.pistol = 8; player.position.set(3.2, 0, 7.4); spawnAll(); document.getElementById('dead').classList.remove('on'); c.persist(); c.renderInv(); c.log('Você acorda junto à fogueira. Perdeu o que carregava.');
+    S.dead = false; save.hp = 60; bleed = false; document.getElementById('dead').classList.remove('on'); c.persist(); c.renderInv(); c.onRespawn();
   }
   document.getElementById('revive').onclick = respawn;
   function toggleTactical() {
@@ -196,6 +198,6 @@ export function createCombat(c) {
     document.getElementById('tactn').textContent = queue.length;
   }
   spawnAll();
-  Object.assign(S, { heal: n => { save.hp = Math.min(100, save.hp + n); }, update, click, swap, startReload, bandage, toggleTactical, respawn, release: () => { S.fireDown = false; }, hurt, hitscan, killEnemy });
+  Object.assign(S, { weapon: () => WEAPONS[save.wi], loseLoot, spawnAll, clearBolts: () => { for (const b of S.bolts) scene.remove(b.m); S.bolts.length = 0; queue = []; S.fireDown = false; }, heal: n => { save.hp = Math.min(100, save.hp + n); }, update, click, swap, startReload, bandage, toggleTactical, respawn, release: () => { S.fireDown = false; }, hurt, hitscan, killEnemy });
   return S;
 }

@@ -40,7 +40,7 @@ export function buildWorld(scene, saved) {
   const R = rng(1994);
   const addCircle = (x, z, r) => W.colliders.push({ t: 'c', x, z, r });
   const addBox = (x, z, hw, hd, rot) => W.colliders.push({ t: 'b', x, z, hw, hd, rot });
-  const avoid = []; // zonas livres de árvores: [x, z, r]
+  const avoid = [[10, 40, 7], [41, 2, 7], [-38, -14, 7]]; // zonas livres de árvores: [x, z, r] (as três primeiras são saídas de extração)
 
   // terreno
   {

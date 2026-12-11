@@ -70,6 +70,11 @@ body.tactical #c { filter: saturate(.7) brightness(.92); }
 #basebody .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; } .card { border: 1px solid #2c2f2a; padding: 10px; background: #151814; } .card h4 { margin: 0 0 4px; color: var(--amb); font-weight: 600; } .card h4 i { color: var(--teal); font-size: 11px; font-style: normal; } .card p { margin: 4px 0; font-size: 13px; } .mut { color: var(--mut); } .ok { color: #9fd08a; } .no { color: #d27a66; }
 #basebody .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } #basebody ul { list-style: none; margin: 0; padding: 0; } #basebody li { display: flex; gap: 8px; align-items: center; padding: 3px 0; border-bottom: 1px solid #22251f; } #basebody li span { flex: 1; } #basebody li button { padding: 0 8px; }
 #inv li.use { cursor: pointer; } #inv li.use:hover { background: #1c2019; color: #f1dca2; }
+#rtimer { top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); font-size: 22px; letter-spacing: .15em; } #rtimer.low { color: #e86a5a; }
+#rexits { top: 50px; left: 50%; transform: translateX(-50%); text-align: center; font-size: 12.5px; color: #cfe8d0; } #rexits small { color: var(--mut); letter-spacing: .12em; display: block; } #rexits b { color: #9fd08a; font-weight: 600; }
+#rextract { left: 50%; bottom: 22%; transform: translateX(-50%); background: rgba(10,12,12,.75); border: 1px solid #3a5a3a; padding: 7px 16px; overflow: hidden; } #rextract i { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(120,220,120,.3); } #rextract span { position: relative; } .bad { color: #e86a5a; } .good { color: #9fd08a; }
+.panel { width: min(560px, 92vw); background: #101311; border: 1px solid #3a3d34; padding: 16px 20px; text-align: left; } .panel h2 { margin: 0 0 10px; letter-spacing: .2em; font-weight: 300; } .panel .card { border: 1px solid var(--amb); padding: 10px 12px; background: #151814; margin-bottom: 10px; } .panel .card h4 { margin: 0 0 4px; color: var(--amb); } .panel .card p { margin: 4px 0; font-size: 13px; } .mut { color: var(--mut); } #uazwarn { margin: 8px 0; padding-left: 18px; color: #e8b070; font-size: 13px; } #uazwarn:empty { display: none; }
+body.bunker #clock { display: none; } #uazp.on, #result.on { display: flex; z-index: 6; }
 </style>
 </head>
 <body>
@@ -82,6 +87,9 @@ body.tactical #c { filter: saturate(.7) brightness(.92); }
 <button id="invbtn">Mochila: <span id="invcount">vazia</span></button>
 <div id="inv"><h3>Mochila</h3><ul id="invlist"></ul></div>
 <div id="toast"></div>
+<div id="rtimer" class="hud" style="display:none"></div><div id="rexits" class="hud" style="display:none"></div><div id="rextract" class="hud" style="display:none"></div>
+<div id="uazp" class="scr"><div class="panel"><h2>UAZ · Garagem</h2><div class="card sel"><h4>Lesnoye <span class="mut">· aldeia rural</span></h4><p id="uazdesc"></p><p class="mut">Duração: 15 min · Risco: baixo · Extração: 7 s numa saída</p></div><ul id="uazwarn"></ul><p class="mut" style="font-size:12px">Morrer ou deixar o tempo acabar: perde o que carrega. O que está no depósito fica seguro.</p><button class="big" id="uazgo">Partir</button> <button class="sm" id="uazno">Cancelar (F)</button></div></div>
+<div id="result" class="scr"><h2 id="rtitle" style="letter-spacing:.3em;font-weight:300;margin:0 0 10px"></h2><p id="rbody" style="color:var(--mut);max-width:520px;margin:0 20px 18px"></p><button class="big" id="rbtn">Voltar ao abrigo</button></div>
 <canvas id="radar" width="150" height="150" style="display:none"></canvas>
 <div id="basep" class="scr"><div id="basebody"></div></div>
 <div id="hurt"></div>
@@ -89,7 +97,7 @@ body.tactical #c { filter: saturate(.7) brightness(.92); }
 <div id="tact" class="hud"><b>PAUSA TÁTICA</b> · <span id="tactinfo">—</span><br><small>Clique: agendar disparo (<span id="tactn">0</span>/3) · Espaço: retomar e executar</small></div>
 <div id="dead" class="scr"><h2 style="letter-spacing:.3em;font-weight:300;margin:0 0 8px">VOCÊ CAIU</h2><p style="color:var(--mut);margin:0 0 18px">Perdeu o que carregava, menos metade dos rublos.</p><button class="big" id="revive">Levantar</button></div>
 <div id="pause" class="scr"><h2 style="letter-spacing:.3em;font-weight:300;margin:0 0 16px">PAUSA</h2><button class="big" id="resume">Continuar</button><div style="margin-top:14px"><button class="sm" id="mute">Som</button><button class="sm" id="newgame">Novo jogo</button></div></div>
-<div id="title" class="scr on"><h1>Sinal de <b>Vostok</b></h1><p>1994. A região foi isolada depois da chegada dos Grays. O mastro de rádio ainda emite um sinal que ninguém sabe explicar.<br><br>Etapa 3: acampamento. Junte materiais, construa na fogueira (F) e sobreviva aos Grays.</p><button class="big" id="start">Entrar</button><div class="foot">Jogo original, em desenvolvimento · Three.js (MIT)</div></div>
+<div id="title" class="scr on"><h1>Sinal de <b>Vostok</b></h1><p>1994. A região foi isolada depois da chegada dos Grays. O mastro de rádio ainda emite um sinal que ninguém sabe explicar.<br><br>Passo 1: o ciclo. Abrigo no bunker, UAZ, incursão em Lesnoye e extração. Morrer perde o que você carrega.</p><button class="big" id="start">Entrar</button><div class="foot">Jogo original, em desenvolvimento · Three.js (MIT)</div></div>
 <script type="module" src="js/main.js"></script>
 <script src="js/pwa.js" defer></script>
 </body>

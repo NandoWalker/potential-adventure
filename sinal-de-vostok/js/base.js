@@ -34,8 +34,8 @@ export function createBase(c) {
   const inv = save.inv, st = bs.store;
   const cnt = (n) => inv[n] || 0;
   function place(k) {
-    const d = MODS[k], g = model(k); g.position.set(d.at[0], c.hgt(d.at[0], d.at[1]), d.at[1]); g.rotation.y = d.rot; scene.add(g); B.meshes[k] = g;
-    world.colliders.push({ t: 'b', x: d.at[0], z: d.at[1], hw: k === 'radio' ? .7 : 1.2, hd: k === 'radio' ? .4 : .7, rot: d.rot, low: true });
+    const d = MODS[k], at = (c.at && c.at[k]) || d.at, g = model(k); g.position.set(at[0], c.hgt(at[0], at[1]), at[1]); g.rotation.y = d.rot; scene.add(g); B.meshes[k] = g;
+    world.colliders.push({ t: 'b', x: at[0], z: at[1], hw: k === 'radio' ? .7 : 1.2, hd: k === 'radio' ? .4 : .7, rot: d.rot, low: true });
   }
   for (const k of Object.keys(bs.mods)) if (bs.mods[k]) place(k);
   B.has = k => !!bs.mods[k]; B.dist = (x, z) => Math.hypot(x - 6, z - 10); B.near = (x, z) => Math.hypot(x - 6, z - 10) < 9;
