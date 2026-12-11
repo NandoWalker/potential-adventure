@@ -2,12 +2,14 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { buildWorld, hgt, rng, LIMIT } from './world.js';
 import { buildAtmos, periodo } from './atmos.js';
+import { createCombat } from './combat.js';
 
 const PFX = 'sinal-de-vostok.';
 const KEY = PFX + 'save', KEY_MUTE = PFX + 'mute';
 const $ = s => document.querySelector(s);
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
 const save = {}; Object.assign(save, load()); save.opened = save.opened || {}; save.inv = save.inv || {}; if (typeof save.hour !== 'number') save.hour = 16.6;
+if (!save.start2) { save.start2 = 1; save.inv['Cartuchos 7,62'] = (save.inv['Cartuchos 7,62'] || 0) + 16; save.inv['Ataduras'] = (save.inv['Ataduras'] || 0) + 2; }
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { } };
 
 // ---------- renderizador ----------
@@ -33,7 +35,7 @@ function limb(x, y, w, h, m) { const g = new THREE.Group(); g.position.set(x, y,
 const legL = limb(-.16, .82, .22, .82, pants), legR = limb(.16, .82, .22, .82, pants), armL = limb(-.39, 1.5, .17, .66, jacket), armR = limb(.39, 1.5, .17, .66, jacket);
 legL.add(part(new THREE.BoxGeometry(.24, .14, .36), boot, 0, -.84, .05)); legR.add(part(new THREE.BoxGeometry(.24, .14, .36), boot, 0, -.84, .05));
 const flash = new THREE.SpotLight(0xfff0cf, 0, 34, .5, .65, 1.6); flash.position.set(0, 1.5, .3); const ft = new THREE.Object3D(); ft.position.set(0, 1.0, 8); body.add(flash, ft); flash.target = ft;
-let ang = 0.6, walkT = 0, speedNow = 0;
+let ang = 0.6, walkT = 0;
 player.position.set(3.2, 0, 7.4);
 
 // ---------- entrada ----------
@@ -43,24 +45,17 @@ let started = false, paused = false, moveTarget = null, autoOpen = null, flashMa
 addEventListener('keydown', e => {
   if (!started) return; const k = e.code; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) e.preventDefault();
   if (keys[k]) return; keys[k] = true;
-  if (k === 'KeyE') interact(); if (k === 'KeyF') { flashMan = !(flashMan ?? atm.env.night > .45); toast(flashMan ? 'Lanterna ligada' : 'Lanterna desligada'); }
+  if (k === 'KeyE') interact(); if (k === 'KeyR') combat.startReload(); if (k === 'Digit1') combat.swap('pistol'); if (k === 'Digit2') combat.swap('shotgun'); if (k === 'KeyB') combat.bandage(); if (k === 'Space') combat.toggleTactical(); if (k === 'KeyF') { flashMan = !(flashMan ?? atm.env.night > .45); toast(flashMan ? 'Lanterna ligada' : 'Lanterna desligada'); }
   if (k === 'KeyT') { save.hour = (save.hour + 1) % 24; toast('Hora: ' + fmtHour(save.hour)); } if (k === 'KeyM') setMute(!muted);
   if (k === 'KeyH') $('#help').classList.toggle('hide'); if (k === 'KeyI') $('#inv').classList.toggle('open'); if (k === 'Escape') togglePause();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; combat.release(); });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
-canvas.addEventListener('pointerdown', e => { if (!started || paused) return; dragging = e.button === 2 || e.button === 1; dragMoved = 0; lastX = e.clientX; if (e.button === 0) clickMove(e); canvas.setPointerCapture(e.pointerId); });
-canvas.addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; if (dragging) { camYaw -= (e.clientX - lastX) * .006; lastX = e.clientX; } });
-canvas.addEventListener('pointerup', e => { dragging = false; });
+canvas.addEventListener('pointerdown', e => { if (!started || paused) return; dragging = e.button === 2 || e.button === 1; dragMoved = 0; lastX = e.clientX; if (e.button === 0) combat.click(); canvas.setPointerCapture(e.pointerId); });
+window.addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; if (dragging) { camYaw -= (e.clientX - lastX) * .006; lastX = e.clientX; } });
+canvas.addEventListener('pointerup', e => { dragging = false; if (e.button === 0) combat.release(); });
 canvas.addEventListener('wheel', e => { e.preventDefault(); camDistT = Math.max(24, Math.min(80, camDistT + Math.sign(e.deltaY) * 3)); }, { passive: false });
-const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
-function clickMove(e) {
-  const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
-  const hs = ray.intersectObjects(world.loot.filter(l => !l.opened).map(l => l.mesh), true);
-  if (hs.length) { const l = hs[0].object.userData.loot; if (l) { moveTarget = new THREE.Vector3(l.x, 0, l.z); autoOpen = l; return; } }
-  if (ray.ray.intersectPlane(plane, hit)) { moveTarget = hit.clone(); autoOpen = null; }
-}
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 1.1 ? 40 : 30; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
@@ -73,24 +68,26 @@ function collide(p, pr) {
   const r = Math.hypot(p.x, p.z); if (r > LIMIT) { p.x *= LIMIT / r; p.z *= LIMIT / r; }
 }
 
+let speedNow = 0;
+const combat = createCombat({ scene, camera, canvas, world, player, save, collide, hgt, log: h => log(h), toast: t => toast(t), burst: (...a) => burst(...a), persist, renderInv: () => renderInv(), mouse, getSpeed: () => speedNow });
 // ---------- itens e saque ----------
 const TABLE = {
-  crate: [['Lata de tushonka', 1, 2, 5], ['Chá em lata', 1, 2, 3], ['Pacote de macarrão', 1, 3, 3], ['Maço de fósforos', 1, 3, 4], ['Ataduras', 1, 2, 3], ['Rublos', 40, 220, 4], ['Cigarros', 3, 10, 2]],
+  crate: [['Lata de tushonka', 1, 2, 5], ['Chá em lata', 1, 2, 3], ['Pacote de macarrão', 1, 3, 3], ['Maço de fósforos', 1, 3, 4], ['Ataduras', 1, 2, 3], ['Rublos', 40, 220, 4], ['Cigarros', 3, 10, 2], ['Cartuchos 12', 2, 5, 2]],
   locker: [['Pilhas', 2, 4, 4], ['Cartuchos 7,62', 5, 20, 5], ['Peças de rádio', 1, 3, 4], ['Corda', 1, 1, 2], ['Lanterna a dínamo', 1, 1, 1], ['Rublos', 60, 300, 3]],
   barrel: [['Vodka', 1, 2, 5], ['Óleo de motor', 1, 1, 3], ['Chapa enferrujada', 1, 3, 3], ['Rublos', 20, 90, 2]],
-  duffel: [['Fita cassete', 1, 1, 3], ['Mapa rasgado', 1, 1, 2], ['Ataduras', 1, 2, 3], ['Cigarros', 3, 10, 2], ['Rublos', 100, 400, 3], ['Lata de tushonka', 1, 2, 3]],
+  duffel: [['Fita cassete', 1, 1, 3], ['Mapa rasgado', 1, 1, 2], ['Ataduras', 1, 2, 3], ['Cigarros', 3, 10, 2], ['Rublos', 100, 400, 3], ['Lata de tushonka', 1, 2, 3], ['Cartuchos 12', 2, 5, 2]],
   car: [['Peças de rádio', 1, 3, 3], ['Cartuchos 7,62', 8, 20, 3], ['Vodka', 1, 1, 2], ['Mapa rasgado', 1, 1, 2], ['Rublos', 150, 500, 3]],
 };
 function roll(l) {
   const R = rng(l.id * 7919 + 13), tb = TABLE[l.type] || TABLE.crate; const out = []; const n = 2 + Math.floor(R() * 2);
   for (let i = 0; i < n; i++) { const tot = tb.reduce((s, t) => s + t[3], 0); let r = R() * tot, it = tb[0]; for (const t of tb) { r -= t[3]; if (r <= 0) { it = t; break; } } const q = it[1] + Math.floor(R() * (it[2] - it[1] + 1)); const ex = out.find(o => o[0] === it[0]); if (ex) ex[1] += q; else out.push([it[0], q]); }
-  if (l.id === 10) out.push(['Fragmento cinzento', 1]); return out;
+  if (l.id === 10) out.push(['Fragmento cinzento', 1]); if (l.id === 7) out.push(['Espingarda', 1], ['Cartuchos 12', 8]); return out;
 }
 let nearest = null, opening = null;
-function interact() { if (!started || paused || opening) return; if (nearest && !nearest.opened) startOpen(nearest); }
+function interact() { if (!started || paused || opening || combat.dead || combat.tactical) return; if (nearest && !nearest.opened) startOpen(nearest); }
 function startOpen(l) { opening = { l, t: 0 }; moveTarget = null; sfx('open'); }
 function finishOpen(l) {
-  l.opened = true; save.opened[l.id] = 1; l.marker.visible = false; const items = roll(l);
+  l.opened = true; save.opened[l.id] = 1; l.marker.visible = false; const items = roll(l); if (items.some(i => i[0] === 'Espingarda')) { save.weapons.shotgun = 1; save.mag.shotgun = 0; log('<b>Nova arma:</b> espingarda (tecla 2)'); }
   for (const [n, q] of items) { save.inv[n] = (save.inv[n] || 0) + q; } persist(); sfx('loot');
   log(`<b>${l.name}</b>: ` + items.map(([n, q]) => (q > 1 ? q + '× ' : '') + n).join(', ')); renderInv();
 }
@@ -122,7 +119,7 @@ setMute(muted); $('#mute').onclick = () => setMute(!muted);
 function togglePause() { paused = !paused; $('#pause').classList.toggle('on', paused); if (AC) paused ? AC.suspend() : AC.resume(); }
 $('#resume').onclick = togglePause;
 $('#newgame').onclick = () => { if (!confirm('Apagar o progresso de Sinal de Vostok?')) return; try { Object.keys(localStorage).filter(k => k.startsWith(PFX) && k !== KEY_MUTE).forEach(k => localStorage.removeItem(k)); } catch (e) { } location.reload(); };
-$('#start').onclick = () => { started = true; $('#title').classList.add('gone'); initAudio(); if (AC && AC.state === 'suspended') AC.resume(); renderInv(); log('Você chegou a Vostok-12. O rádio do mastro ainda emite o sinal.'); setTimeout(() => $('#help').classList.add('hide'), 14000); };
+$('#start').onclick = () => { started = true; $('#title').classList.add('gone'); initAudio(); if (AC && AC.state === 'suspended') AC.resume(); renderInv(); log('Você chegou a Vostok-12. O rádio do mastro ainda emite o sinal. Há Grays por perto.'); setTimeout(() => $('#help').classList.add('hide'), 14000); };
 $('#invbtn').onclick = () => $('#inv').classList.toggle('open');
 document.addEventListener('visibilitychange', () => { if (document.hidden && started && !paused) togglePause(); });
 
@@ -130,16 +127,17 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 const clock = new THREE.Clock(); let T = 0, tSave = 0, stepAcc = 0; const fwd = new THREE.Vector3(), tmp = new THREE.Vector3(), camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(); camTarget.copy(player.position);
 const rayC = new THREE.Ray(), hitB = new THREE.Vector3(), HOUR_PER_SEC = 1 / 22;
 function frame() {
-  requestAnimationFrame(frame); let dt = Math.min(clock.getDelta(), .05); if (paused) { renderer.render(scene, camera); return; }
-  T += dt; if (started) save.hour = (save.hour + dt * HOUR_PER_SEC) % 24; else camYaw += dt * .05;
+  requestAnimationFrame(frame); const rdt = Math.min(clock.getDelta(), .05); let dt = combat.tactical ? 0 : rdt; if (paused) { renderer.render(scene, camera); return; }
+  T += dt; if (started) save.hour = (save.hour + dt * HOUR_PER_SEC) % 24; else camYaw += rdt * .05;
   // movimento
-  let ix = 0, iz = 0; if (started && !opening) { if (keys.KeyW || keys.ArrowUp) iz += 1; if (keys.KeyS || keys.ArrowDown) iz -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1; if (keys.KeyA || keys.ArrowLeft) ix -= 1; }
-  if (keys.KeyQ) camYaw += dt * 1.4; if (keys.KeyR) camYaw -= dt * 1.4;
+  let ix = 0, iz = 0; if (started && !opening && !combat.dead) { if (keys.KeyW || keys.ArrowUp) iz += 1; if (keys.KeyS || keys.ArrowDown) iz -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1; if (keys.KeyA || keys.ArrowLeft) ix -= 1; }
+  if (keys.KeyQ) camYaw += rdt * 1.4; if (keys.KeyC) camYaw -= rdt * 1.4;
   let mx = 0, mz = 0; const sy = Math.sin(camYaw), cy = Math.cos(camYaw);
   if (ix || iz) { moveTarget = null; autoOpen = null; const l = Math.hypot(ix, iz); ix /= l; iz /= l; mx = -sy * iz + cy * ix; mz = -cy * iz - sy * ix; }
   else if (moveTarget && started && !opening) { const dx = moveTarget.x - player.position.x, dz = moveTarget.z - player.position.z, d = Math.hypot(dx, dz); const stop = autoOpen ? 1.7 : .25; if (d < stop) { moveTarget = null; if (autoOpen) { const l = autoOpen; autoOpen = null; if (!l.opened) startOpen(l); } } else { mx = dx / d; mz = dz / d; } }
   const run = keys.ShiftLeft || keys.ShiftRight, sp = (run ? 7.2 : 4.4) * (mx || mz ? 1 : 0); speedNow += (sp - speedNow) * Math.min(1, dt * 10);
-  if (mx || mz) { player.position.x += mx * speedNow * dt; player.position.z += mz * speedNow * dt; const ta = Math.atan2(mx, mz); let da = ta - ang; da = Math.atan2(Math.sin(da), Math.cos(da)); ang += da * Math.min(1, dt * 12); }
+  if (mx || mz) { player.position.x += mx * speedNow * dt; player.position.z += mz * speedNow * dt; }
+  if (started && !combat.dead) { let da = combat.aimAng - ang; da = Math.atan2(Math.sin(da), Math.cos(da)); ang += da * Math.min(1, rdt * 16); }
   collide(player.position, .38); player.position.y = hgt(player.position.x, player.position.z); body.rotation.y = ang;
   // animação de caminhada
   const sw = Math.min(1, speedNow / 4.4); walkT += dt * speedNow * 2.1; const s = Math.sin(walkT) * .75 * sw; legL.rotation.x = s; legR.rotation.x = -s; armL.rotation.x = -s * .8; armR.rotation.x = s * .8;
@@ -151,20 +149,21 @@ function frame() {
   const pr = $('#prompt'); if (opening) { pr.className = 'on'; pr.innerHTML = '<i style="width:' + Math.min(100, opening.t / .9 * 100) + '%"></i><span>Revistando…</span>'; } else if (nearest) { pr.className = 'on'; pr.innerHTML = '<span><kbd>E</kbd> Revistar · ' + nearest.name + '</span>'; } else pr.className = '';
   for (const l of world.loot) if (!l.opened && !l.marker.userData.s) { l.marker.material.color.set(l === nearest ? 0xfff0b0 : 0xd9b25a); l.marker.scale.setScalar(l === nearest ? 1.5 : 1); }
   // câmera
-  camDist += (camDistT - camDist) * Math.min(1, dt * 6); camTarget.lerp(tmp.set(player.position.x, player.position.y + 1, player.position.z), Math.min(1, dt * 5));
+  camDist += (camDistT - camDist) * Math.min(1, rdt * 6); camTarget.lerp(tmp.set(player.position.x, player.position.y + 1, player.position.z), Math.min(1, rdt * 5));
   const pitch = .86; camPos.set(camTarget.x + Math.sin(camYaw) * Math.cos(pitch) * camDist, camTarget.y + Math.sin(pitch) * camDist, camTarget.z + Math.cos(camYaw) * Math.cos(pitch) * camDist);
   camera.position.copy(camPos); camera.lookAt(camTarget); camera.updateMatrixWorld();
   // atmosfera
   atm.update(save.hour, dt, camTarget); const night = atm.env.night; world.night = night; world.update(dt, T, night, atm.env);
   const flashOn = flashMan ?? night > .45; if (flashMan !== null && (flashMan === (night > .45))) flashMan = null;
-  flash.intensity += ((flashOn ? 130 : 0) - flash.intensity) * Math.min(1, dt * 8);
+  flash.intensity += ((flashOn ? 130 : 0) - flash.intensity) * Math.min(1, rdt * 8);
   if (windG) windG.gain.value = .3 + Math.sin(T * .3) * .08 + night * .08;
   // transparência de construções entre a câmera e o personagem
   const head = tmp.set(player.position.x, player.position.y + 1.4, player.position.z); const dist = camera.position.distanceTo(head); rayC.origin.copy(camera.position); rayC.direction.subVectors(head, camera.position).normalize();
   for (const f of world.facades) {
     const b = f.box.clone(); b.max.y += 1; const inside = b.containsPoint(player.position); const h = rayC.intersectBox(b, hitB); const tgt = (h && hitB.distanceTo(camera.position) < dist - .5 && !inside) ? .18 : 1;
-    const nf = f.f + (tgt - f.f) * Math.min(1, dt * 9); if (Math.abs(nf - f.f) > .002) { f.f = nf; for (const m of f.list) { const tr = nf < .99; if (m.transparent !== tr && !m.isMeshBasicMaterial) { m.transparent = tr; m.needsUpdate = true; } m.opacity = nf; m.depthWrite = nf > .5; } }
+    const nf = f.f + (tgt - f.f) * Math.min(1, rdt * 9); if (Math.abs(nf - f.f) > .002) { f.f = nf; for (const m of f.list) { const tr = nf < .99; if (m.transparent !== tr && !m.isMeshBasicMaterial) { m.transparent = tr; m.needsUpdate = true; } m.opacity = nf; m.depthWrite = nf > .5; } }
   }
+  combat.update(dt, rdt, T);
   // HUD
   const clk = $('#clock'); clk.textContent = fmtHour(save.hour) + ' · ' + periodo(save.hour);
   tSave += dt; if (tSave > 8 && started) { tSave = 0; persist(); }
@@ -172,4 +171,4 @@ function frame() {
 }
 renderInv(); frame(); persist();
 addEventListener('pagehide', persist);
-window.__vostok = { player, world, save, atm, camera, scene, renderer, setHour: h => { save.hour = h; }, start: () => $('#start').click(), THREE };
+window.__vostok = { combat, player, world, save, atm, camera, scene, renderer, setHour: h => { save.hour = h; }, start: () => $('#start').click(), THREE };

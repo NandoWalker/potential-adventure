@@ -52,6 +52,16 @@ button.sm { font: inherit; background: none; color: var(--mut); border: 1px soli
 button.sm:hover { color: var(--tx); border-color: var(--amb); }
 .foot { position: absolute; bottom: 16px; font-size: 11px; color: #5d6058; }
 @media (max-width: 760px) { #help { display: none; } }
+#hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(120,0,0,0) 40%, rgba(150,10,10,.75) 100%); }
+#hp { left: 50%; bottom: 18px; transform: translateX(-50%); text-align: center; min-width: 240px; }
+#hpbar { height: 8px; background: rgba(10,12,12,.75); border: 1px solid #3a3d34; margin-bottom: 3px; }
+#hpfill { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #8a3a2c, #b8553e); transition: width .15s; }
+#hp small { color: #e86a5a; }
+#ammo { margin-top: 2px; font-size: 13px; } #ammo span { color: var(--mut); margin-left: 8px; }
+#tact { top: 12%; left: 50%; transform: translateX(-50%); display: none; text-align: center; background: rgba(10,12,12,.75); border: 1px solid #5a5233; padding: 6px 16px; color: #f0dc9c; }
+#tact.on { display: block; } #tact small { color: var(--mut); }
+#dead.on { display: flex; z-index: 6; background: rgba(40,4,4,.8); }
+body.tactical #c { filter: saturate(.7) brightness(.92); }
 </style>
 </head>
 <body>
@@ -60,12 +70,16 @@ button.sm:hover { color: var(--tx); border-color: var(--amb); }
 <div id="clock" class="hud"></div>
 <div id="log" class="hud"></div>
 <div id="prompt"></div>
-<div id="help" class="hud"><b>WASD</b> andar · <b>Shift</b> correr<br><b>Clique</b> andar até o ponto · <b>E</b> revistar<br><b>Q / R</b> ou <b>botão direito</b> girar a câmera · <b>Roda</b> zoom<br><b>F</b> lanterna · <b>T</b> avançar 1 h · <b>M</b> som · <b>I</b> mochila · <b>Esc</b> pausa</div>
+<div id="help" class="hud"><b>WASD</b> andar · <b>Shift</b> correr · <b>Mouse</b> mirar · <b>Clique</b> atirar<br><b>R</b> recarregar · <b>1 / 2</b> arma · <b>B</b> curativo · <b>E</b> revistar<br><b>Espaço</b> pausa tática · <b>Q / C</b> ou <b>botão direito</b> girar · <b>Roda</b> zoom<br><b>F</b> lanterna · <b>T</b> avançar 1 h · <b>M</b> som · <b>I</b> mochila · <b>Esc</b> pausa</div>
 <button id="invbtn">Mochila: <span id="invcount">vazia</span></button>
 <div id="inv"><h3>Mochila</h3><ul id="invlist"></ul></div>
 <div id="toast"></div>
+<div id="hurt"></div>
+<div id="hp" class="hud"><div id="hpbar"><i id="hpfill"></i></div><span id="hptxt">100</span> <small id="status"></small><div id="ammo"></div></div>
+<div id="tact" class="hud"><b>PAUSA TÁTICA</b> · <span id="tactinfo">—</span><br><small>Clique: agendar disparo (<span id="tactn">0</span>/3) · Espaço: retomar e executar</small></div>
+<div id="dead" class="scr"><h2 style="letter-spacing:.3em;font-weight:300;margin:0 0 8px">VOCÊ CAIU</h2><p style="color:var(--mut);margin:0 0 18px">Perdeu o que carregava, menos metade dos rublos.</p><button class="big" id="revive">Levantar</button></div>
 <div id="pause" class="scr"><h2 style="letter-spacing:.3em;font-weight:300;margin:0 0 16px">PAUSA</h2><button class="big" id="resume">Continuar</button><div style="margin-top:14px"><button class="sm" id="mute">Som</button><button class="sm" id="newgame">Novo jogo</button></div></div>
-<div id="title" class="scr on"><h1>Sinal de <b>Vostok</b></h1><p>1994. A região foi isolada depois da chegada dos Grays. O mastro de rádio ainda emite um sinal que ninguém sabe explicar.<br><br>Etapa 1: o mapa. Ande, explore e revista o que sobrou.</p><button class="big" id="start">Entrar</button><div class="foot">Jogo original, em desenvolvimento · Three.js (MIT)</div></div>
+<div id="title" class="scr on"><h1>Sinal de <b>Vostok</b></h1><p>1994. A região foi isolada depois da chegada dos Grays. O mastro de rádio ainda emite um sinal que ninguém sabe explicar.<br><br>Etapa 2: combate. Há Grays perto do mastro e da nave. A fogueira é o único lugar seguro.</p><button class="big" id="start">Entrar</button><div class="foot">Jogo original, em desenvolvimento · Three.js (MIT)</div></div>
 <script type="module" src="js/main.js"></script>
 <script src="js/pwa.js" defer></script>
 </body>

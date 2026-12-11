@@ -194,7 +194,7 @@ export function buildWorld(scene, saved) {
     // barraca
     const tent = mesh(new THREE.ConeGeometry(2.6, 2, 4), M(0x4e5638), 5.4, 1, 2.2); tent.rotation.y = .6; g.add(tent);
     const tent2 = mesh(new THREE.BoxGeometry(.7, 1.1, .1), M(0x0e0f0c), 4.15, .55, 3.0); tent2.rotation.y = .6 + 1.2; g.add(tent2);
-    scene.add(g); addCircle(fire.x, fire.z, 1.0); addCircle(fire.x + 5.4, fire.z + 2.2, 1.7); avoid.push([fire.x + 2, fire.z + 1, 8]);
+    scene.add(g); addCircle(fire.x, fire.z, 1.0); W.colliders[W.colliders.length - 1].low = true; addCircle(fire.x + 5.4, fire.z + 2.2, 1.7); avoid.push([fire.x + 2, fire.z + 1, 8]);
     // brasas
     const N = 40, pos = new Float32Array(N * 3), seed = new Float32Array(N); for (let i = 0; i < N; i++) seed[i] = R();
     const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -263,7 +263,7 @@ export function buildWorld(scene, saved) {
 
   // ---------- objetos saqueáveis ----------
   function lootObj(id, type, x, z, rot, name) {
-    const g = new THREE.Group(); g.position.set(x, hgt(x, z), z); g.rotation.y = rot; let lid = null, axis = 'x', angle = -1.2, top = 1.2;
+    const n0 = W.colliders.length; const g = new THREE.Group(); g.position.set(x, hgt(x, z), z); g.rotation.y = rot; let lid = null, axis = 'x', angle = -1.2, top = 1.2;
     if (type === 'crate') { g.add(bx(1.3, .8, .95, M(0x7a6445), 0, .4, 0)); for (const sx of [-.62, .62]) for (const sz of [-.44, .44]) g.add(bx(.1, .85, .1, M(0x4e3d2a), sx, .42, sz)); lid = new THREE.Group(); lid.position.set(0, .8, -.48); lid.add(bx(1.34, .1, 1.0, M(0x8a7352), 0, .05, .48)); g.add(lid); axis = 'x'; angle = -1.25; addCircle(x, z, .8); }
     if (type === 'locker') { g.add(bx(1, 2.1, .7, M(0x4a5a50, { metalness: .4 }), 0, 1.05, 0)); lid = new THREE.Group(); lid.position.set(-.5, 1.05, .36); lid.add(bx(.96, 2, .05, M(0x56675c, { metalness: .4 }), .48, 0, 0)); g.add(lid); axis = 'y'; angle = -1.9; top = 2.4; addCircle(x, z, .8); }
     if (type === 'barrel') { g.add(mesh(new THREE.CylinderGeometry(.45, .45, 1.05, 10), M(0x59624a, { metalness: .3 }), 0, .52, 0)); for (const y of [.25, .8]) g.add(mesh(new THREE.CylinderGeometry(.47, .47, .06, 10), M(0x30332c), 0, y, 0)); lid = new THREE.Group(); lid.position.set(-.45, 1.05, 0); lid.add(mesh(new THREE.CylinderGeometry(.44, .44, .06, 10), M(0x4a5240, { metalness: .3 }), .45, 0, 0)); g.add(lid); axis = 'z'; angle = 1.1; top = 1.5; addCircle(x, z, .6); }
@@ -271,6 +271,7 @@ export function buildWorld(scene, saved) {
     if (type === 'car') { lid = carLid; axis = 'z'; angle = 1.2; top = 2.4; g.visible = false; }
     scene.add(g);
     const marker = new THREE.Mesh(new THREE.OctahedronGeometry(.17), new THREE.MeshBasicMaterial({ color: 0xe8c36a, fog: false })); marker.scale.y = 1.5; marker.position.set(x, hgt(x, z) + top + .55, z); scene.add(marker);
+    W.colliders.slice(n0).forEach(k => { k.low = type !== 'locker'; });
     const o = { id, type, name, x, z, lid, axis, angle, cur: 0, opened: !!(saved.opened && saved.opened[id]), marker, top, mesh: g };
     if (o.opened) { o.cur = angle; if (lid) lid.rotation[axis] = angle; marker.visible = false; }
     g.traverse(m => { m.userData.loot = o; }); W.loot.push(o); return o;
