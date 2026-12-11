@@ -49,6 +49,7 @@ const RAID = {
     }
     // cinzentos
     // equilíbrio: Lesnoye (fácil) bem mais vazio que Vostok-12; tudo escala com a dificuldade (quantidade de cinzentos)
+    QOL.hits = [];
     this.foes = []; const easy = mapId !== 'vostok'; this.easy = easy; this.waveT = (easy ? 240 : 150) * (night ? .75 : 1) / SV.dv('foes'); this.foeCap = Math.max(4, Math.round((easy ? 12 : 22) * SV.dv('foes')));
     const n0 = this.scN((easy ? 5 : 11) + (night ? (easy ? 3 : 4) : 0));
     for (let i = 0; i < n0; i++) this.spawnFoe(null, 520);
@@ -260,7 +261,7 @@ const RAID = {
         p.vx = Math.cos(na) * sp; p.vy = Math.sin(na) * sp; p.x += p.vx * dt; p.y += p.vy * dt;
         if (Math.random() < .5) this.parts.push({ x: p.x, y: p.y, z: 0, vx: rnd(-10, 10), vy: rnd(-10, 10), vz: 0, t: .35, col: '#b99be8', s: 1, glow: 1 });
         if (Wd.solidAt(p.x, p.y, SOL.BULLET)) p.t = 0;
-        else if (dist(p.x, p.y, P.x, P.y - 10) < 10) { p.t = 0; this.hurtPlayer(p.dmg, 'psi', 'Um cinzento psíquico destruiu sua mente.'); }
+        else if (dist(p.x, p.y, P.x, P.y - 10) < 10) { p.t = 0; this.hurtPlayer(p.dmg, 'psi', 'Um cinzento psíquico destruiu sua mente.', { x: p.x - p.vx, y: p.y - p.vy }); }
       } else if (p.k === 'gren') {
         const f = Math.exp(-2 * dt), nx = p.x + p.vx * dt, ny = p.y + p.vy * dt;
         if (Wd.solidAt(nx, p.y, SOL.MOVE)) p.vx *= -.5; else p.x = nx; if (Wd.solidAt(p.x, ny, SOL.MOVE)) p.vy *= -.5; else p.y = ny;
@@ -274,7 +275,7 @@ const RAID = {
     const look = P.ads ? (this.ws ? this.ws.look : .45) : .2, tx = P.x - VW / 2 + (M.x / SC - VW / 2) * look, ty = P.y - 10 - VH / 2 + (M.y / SC - VH / 2) * look;
     this.cam.x += (tx - this.cam.x) * Math.min(1, dt * 8); this.cam.y += (ty - this.cam.y) * Math.min(1, dt * 8);
     this.cam.x = clamp(this.cam.x, 0, Wd.W * T - VW); this.cam.y = clamp(this.cam.y, -16, Wd.H * T - VH);
-    this.shake = Math.max(0, this.shake - dt * 20); this.red = Math.max(0, this.red - dt * 1.5); this.muzzle = Math.max(0, this.muzzle - dt);
+    this.shake = Math.max(0, this.shake - dt * 20); this.red = Math.max(0, this.red - dt * 1.5); QOL.tickHits(dt); this.muzzle = Math.max(0, this.muzzle - dt);
     if ((this.hudT -= dt) <= 0) { this.hudT = .1; this.hud(); }
   },
   updFx(dt) {
@@ -303,7 +304,7 @@ const RAID = {
     if (e.charge > 0) {
       e.charge -= dt; e.face = ang; e.moving = false;
       if (e.charge <= 0) {
-        if (e.atk === 'melee') { AU.play('swing', this.vol(e.x, e.y, 300), this.pan(e.x)); if (d < (F.reach || 22) + 12 && losP) this.hurtPlayer(F.dmg * (this.night ? 1.1 : 1), 'melee', `Um ${F.n.toLowerCase()} te pegou de perto.`); }
+        if (e.atk === 'melee') { AU.play('swing', this.vol(e.x, e.y, 300), this.pan(e.x)); if (d < (F.reach || 22) + 12 && losP) this.hurtPlayer(F.dmg * (this.night ? 1.1 : 1), 'melee', `Um ${F.n.toLowerCase()} te pegou de perto.`, e); }
         else { const sp = 235, a = Math.atan2(P.y - 10 - (e.y - 16), P.x - e.x); this.proj.push({ k: 'psi', x: e.x, y: e.y - 16, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 2.6, dmg: F.dmg }); }
       }
       return;
@@ -345,7 +346,7 @@ const RAID = {
       e.x = x; e.y = y; e.lx = x; e.ly = y; AU.play('blink', this.vol(x, y, 600), this.pan(x)); e.cd = Math.max(e.cd, .4); return;
     }
   },
-  hurtPlayer(dmg, kind, msg) {
+  hurtPlayer(dmg, kind, msg, src) {
     const P = this.P; if (this.done || this.dying) return;
     if (kind === 'psi') {
       if (P.buffs.psiImm > 0) { toast('A mente resistiu (imunidade).', 'good'); return; }
@@ -357,7 +358,7 @@ const RAID = {
       SV.injure(kind, dmg, blocked);
       AU.play('hurt'); this.blood(P.x, P.y - 10, 6, ['#6a1d16', '#4a140f']);
     }
-    ZB.onHurt(dmg, kind); S.hp -= dmg; P.hurt = .3; this.shake = Math.min(8, this.shake + 4); this.red = Math.min(1, this.red + .5); this.lastHit = msg;
+    ZB.onHurt(dmg, kind); S.hp -= dmg; P.hurt = .3; QOL.hit(this, src, dmg); QOL.vib(Math.round(clamp(25 + dmg * 3, 30, 140))); this.shake = Math.min(8, this.shake + 4); this.red = Math.min(1, this.red + .5); this.lastHit = msg;
     if (P.use) { P.use = null; toast('Interrompido.'); }
     if (S.hp <= 0) this.die(msg);
   },
@@ -404,7 +405,7 @@ const RAID = {
       else if (r.wall) { for (let j = 0; j < 4; j++) this.parts.push({ x: x1, y: y1, z: 0, vx: rnd(-60, 60) - cs * 40, vy: rnd(-60, 60) - sn * 40, vz: 0, t: rnd(.1, .25), col: '#ffd890', s: 1, glow: 1 }); if (chance(.15)) AU.play('ric', .3 * this.vol(x1, y1), this.pan(x1)); }
     }
     if (hit) { gainSk('mira', 1); AU.play('hit', .4); this.hitMark = .15; }
-    if (ws.flash > .3) this.fx.push({ k: 'mf', x: mx, y: my, a: P.aim, t: .05 * ws.flash }); this.muzzle = .07 * ws.flash;
+    if (ws.flash > .3) this.fx.push({ k: 'mf', x: mx, y: my, a: P.aim, t: .05 * ws.flash }); this.muzzle = .07 * ws.flash; QOL.vib(wp.auto ? 9 : 16, .05);
     AU.play(wp.cls === 'pistol' ? 'pistol' : wp.cls, ws.noise < 400 ? .3 : 1); this.noise(P.x, P.y, ws.noise); this.shake = Math.min(6, this.shake + ws.recoil * .35);
     gainSk('armas', .05);
     // travamento: o tiro sai, mas a arma não ejeta/alimenta
@@ -490,11 +491,11 @@ const RAID = {
     this.proj.push({ k: 'gren', x: P.x, y: P.y - 4, z: 10, vz: 120, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 2.2 }); P.cd = .6; AU.play('throw');
   },
   explode(x, y) {
-    AU.play('boom', this.vol(x, y, 1200) + .2, this.pan(x)); this.noise(x, y, 1100); this.shake = 12; this.decal(x, y, 16, '#14120f', .75);
+    AU.play('boom', this.vol(x, y, 1200) + .2, this.pan(x)); this.noise(x, y, 1100); this.shake = 12; if (dist(x, y, this.P.x, this.P.y) < 320) QOL.vib(70); this.decal(x, y, 16, '#14120f', .75);
     this.fx.push({ k: 'boom', x, y, t: .45 }); for (let i = 0; i < 40; i++) { const a = rnd(TAU), s = rnd(40, 220); this.parts.push({ x, y, z: 4, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: rnd(20, 120), t: rnd(.3, .9), col: pick(['#ffd27a', '#ff9a3a', '#3a3632', '#5a5550']), s: 1 + (i % 3 === 0), glow: i % 2 }); }
     const R = I.f1.gr.r, D = I.f1.gr.dmg;
     for (const e of [...this.targets()]) { const d = dist(x, y, e.x, e.y); if (d < R && this.Wd.los(x, y - 4, e.x, e.y - 6)) this.hitFoe(e, D * (1 - d / R), Math.atan2(e.y - y, e.x - x)); }
-    const dp = dist(x, y, this.P.x, this.P.y); if (dp < R && this.Wd.los(x, y - 4, this.P.x, this.P.y - 6)) this.hurtPlayer(D * .7 * (1 - dp / R), 'boom', 'A sua própria granada.');
+    const dp = dist(x, y, this.P.x, this.P.y); if (dp < R && this.Wd.los(x, y - 4, this.P.x, this.P.y - 6)) this.hurtPlayer(D * .7 * (1 - dp / R), 'boom', 'A sua própria granada.', { x, y });
   },
   quickHeal() {
     const w = S.w, fc = ks => { for (const k of ks) { const f = findCarry(it => it.k === k); if (f) return f; } return null; };
@@ -570,14 +571,14 @@ const RAID = {
     const km = ex.key ? ZN.useKey(ex.key) : '';
     this.finish('extract', `Você saiu por: ${ex.n}.${km}`);
   },
-  die(msg) { if (this.dying || this.done) return; this.dying = 1.6; this.deathMsg = msg; AU.play('death'); INV.hide(); closePanel(); hint(null); },
+  die(msg) { if (this.dying || this.done) return; this.dying = 1.6; QOL.vib([90, 60, 260]); this.deathMsg = msg; AU.play('death'); INV.hide(); closePanel(); hint(null); },
   finish(kind, msg) {
     if (this.done) return; this.done = true; INV.hide(); closePanel(); hint(null); $('#mapov').classList.add('hidden'); ZN.end(); ZB.end(this);
     for (const s of ['prim', 'sec']) if (S.eq[s]) delete S.eq[s].jam; for (const g of carryGrids()) for (const e of g.items) delete e.it.jam;
     let firV = 0, firN = 0; const walk = g => { for (const e of g.items) { delete e.it.hidden; if (e.it.fir) { firV += itemValue(e.it); firN++; } if (e.it.g) walk(e.it.g); } };
     for (const g of carryGrids()) walk(g); for (const s in S.eq) if (S.eq[s] && S.eq[s].fir) { firV += itemValue(S.eq[s]); firN++; }
     let title, cls; const kitRun = !!S.kitBak;
-    if (kind === 'extract') { title = 'Sobreviveu'; cls = 'good'; if (kitRun) msg = (msg ? msg + ' ' : '') + 'O que você trouxe ficou no porta-malas do UAZ.'; }
+    if (kind === 'extract') { title = 'Sobreviveu'; cls = 'good'; QOL.vib([40, 50, 40]); if (kitRun) msg = (msg ? msg + ' ' : '') + 'O que você trouxe ficou no porta-malas do UAZ.'; }
     else {
       const rule = S.diff.death || 'pouch', keep = rule === 'equip' ? ['hat', 'helm', 'mask', 'coat', 'armor', 'gloves', 'boots', 'prim', 'sec', 'melee'] : rule === 'clothes' ? [...CLOTH_SLOTS] : [];
       const sg = safeGrid(), safe = sg ? sg.items.map(e => e.it) : []; if (sg) sg.items = []; // bolsos seguros voltam com você
@@ -742,7 +743,7 @@ const RAID = {
         ctx.save(); ctx.translate(hx, hy); ctx.rotate(a); ctx.fillStyle = 'rgba(140,230,120,.8)'; ctx.beginPath(); ctx.moveTo(10 * DPR, 0); ctx.lineTo(-6 * DPR, -6 * DPR); ctx.lineTo(-6 * DPR, 6 * DPR); ctx.fill(); ctx.restore();
         label(`${ex.n} ${Math.round(dist(P.x, P.y, cx, cy) / T * 1.5)} m`, hx, hy - 10 * DPR, '#bde39a', 10);
       }
-      ZB.drawOverlay(this, ox, oy);
+      ZB.drawOverlay(this, ox, oy); QOL.drawHits(this, ox, oy);
       // mira
       const it = this.weapon(), wp = it && I[it.k].wp;
       if (wp) {

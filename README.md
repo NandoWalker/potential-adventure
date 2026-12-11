@@ -93,6 +93,17 @@ Jogo de extração 2D visto de cima, em pixel art. Uma região rural da Rússia 
 | Rodapé | Toque nos atalhos; toque na munição para conferir |
 | Mochila | Toque: informações · toque duplo: transferir · segurar e arrastar: mover (botão Girar) · segurar parado: ações · deslize rápido: rolar |
 | Tela cheia | No menu e na pausa. No Android trava a tela deitada; no iPhone o navegador não trava, e em pé aparece um aviso e a incursão pausa |
+| Vibração | No tiro, no dano, na explosão próxima, no aviso da tempestade, na extração e na morte. Liga e desliga na pausa. Só no Android, e o navegador ou o aplicativo podem bloquear |
+
+## Progresso e conjuntos
+
+- **Cópia do progresso** (menu inicial e pausa no abrigo): o progresso fica só no navegador. Exportar gera um código de texto (comprimido, com soma de verificação) para copiar ou baixar como arquivo; importar aceita o código colado ou o arquivo. Antes de importar ou de começar um novo jogo, o progresso atual fica guardado e pode ser recuperado no mesmo lugar. A cada 6 incursões sem cópia aparece um lembrete.
+- **Conjuntos de equipamento** (botão Conjuntos no inventário do abrigo e linha "Montar conjunto salvo" no UAZ): até 4. Guardam armas, roupas, colete, mochila, atalhos e o que vai dentro. Montar puxa do depósito (a mesma arma, se ainda existir; senão a mais inteira do mesmo modelo; pentes mais cheios primeiro), carrega armas e pentes com a munição do depósito e avisa o que faltou. Se a mochila ou o colete de carga forem trocados, o que estava neles vai para o depósito.
+- **Direção do dano**: na incursão, uma marca vermelha em volta do personagem aponta de onde veio o golpe ou o tiro psíquico.
+
+## Testes
+
+`zona-cinza/tests/` tem 18 testes de navegador (Playwright + Chromium) que jogam o jogo de verdade: abrigo, incursão, armas, sobrevivência, zona, celular, mira automática, quantidade de inimigos, cópia do progresso e conjuntos. `node zona-cinza/tests/run-all.js` roda todos; `node zona-cinza/tests/run-all.js 13 17` roda só alguns. Precisa de `npm i -D playwright` e `npx playwright install chromium`.
 
 ## Arte
 

@@ -83,6 +83,7 @@ const UAZ = {
     const w = S.eq.prim || S.eq.sec;
     h += `<h3>Equipamento</h3><div class="cards kits"><div class="card ${kit < 0 ? 'sel' : ''}"><h4>Meu equipamento</h4><p style="font-size:13px">${w ? I[w.k].n : 'sem arma de fogo'} · ${carryWeight().toFixed(1).replace('.', ',')} kg</p><div class="mut" style="font-size:12px">Se morrer: ${(DEATH_OPTS[S.diff.death] || DEATH_OPTS.pouch).toLowerCase()}. Dá para pôr seguro.</div><div class="row"><button data-act="ukit:-1">${kit < 0 ? 'Escolhido' : 'Escolher'}</button></div></div>`;
     h += kits.map(i => `<div class="card ${kit === i ? 'sel' : ''} ${kitLock ? 'lock' : ''}"><h4>Kit · ${KITS[i].n}</h4><p style="font-size:13px">${KITS[i].d}</p><div class="mut" style="font-size:12px">${this.kitText(i)}.<br>Grátis · saco de lona, sem bolso seguro · o que trouxer vai para o porta-malas; extraindo, o Volkov troca o saco por uma mochila.${night ? ' <b>Só de dia.</b>' : cond ? ' <b>Bloqueado durante condição especial.</b>' : ''}</div><div class="row"><button ${kitLock ? 'disabled' : ''} data-act="ukit:${i}">${kit === i ? 'Escolhido' : 'Escolher'}</button></div></div>`).join('') + '</div>';
+    if (kit < 0) h += QOL.uazRow();
     h += `<p class="mut" style="font-size:12px">Os kits de saqueador mudam a cada 12 h e só saem de dia, sem condição especial. Com um kit, o seu equipamento fica guardado no abrigo e não corre risco.</p>`;
     // seguro
     if (kit < 0) {

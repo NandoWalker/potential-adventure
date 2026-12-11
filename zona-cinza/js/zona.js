@@ -287,7 +287,7 @@ const ZN = {
   // ---------- tempestade psíquica ----------
   updStorm(R, dt) {
     const s = R.storm; if (!s) return; s.next -= dt;
-    if (s.st === 'calm' && s.next <= ZB.stormWarn()) { s.st = 'warn'; if (ZB.radio()) { AU.play('radio', 1); toast('<b>Rádio:</b> “…tempestade psíquica chegando! Procurem um teto, já!”', 'bad'); } else toast('A sirene do cordão tocou ao longe: tempestade psíquica em cima da hora! Procure um teto.', 'bad'); AU.play('siren', .7); }
+    if (s.st === 'calm' && s.next <= ZB.stormWarn()) { s.st = 'warn'; QOL.vib([80, 80, 80, 80, 160]); if (ZB.radio()) { AU.play('radio', 1); toast('<b>Rádio:</b> “…tempestade psíquica chegando! Procurem um teto, já!”', 'bad'); } else toast('A sirene do cordão tocou ao longe: tempestade psíquica em cima da hora! Procure um teto.', 'bad'); AU.play('siren', .7); }
     if (s.st === 'warn' && s.next <= 0) { s.st = 'wave'; s.t = 16; s.hurtT = 0; AU.play('storm', 1); R.shake = Math.min(10, R.shake + 8); }
     if (s.st !== 'wave') return;
     s.t -= dt; const P = R.P, inside = R.Wd.inside(P.x, P.y) >= 0;
@@ -376,14 +376,14 @@ const ZN = {
         break;
       case 'charge':
         a.chg -= dt; mx = a.cdx; my = a.cdy; spd = F.charge;
-        if (d < 16 && !a.hitP && !R.dying) { a.hitP = 1; R.hurtPlayer(F.dmg, 'melee', 'Um javali te atropelou.'); if (!S.w.fl && chance(.25 * SV.dv('inj'))) { S.w.fl = 1; toast('A investida quebrou a sua perna! Use uma tala.', 'bad'); } }
+        if (d < 16 && !a.hitP && !R.dying) { a.hitP = 1; R.hurtPlayer(F.dmg, 'melee', 'Um javali te atropelou.', a); if (!S.w.fl && chance(.25 * SV.dv('inj'))) { S.w.fl = 1; toast('A investida quebrou a sua perna! Use uma tala.', 'bad'); } }
         if (a.chg <= 0 || a.stuck > .15) { a.st = 'chase'; a.cd = F.rate; }
         break;
       case 'chase': {
         if (sees) { a.seen = 0; a.last = { x: P.x, y: P.y }; } else a.seen += dt;
         if (a.seen > 7 || R.dying) { a.st = 'idle'; a.home = { x: a.x, y: a.y }; break; }
         if (F.charge) { if (sees && d < 220 && a.cd <= 0) { a.st = 'wind'; a.wind = .7; break; } mx = Math.cos(ang); my = Math.sin(ang); spd *= .45; break; }
-        if (a.bite > 0) { a.bite -= dt; a.face = ang; if (a.bite <= 0) { if (d < F.reach + 12 && losP) R.hurtPlayer(F.dmg * (R.night ? 1.1 : 1), 'melee', `Um ${F.n.toLowerCase()} te mordeu.`); a.cd = F.rate; } break; }
+        if (a.bite > 0) { a.bite -= dt; a.face = ang; if (a.bite <= 0) { if (d < F.reach + 12 && losP) R.hurtPlayer(F.dmg * (R.night ? 1.1 : 1), 'melee', `Um ${F.n.toLowerCase()} te mordeu.`, a); a.cd = F.rate; } break; }
         if (d < F.reach + 6 && a.cd <= 0 && losP) { a.bite = .3; AU.play('growl', R.vol(a.x, a.y, 400), R.pan(a.x)); break; }
         if (sees) { mx = Math.cos(ang); my = Math.sin(ang); } else { const f = R.flowDir(a); if (f) [mx, my] = f; else if (a.last) { mx = a.last.x - a.x; my = a.last.y - a.y; } }
         if (d < 44 && a.cd > 0) { mx = -Math.sin(ang) * a.side; my = Math.cos(ang) * a.side; spd *= .6; if (Math.random() < dt * .5) a.side *= -1; }

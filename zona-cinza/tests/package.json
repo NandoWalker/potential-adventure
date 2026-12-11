@@ -1,0 +1,7 @@
+{
+  "name": "zona-cinza-testes",
+  "private": true,
+  "description": "Testes de navegador do ZONA CINZA (Playwright + Chromium)",
+  "scripts": { "test": "node run-all.js" },
+  "devDependencies": { "playwright": "^1.40.0" }
+}

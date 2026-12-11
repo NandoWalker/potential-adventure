@@ -306,6 +306,7 @@ const HOWTO = `<h2>Como jogar</h2><ul>
 <li><b>Estresse (na zona):</b> sobe no escuro sem luz, ferido, vendo Grays, em distorções e na tempestade. Alto: mira treme, sons falsos e visão escura. Fogo, papirosa (menu: Fumar) e samogon acalmam. Sangue Frio ajuda. Zera na volta.</li>
 <li><b>Arrombar e desmontar:</b> sem chave, <kbd>E</kbd> arromba com gazua (silencioso, parado, pode quebrar) ou com pé de cabra (rápido e barulhento; cofre não). Cadeados guardam saque melhor. Botão direito → Desmontar vira armas, roupas e aparelhos em peças (Sucateiro rende mais).</li>
 <li><b>Laboratório:</b> atrás da porta blindada do bunker (corte a solda com o gerador ligado). Estuda fragmentos, analisa amostras e pesquisa receitas: injeções, caixa blindada, detectores melhores e cintos com mais encaixes.</li>
+<li><b>Cópia do progresso:</b> o progresso fica só neste navegador. No menu ou na pausa do abrigo, exporte um código (copiar ou baixar) e guarde; para voltar, importe. <b>Conjuntos</b> (botão no inventário do abrigo e no UAZ) guardam o seu equipamento e montam de novo com um toque, puxando do depósito.</li>
 <li><b>Ícones</b> no canto só aparecem quando algo está fora do normal. Detalhes em Tab → Condição.</li></ul>`;
 
 function startNewGame(diff) {

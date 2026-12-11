@@ -1,0 +1,34 @@
+const { chromium, devices } = require('playwright');
+const { GAME_URL, OUT } = require('./_env');
+(async () => {
+  const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['Pixel 7 landscape'] }); const pg = await ctx.newPage();
+  await pg.addInitScript(() => { navigator.vibrate = p => { (window.__vib = window.__vib || []).push(p); return true; }; });
+  const errs = []; pg.on('pageerror', e => errs.push('PAGEERR ' + e.message)); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  const log = async (t, fn) => { try { console.log(t, await pg.evaluate(fn)); } catch (e) { console.log(t, 'EXC', e.message.split('\n')[0]); } };
+  const shot = async n => { await pg.waitForTimeout(250); await pg.screenshot({ path: OUT + 'qm_' + n + '.png', scale: 'css' }); };
+  const cdp = await ctx.newCDPSession(pg);
+  const T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(p => ({ x: p[0], y: p[1], id: p[2] || 0 })) });
+  const tap = async sel => { const r = await pg.evaluate(s => { const e = document.querySelector(s); if (!e) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, sel); if (!r) { console.log('sem', sel); return; } await T('touchStart', [[r[0], r[1]]]); await pg.waitForTimeout(60); await T('touchEnd', []); await pg.waitForTimeout(150); };
+  await pg.goto(GAME_URL); await pg.waitForTimeout(1500);
+  await pg.evaluate(async () => { localStorage.clear(); startNewGame({ ...DIFF.stalker, preset: 'stalker' }); await new Promise(r => setTimeout(r, 300)); closeModal(); for (let i = 0; i < 3; i++) addMany(S.stash, 'tushonka', 3); save(); });
+  await tap('#tc [data-tb=pause]');
+  await log('pausa', () => [...document.querySelectorAll('#pause-btns button')].map(b => b.textContent).join(' / '));
+  await tap('#pause-btns [data-act=backup]'); await pg.waitForTimeout(600); await shot('01_backup');
+  await pg.evaluate(() => { closeModal(); document.querySelector('#pause').classList.add('hidden'); }); await pg.waitForTimeout(400);
+  await tap('#tc [data-tb=inv]'); await pg.waitForTimeout(300); await shot('02_inv');
+  await tap('#inv-sets'); await tap('[data-act=setnew]'); await shot('03_sets');
+  await pg.evaluate(() => { closeModal(); INV.hide(); });
+  // vibração
+  await pg.evaluate(() => { S.eq.prim = mkItem('ak74'); S.eq.prim.mag = mkItem('mag_ak545'); S.eq.prim.mag.rd = 'N'.repeat(30); S.hp = 100; S.clock = S.yr0 + 2 * 1440 + 11 * 60; RAID.start('lesnoye', false, { season: 'outono', wx: 'limpo', cond: null }); });
+  await pg.waitForTimeout(900); await pg.evaluate(() => { RAID.foes = []; RAID.fauna = []; window.__vib = []; });
+  const fb = await pg.evaluate(() => { const r = document.querySelector('#tc-fire').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+  await T('touchStart', [[fb[0], fb[1], 2]]); await pg.waitForTimeout(500); await T('touchEnd', []); await pg.waitForTimeout(100);
+  await log('tiro', () => JSON.stringify({ n: __vib.length, ex: __vib.slice(0, 3) }));
+  await pg.evaluate(() => { window.__vib = []; const P = RAID.P; RAID.hurtPlayer(10, 'melee', 't', { x: P.x + 50, y: P.y }); });
+  await log('dano', () => JSON.stringify(__vib));
+  await tap('#tc [data-tb=pause]'); await tap('[data-act=vibr]');
+  await log('desligou', () => JSON.stringify({ on: QOL.vibOn, ls: localStorage.getItem('zonacinza.vib'), btn: [...document.querySelectorAll('#pause-btns button')].map(b => b.textContent).find(t => /Vibra/.test(t)) }));
+  await tap('[data-act=resume]'); await pg.evaluate(() => { window.__vib = []; const P = RAID.P; RAID.hurtPlayer(10, 'melee', 't', { x: P.x + 50, y: P.y }); });
+  await log('sem vibrar', () => __vib.length);
+  console.log('ERROS:', errs.length ? errs.slice(0, 5) : 'nenhum'); await b.close();
+})();

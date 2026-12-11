@@ -1,0 +1,21 @@
+const { chromium } = require('playwright');
+const { GAME_URL, OUT } = require('./_env');
+(async () => {
+  const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1440, height: 860 }, deviceScaleFactor: 1 });
+  const errs = []; pg.on('pageerror', e => errs.push('PAGEERR ' + e.message + ' ' + (e.stack || '').split('\n')[1])); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  await pg.goto(GAME_URL);
+  await pg.waitForTimeout(1500);
+  await pg.evaluate(() => localStorage.clear());
+  await pg.evaluate(() => localStorage.clear()); await pg.click('[data-act=newgame]'); await pg.waitForTimeout(300); await pg.click('#m-btns button.pri'); await pg.waitForTimeout(300); await pg.click('#m-btns button'); await pg.waitForTimeout(400);
+  await pg.evaluate(() => { S.mods.radio = 1; S.eq.prim = mkItem('akm'); S.eq.prim.mag.rd = 'N'.repeat(30); S.eq.rig = mkItem('rig'); addMany(S.eq.rig.g, 'flashlight', 1); addMany(S.pockets, 'map_les', 1); UAZ.sel.night = true; ACT.rgo(); });
+  await pg.waitForTimeout(500); await pg.mouse.move(720, 200); await pg.keyboard.press('KeyL'); await pg.waitForTimeout(900);
+  await pg.screenshot({ path: OUT + 'n1_night.png' });
+  await pg.keyboard.press('KeyM'); await pg.waitForTimeout(300);
+  await pg.screenshot({ path: OUT + 'n2_map.png' });
+  await pg.keyboard.press('KeyM');
+  await pg.evaluate(() => { RAID.finish('extract', 'teste'); ACT.sumclose(); S.level = 6; Object.assign(UAZ.sel, { map: 'vostok', when: 'day', kit: -1 }); ACT.rgo(); });
+  await pg.waitForTimeout(1200);
+  await pg.screenshot({ path: OUT + 'n3_vostok.png' });
+  console.log('ERROS:', errs.length ? errs.join('\n') : 'nenhum');
+  await b.close();
+})();

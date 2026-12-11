@@ -197,6 +197,12 @@ table.fc th { text-align: left; font-weight: 600; color: var(--mut); border-bott
 table.fc td { padding: 2px 6px; border-bottom: 1px dotted #2c2f26; } table.fc tr.on td { background: rgba(80,64,24,.35); }
 table.fc button { font-size: 11px; padding: 1px 6px; }
 kbd { background: #26291f; border: 1px solid #4a503c; padding: 0 5px; font: 12px monospace; }
+/* ---------- cópia do progresso e conjuntos ---------- */
+textarea.bk { width: 100%; box-sizing: border-box; font: 11px/1.35 monospace; background: #0d0f0b; color: #cfd6bf; border: 1px solid #3a3f30; padding: 6px; resize: vertical; word-break: break-all; margin: 4px 0; }
+.qset { border: 1px solid #3a3f30; background: rgba(255,255,255,.02); padding: 6px 8px; margin: 6px 0; }
+.qset-n { font: inherit; font-weight: bold; background: transparent; color: var(--tx); border: 0; border-bottom: 1px dashed #4a4f3c; padding: 2px 0; width: 100%; margin-bottom: 3px; }
+.qset .row, .qset-uaz { gap: 6px; flex-wrap: wrap; align-items: center; } .qset-uaz { margin: 4px 0 8px; }
+#inv-sets { margin-left: auto; margin-right: 6px; }
 /* ---------- celular (controles de toque) ---------- */
 #rotate { display: none; }
 @media (orientation: portrait) and (pointer: coarse) { #rotate { position: fixed; inset: 0; z-index: 300; background: #000; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--tx); font-size: 15px; line-height: 1.6; } #rotate b { font-size: 20px; letter-spacing: .1em; text-transform: uppercase; color: var(--amb); } }
@@ -269,6 +275,7 @@ body.touch .it.armed { border-color: var(--amb); box-shadow: 0 0 0 1px var(--amb
       <button class="pri" data-act="continue" id="b-cont">Continuar</button>
       <button data-act="newgame">Novo jogo</button>
       <button data-act="howto">Como jogar</button>
+      <button data-act="backup">Cópia do progresso</button>
     </div>
   </div>
   <p class="foot">Arte: Project Cordon Sprites e OpenGameArt (CC0) + pixel art procedural · ver CREDITOS.md</p>
@@ -339,6 +346,7 @@ body.touch .it.armed { border-color: var(--amb); box-shadow: 0 0 0 1px var(--amb
 <script src="js/uaz.js"></script>
 <script src="js/zona2.js"></script>
 <script src="js/main.js"></script>
+<script src="js/qol.js"></script>
 <script src="js/touch.js"></script>
 </body>
 </html>
