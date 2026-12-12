@@ -1,6 +1,6 @@
 // SINAL DE VOSTOK — tela de inventário e saque em grade: equipamento, bolsos, colete e mochila de um lado,
 // o recipiente aberto do outro. Arrastar move, R gira durante o arraste, Ctrl/Shift+clique move rápido, botão direito abre ações.
-import { ITENS, KINDS, SLOTS, QUICK, slotAccepts, dims, fits, findSpot, gridAdd, gridRemove, nestBad, itemWeight, mkItem } from './loot.js';
+import { ITENS, KINDS, SLOTS, QUICK, COMIDA, slotAccepts, dims, fits, findSpot, gridAdd, gridRemove, nestBad, itemWeight, mkItem } from './loot.js';
 import { icon } from './icons.js';
 
 const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
@@ -8,7 +8,10 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const kg = v => v.toFixed(1).replace('.', ',');
 const BAND = [['Leve', ''], ['Pesado', 'y'], ['Sobrecarregado', 'o'], ['Crítico', 'r']];
 const EFEITO = ['', 'passos mais altos', 'não corre, anda mais devagar', 'muito lento, vasculha devagar'];
-const USA = { bandagem: 'Enfaixar', iodo: 'Desinfetar', tushonka: 'Comer', kasha: 'Comer', racao: 'Comer', pao: 'Comer' };
+const USA0 = { bandagem: 'Enfaixar', atadura: 'Enfaixar', iodo: 'Desinfetar', alcool: 'Desinfetar', garrote: 'Apertar garrote', garrotemil: 'Apertar garrote', gaze: 'Tamponar',
+  talamad: 'Imobilizar', talaalu: 'Imobilizar', kitcir: 'Operar', kitvet: 'Operar', ai2: 'Abrir', enfermaria: 'Tratar', esparadrapo: 'Aplicar', sutura: 'Suturar',
+  antibiotico: 'Tomar', analgin: 'Tomar', iodeto: 'Tomar', calmante: 'Tomar', vitaminas: 'Tomar', promedol: 'Injetar', antirrad: 'Injetar', estimulante: 'Injetar', colirio: 'Pingar' };
+const USA = new Proxy(USA0, { get: (o, k) => o[k] || (COMIDA[k] ? 'Comer' : ITENS[k] && ITENS[k].med ? 'Usar' : undefined) });
 let CELL = 40;
 // silhueta do personagem (fundo do painel de equipamento)
 const SIL = '<svg viewBox="0 0 100 220" fill="currentColor"><circle cx="50" cy="20" r="14"/><path d="M33 40h34q12 2 14 14l6 62q1 6-5 7t-7-5l-6-50-1 58 4 84q0 8-8 8t-9-8l-5-74-5 74q-1 8-9 8t-8-8l4-84-1-58-6 50q-1 6-7 5t-5-7l6-62q2-12 14-14z"/></svg>';
@@ -26,6 +29,8 @@ export function makeInv(loot, hooks) {
       const s = Math.min(w, h) * CELL * 0.62, rot = it.r ? 'transform:rotate(90deg);' : '';
       let html = `<i class="ic" style="width:${s}px;height:${s}px;${rot}">${icon(it.k)}</i>`;
       if (d.st > 1 && it.n > 1) html += `<b class="n">${it.n}</b>`;
+      if (it.ch) html += `<b class="n">${it.ch}/${d.ch}</b>`;
+      if (d.prot && d.prot.dur) html += `<b class="n">${Math.round(it.dur ?? d.prot.dur)}/${d.prot.dur}</b>`;
       if (d.arma && it.a) html += `<b class="n${it.a.travada ? ' lo' : ''}">${it.a.travada ? 'travada' : it.a.sabe}</b>`;
       if (it.g) html += `<b class="n">${it.g.items.length ? kg(itemWeight(it) - d.p) + ' kg' : 'vazia'}</b>`;
       el.innerHTML = html + `<em class="nm">${esc(d.n)}</em>`;
@@ -57,7 +62,7 @@ export function makeInv(loot, hooks) {
       // СНАРЯЖЕНИЕ: silhueta com os slots em volta, armas, atalhos e proteções
       const eq = $('#inv-eq'); eq.innerHTML = '';
       const doll = document.createElement('div'); doll.className = 'doll';
-      for (const s of ['hat', 'face', 'coat', 'armor', 'rig', 'pack']) doll.appendChild(this.slotEl(s, SLOTS[s]));
+      for (const s of ['hat', 'face', 'coat', 'armor', 'rig', 'pack', 'hands', 'legs', 'feet']) doll.appendChild(this.slotEl(s, SLOTS[s]));
       const sil = document.createElement('div'); sil.className = 'sil'; sil.innerHTML = SIL; doll.appendChild(sil); eq.appendChild(doll);
       const ar = document.createElement('div'); ar.className = 'armas'; for (const s of ['prim', 'back', 'sec', 'melee']) ar.appendChild(this.slotEl(s, SLOTS[s])); eq.appendChild(ar);
       eq.appendChild(this.h3('Acesso rápido <small>teclas 4–7 · remédio e comida</small>'));
@@ -100,6 +105,8 @@ export function makeInv(loot, hooks) {
       if (gid.startsWith('c:') && gid.slice(2) === it.u) return false;
       if (gid !== 'other' && nestBad(it)) return false;
       if ((gid === 'rig' || gid === 'pack') && loot.eq[gid] === it) return false;
+      const dono = gid === 'rig' || gid === 'pack' ? loot.eq[gid] : gid.startsWith('c:') ? (this.findIt(gid.slice(2)) || {}).it : null;
+      if (dono && ITENS[dono.k].soMunicao && ITENS[it.k].cat !== 'municao') return false;   // bandoleira: só munição
       return true;
     },
     slotAccepts(s, it) { return slotAccepts(s, it); },

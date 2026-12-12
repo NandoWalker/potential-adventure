@@ -15,7 +15,10 @@ export class Sound {
     const bf = c.createBiquadFilter(); bf.type = 'bandpass'; bf.frequency.value = 650; bf.Q.value = 3;
     beep.connect(bf).connect(this.beepG).connect(this.master); beep.start();
   }
-  setOn(v) { this.on = v; if (this.master) this.master.gain.setTargetAtTime(v ? 0.8 : 0, this.ctx.currentTime, 0.1); }
+  setOn(v) { this.on = v; this.vol(); }
+  // capacete pesado ou abafador: o mundo soa mais baixo
+  setSurdo(v) { if (this.surdo === v) return; this.surdo = v; this.vol(); }
+  vol() { if (this.master) this.master.gain.setTargetAtTime(this.on ? (this.surdo ? 0.45 : 0.8) : 0, this.ctx.currentTime, 0.1); }
   update(st) {
     if (!this.ctx) return; const t = this.ctx.currentTime;
     this.wind.g.gain.setTargetAtTime(0.05 + st.wind * 0.13 + st.indoor * -0.03, t, 0.5);

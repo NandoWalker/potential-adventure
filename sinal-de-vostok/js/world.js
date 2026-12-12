@@ -345,6 +345,8 @@ export function buildWorld(scene, q) {
       B.box(0.7, 0.1, 2.6, px + 3.5, py + 0.7, pz + 0.5, '#6b6f6a', { rx: 0.45 }); B.box(0.7, 1.4, 0.7, px + 3.5, py, pz - 0.6, '#5c3c30');
       colc(px - 1.2, pz, 0.3); colc(px + 1.2, pz, 0.3); colc(px + 3.5, pz, 0.8); }
     { const lx = -61, lz = -14.5, ly = height(lx, lz); B.box(1.8, 1.2, 1.1, lx, ly, lz, '#3e4b40', { j: 0.08 }); B.box(1.9, 0.08, 1.2, lx, ly + 1.2, lz, '#2f3830', { rx: -0.15 }); col(lx - 0.9, lz - 0.55, lx + 0.9, lz + 0.55); loot('lixo', lx, lz + 0.9, ly); }
+    // baú de teste perto do início (um de cada item)
+    [12.4, 13.7, 15.0, 16.3].forEach((tx, i) => { const tz = 6.2, ty = height(tx, tz); B.box(1.1, 0.55, 0.6, tx, ty, tz, '#4e5a3e', { j: 0.04 }); B.box(1.14, 0.08, 0.64, tx, ty + 0.55, tz, '#3c4630'); col(tx - 0.55, tz - 0.3, tx + 0.55, tz + 0.3); loot('teste' + (i + 1), tx, tz + 0.7, ty); });
     car(-42, -13.2, 0.12, '#6b7c7a', true);
   }
 

@@ -2,7 +2,7 @@
 // física comum de colisão e linha de visão (usada pelo personagem e pelos cinzentos).
 import * as THREE from 'three';
 import { clamp, lerp, softTexture } from './lib.js';
-import { SOLTA, mkItem, gridAdd, gridRemove } from './loot.js';
+import { SOLTA, ITENS, COMIDA, mkItem, gridAdd, gridRemove } from './loot.js';
 
 // ---------- física comum ----------
 export function collide(W, p, R) {
@@ -124,7 +124,7 @@ export class Combate {
     if (a.travada) { pl.acao = { tipo: 'destravar', t: 1.1, total: 1.1 }; this.ev('destravar'); return; }
     if (a.mag >= def.cap) { this.ev('aviso', 'O pente já está cheio.'); return; }
     if (this.reserva(def.cal) <= 0) { this.ev('aviso', `Sem munição ${CAL[def.cal]}.`); return; }
-    const tr = def.recarga * (pl.bracoFerido() ? 1.4 : 1); pl.acao = { tipo: 'recarga', t: tr, total: tr }; this.ev('recarga', pl.slot);
+    const tr = def.recarga * this.saude.recarga(); pl.acao = { tipo: 'recarga', t: tr, total: tr }; this.ev('recarga', pl.slot);
   }
   conferir() {
     const pl = this.player, a = pl.slot && pl.armas[pl.slot]; if (!a || pl.dead || pl.acao) return;
@@ -132,11 +132,10 @@ export class Combate {
   }
   usar(id) {
     const pl = this.player; if (pl.dead || pl.acao) return false;
-    const USO = { bandagem: 2.6, iodo: 1.6, tushonka: 2.2, kasha: 2.2, racao: 2.6, pao: 1.6 };
-    if (!USO[id]) return false;
+    const m = ITENS[id] && ITENS[id].med, c = COMIDA[id]; if (!m && !c) return false;
     if (!this.loot.count(id)) { this.ev('aviso', 'Você não tem isso.'); return false; }
-    if (id === 'bandagem' && !pl.sangra) { this.ev('aviso', 'Não há sangramento.'); return false; }
-    pl.acao = { tipo: 'usar', item: id, t: USO[id], total: USO[id] }; this.ev('usar', id); return true;
+    if (m) { const nao = this.saude.podeUsar(id); if (nao) { this.ev('aviso', nao); return false; } }
+    const t = (m || c).t; pl.acao = { tipo: 'usar', item: id, t, total: t }; this.ev('usar', id); return true;
   }
   concluir(ac) {
     const pl = this.player, a = pl.slot && pl.armas[pl.slot];
@@ -144,16 +143,16 @@ export class Combate {
     else if (ac.tipo === 'destravar' && a) { a.travada = false; this.ev('aviso', 'Arma destravada.'); }
     else if (ac.tipo === 'conferir' && a) { a.sabe = estimativa(a.mag, ARMAS[pl.slot].cap); this.ev('pente', a.sabe); }
     else if (ac.tipo === 'usar') {
-      if (this.loot.take(ac.item, 1)) return;
-      if (ac.item === 'bandagem') { pl.estancar(); pl.cura += 4; this.ev('aviso', 'Sangramento estancado.'); }
-      else { const cura = { iodo: 12, tushonka: 8, kasha: 7, racao: 15, pao: 5 }[ac.item]; pl.cura += cura; this.ev('aviso', ac.item === 'iodo' ? 'Ferida desinfetada.' : 'Você come depressa, de pé.'); }
+      if (!this.loot.gastar(ac.item)) return;
+      if (COMIDA[ac.item]) { pl.cura += COMIDA[ac.item].cura; this.ev('aviso', 'Você come depressa, de pé.'); }
+      else { const r = this.saude.aplicar(ac.item); this.ev('aviso', r[0].toUpperCase() + r.slice(1) + '.'); }
       this.ev('inv');
     }
   }
   // dispersão: mira firme, parado e agachado ajudam; correr, o susto, braço ferido e tontura atrapalham
   disp(def) {
-    const pl = this.player, mov = clamp(pl.speed / 2, 0, 1.6), firme = clamp(pl.mirando / 0.6, 0, 1);
-    return def.disp * (1 + mov * 1.4) * (pl.crouch ? 0.7 : 1) * lerp(2.2, 1, firme) * (1 + pl.recuo * 6) * (1 + pl.psi * 2) * (pl.bracoFerido() ? 1.6 : 1);
+    const pl = this.player, mov = clamp(pl.speed / 2, 0, 1.6), firme = clamp(pl.mirando * this.saude.mira() / 0.6, 0, 1);
+    return def.disp * (1 + mov * 1.4) * (pl.crouch ? 0.7 : 1) * lerp(2.2, 1, firme) * (1 + pl.recuo * 6) * (1 + pl.psi * 2) * this.saude.tremor();
   }
   // ---- tiro ----
   atirar(aim) {

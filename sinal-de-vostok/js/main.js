@@ -11,6 +11,7 @@ import { GLTFLoader } from './vendor/jsm/loaders/GLTFLoader.js';
 import { Combate, ARMAS, CAL } from './combat.js';
 import { Aliens } from './aliens.js';
 import { PARTES, NOMES } from './corpo.js';
+import { Saude } from './saude.js';
 
 window.SV_OK = true;
 const $ = s => document.querySelector(s);
@@ -50,7 +51,9 @@ const player = new Player(scene, W, q, gltf);
 const loot = new Loot(W);
 const combate = new Combate(scene, W, player, loot);
 const aliens = new Aliens(scene, W, galien, gltf.animations); combate.aliens = aliens;
+const saude = new Saude(player, loot, W, atmos); player.saude = combate.saude = saude; player.novaVida();
 const START = [10.5, 4.6];
+for (const L of W.loot) if (L.kind.startsWith('teste')) { L.grid = loot.teste(+L.kind.slice(5)); L.searched = true; }
 const sound = new Sound(); sound.on = store.get('som', true);
 const camT = player.pos.clone();
 
@@ -103,7 +106,7 @@ const kg = v => v.toFixed(1).replace('.', ',');
 let tmax = 1;
 // inventário em grade (tela cheia): o mundo continua correndo
 const INV = makeInv(loot, {
-  prot: () => [['Física', 0], ['Frio', 0], ['Radiação', 0], ['Psi', 0]],   // ainda nenhum equipamento protege
+  prot: () => saude.barras(),
   cond: () => PARTES.map(k => { const P = player.corpo[k], f = P.hp / P.max; return `<span class="pt${f <= 0 ? ' z' : f < 0.5 ? ' b' : ''}">${NOMES[k]} <b>${Math.ceil(P.hp)}</b>/${P.max}<i><s style="width:${f * 100}%"></s></i></span>`; }).join('') + (player.sangra ? `<span class="sg">sangrando${player.sangra > 1 ? ' ×' + player.sangra : ''}</span>` : ''),
   change: () => { syncArmas(); renderHud(); },
   use: k => { if (combate.usar(k)) fecharInv(); },
@@ -222,17 +225,23 @@ combate.onEvent = (tp, d) => {
 };
 aliens.onEvent = (tp, al) => {
   const dd = dist(al.pos.x, al.pos.z);
-  if (tp === 'psi') { player.dano(6, false, 'cab'); player.psi = 1; sound.alien('psi', dd); sound.dor(); }
-  else if (tp === 'golpe') { const sg = Math.random() < 0.45, r = Math.random(); player.dano(16 * aliens.forca(al), sg, r < 0.6 ? 'tor' : r < 0.8 ? 'be' : 'bd'); sound.alien('golpe', dd); sound.dor(); if (sg) toast('Você está sangrando. [H] enfaixa.', 'mau'); }
+  if (tp === 'psi') { const pp = 1 - saude.psiProt(); player.dano(6 * pp, false, 'cab'); player.psi = Math.max(player.psi, pp); sound.alien('psi', dd); sound.dor(); }
+  else if (tp === 'golpe') {
+    // o golpe cai no tórax ou num braço; capacete/colete absorvem e se desgastam; o que passa pode abrir sangramento (forte em ~30%)
+    const r = Math.random(), parte = r < 0.6 ? 'tor' : r < 0.8 ? 'be' : 'bd', d0 = 16 * aliens.forca(al), d = saude.absorver(parte, d0);
+    const sg = Math.random() < 0.45 * (d / d0) ? (Math.random() < 0.3 ? 'forte' : true) : false;
+    player.dano(d, sg, parte); sound.alien('golpe', dd); sound.dor();
+    if (sg === 'forte') toast('Sangramento forte! Garrote ou gaze.', 'mau'); else if (sg) toast('Você está sangrando. [H] enfaixa.', 'mau');
+  }
   else if (tp === 'morte') { sound.alien('morte', dd); W.loot.push({ id: W.loot.length, kind: 'corpo', x: al.pos.x, z: al.pos.z, y: al.pos.y, inside: al.interior, searched: false, items: null }); }
   else sound.alien(tp, dd);
   renderHud();
 };
 const ACAO = { recarga: 'recarregando…', destravar: 'destravando…', conferir: 'conferindo o pente…' };
-const USO = { bandagem: 'enfaixando…', iodo: 'desinfetando…' };
+const USO = { bandagem: 'enfaixando…', atadura: 'enfaixando…', iodo: 'desinfetando…', alcool: 'desinfetando…', garrote: 'apertando o garrote…', garrotemil: 'apertando o garrote…', gaze: 'tamponando…', talamad: 'imobilizando…', talaalu: 'imobilizando…', kitcir: 'operando…', kitvet: 'operando…', sutura: 'suturando…', enfermaria: 'tratando…', esparadrapo: 'tratando…', ai2: 'abrindo o AI-2…' };
 function renderHud() {
   const hp = Math.max(0, player.hp), hb = $('#hbar'); hb.style.width = hp + '%'; hb.classList.toggle('baixa', hp < 30);
-  const st = []; if (player.sangra) st.push(`<span class="sg">sangrando${player.sangra > 1 ? ' ×' + player.sangra : ''}</span>`); if (player.fratura()) st.push('<span class="sg">perna fraturada</span>'); if (player.bracoFerido()) st.push('<span class="sg">braço inutilizado</span>'); if (player.tontura()) st.push('<span class="ps">tontura</span>'); if (player.psi > 0.2) st.push('<span class="ps">atordoado</span>'); if (player.cura > 0.5) st.push('<span class="cu">recuperando</span>');
+  const st = saude.status().map(([c, t]) => `<span class="${c}">${t}</span>`); if (player.tontura()) st.push('<span class="ps">tontura</span>'); if (player.psi > 0.2) st.push('<span class="ps">atordoado</span>'); if (player.cura > 0.5) st.push('<span class="cu">recuperando</span>');
   const sh = st.join(''); if ($('#stat').innerHTML !== sh) $('#stat').innerHTML = sh;
   const a = player.slot && player.armas[player.slot];
   $('#anome').textContent = player.slot ? ARMAS[player.slot].n : 'Desarmado';
@@ -274,8 +283,8 @@ function hints() {
 // ---------- laço ----------
 const clock = new THREE.Clock(); let t = 0, hudT = 0, saveT = 0, lastLoot = null;
 function surface() { if (player.interior >= 0) return 'madeira'; return W.zonaAt(player.pos.x, player.pos.z) === 'Estrada de Vostok' ? 'asfalto' : 'terra'; }
-player.onZerou = p => toast(p === 'pe' || p === 'pd' ? 'Perna fraturada — não dá para correr.' : 'Braço inutilizado — a mira treme.', 'mau');
-player.onStep = (run, quiet) => { sound.step(run, surface(), quiet); aliens.ouvir(player.pos.x, player.pos.z, (run ? 9 : quiet ? 1.5 : 4) * (player.carga >= 1 ? 1.25 : 1)); };
+player.onZerou = p => toast(p === 'pe' || p === 'pd' ? 'Perna fraturada — uma tala ajuda a andar.' : 'Braço inutilizado — a mira treme.', 'mau');
+player.onStep = (run, quiet) => { sound.step(run, surface(), quiet); aliens.ouvir(player.pos.x, player.pos.z, (run ? 9 : quiet ? 1.5 : 4) * (player.carga >= 1 ? 1.25 : 1) * saude.ruido()); };
 function frame() {
   const dt = Math.min(0.05, clock.getDelta()); t += dt;
   const sdt = paused ? 0 : dt;
@@ -293,6 +302,8 @@ function frame() {
     player.busy = loot.open ? 1 : 0; player.target = loot.open;
     if (sdt > 0) combate.update(sdt, inp);
     player.update(sdt, inp, cam, t);
+    if (sdt > 0) saude.update(sdt, { aviso: m => toast(m, 'mau'), correndo: player.speed > 3.6 });
+    sound.setSurdo(saude.tem('surdo'));
     aliens.update(sdt, player, atmos.night);
     morte(dt);
     if (sdt > 0 && player.hp < 30 && !player.dead) { beat -= sdt; if (beat < 0) { beat = 0.85; sound.coracao(); } }
@@ -301,7 +312,7 @@ function frame() {
     if (loot.open && loot.timer > 0) { if (loot.timer > tmax || lastLoot !== loot.open) tmax = loot.timer; const b = $('#inv-busca'); if (b) b.style.width = `${(1 - loot.timer / tmax) * 100}%`; }
     lastLoot = loot.open;
     const near = INV.open ? null : loot.near(player.pos, player.interior);
-    if (player.acao) { const a = player.acao; prompt(player.pos, `<b>${ACAO[a.tipo] || USO[a.item] || 'comendo…'}</b>`, 1 - a.t / a.total); }
+    if (player.acao) { const a = player.acao; prompt(player.pos, `<b>${ACAO[a.tipo] || USO[a.item] || (ITENS[a.item] && ITENS[a.item].med ? 'tomando…' : 'comendo…')}</b>`, 1 - a.t / a.total); }
     else prompt(player.dead ? null : near, near ? `<b>${near.searched ? 'abrir' : 'vasculhar'}</b> ${KINDS[near.kind].n}` : '', 0);
     player.ring.material.opacity = near ? 0.35 : 0;
     // mira: o círculo mostra a dispersão real
