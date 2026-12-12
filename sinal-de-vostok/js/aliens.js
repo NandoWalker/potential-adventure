@@ -4,6 +4,11 @@ import * as THREE from 'three';
 import { clone as skClone } from './vendor/jsm/utils/SkeletonUtils.js';
 import { clamp, lerp, mulberry } from './lib.js';
 import { collide, groundY, interiorAt, blockT } from './combat.js';
+import { novoCorpo, ferirParte, volumes, raioParte } from './corpo.js';
+
+// vida de cada parte e raios dos volumes de acerto (cabeça grande)
+const VIDA = { cab: 40, tor: 90, be: 50, bd: 50, pe: 60, pd: 60 };
+const RAIO = { cab: 0.17, cabUp: 0.16, tor: 0.17, be: 0.065, bd: 0.065, pe: 0.09, pd: 0.09 };
 
 const RA = 0.3, ESC = 0.9;
 const VW = 0.96 * ESC, VJ = 2.51 * ESC;   // velocidade natural dos clipes já na escala do cinzento
@@ -32,17 +37,22 @@ export class Aliens {
     const al = {
       root, model, mixer, A, w: { idle: 1, walk: 0, run: 0, espreita: 0, psi: 0, golpe: 0, dor: 0, morte: 0 },
       pos: new THREE.Vector3(x, this.W.height(x, z), z), home: { x, z, r }, face: this.rand() * 6.28, speed: 0,
-      hp: 100, dead: false, estado: 'vagar', alerta: 0, goal: null, espera: 1 + this.rand() * 3, cdPsi: 3 + this.rand() * 3, golpeT: 0, psiT: 0, dorT: 0, perdido: 0, visto: null, zig: this.rand() * 6, interior: -1,
-      ferir: (d, from, cab) => this.ferir(al, d, from, cab),
+      corpo: novoCorpo(VIDA), vols: volumes(model, RAIO), dead: false, estado: 'vagar', alerta: 0, goal: null, espera: 1 + this.rand() * 3, cdPsi: 3 + this.rand() * 3, golpeT: 0, psiT: 0, dorT: 0, perdido: 0, visto: null, zig: this.rand() * 6, interior: -1,
+      ferir: (d, from, parte) => this.ferir(al, d, from, parte),
     };
     al.A.idle.time = this.rand() * 2;
     this.list.push(al);
   }
-  ferir(al, d, from, cab) {
+  // efeitos: perna zerada manca, braço zerado enfraquece o golpe, cabeça ferida não solta o pulso psíquico
+  manca(al) { const c = al.corpo, n = (c.pe.hp <= 0) + (c.pd.hp <= 0); return n === 2 ? 0.3 : n ? 0.5 : 1; }
+  forca(al) { const c = al.corpo; return Math.max(0.3, (c.be.hp > 0 ? 0.5 : 0) + (c.bd.hp > 0 ? 0.5 : 0)); }
+  // parte do corpo que o raio (da câmera ou da bala) atravessa primeiro
+  raio(o, d, tmax) { let best = null; for (const al of this.list) { if (al.dead) continue; const h = raioParte(al.vols, o, d, tmax); if (h && (!best || h.t < best.t)) best = { al, p: h.p, t: h.t }; } return best; }
+  ferir(al, d, from, parte = 'tor') {
     if (al.dead) return;
-    al.hp -= d; al.dorT = 0.35; al.A.dor.reset().play();
+    const r = ferirParte(al.corpo, parte, d); al.dorT = parte === 'cab' ? 0.6 : 0.35; al.A.dor.reset().play();
     if (al.estado !== 'cacar') { al.estado = 'cacar'; al.alerta = 1; al.visto = from.clone(); al.perdido = 0; }
-    if (al.hp <= 0) { al.dead = true; al.A.morte.reset().play(); al.golpeT = al.psiT = 0; this.ev('morte', al); }
+    if (r.morto) { al.dead = true; al.A.morte.reset().play(); al.golpeT = al.psiT = 0; this.ev('morte', al); }
     else this.ev('dor', al);
   }
   ouvir(x, z, r) {
@@ -86,7 +96,7 @@ export class Aliens {
     } else if (al.estado === 'cacar') {
       if (!al.vendo) { al.perdido += dt; if (al.perdido > 7) { al.estado = 'investigar'; al.goal = al.visto ? { x: al.visto.x, z: al.visto.z } : null; } }
       if (al.vendo && d < 1.35 && !pl.dead) { al.golpeT = 1.0; al.golpeu = false; al.A.golpe.reset().play(); }
-      else if (al.vendo && d > 6 && d < 20 && al.cdPsi <= 0 && this.rand() < dt * 1.5) { al.psiT = 0.55; al.psiu = false; al.cdPsi = 4 + this.rand() * 4; al.A.psi.reset().play(); this.ev('psicarga', al); }
+      else if (al.vendo && d > 6 && d < 20 && al.cdPsi <= 0 && al.corpo.cab.hp >= al.corpo.cab.max && this.rand() < dt * 1.5) { al.psiT = 0.55; al.psiu = false; al.cdPsi = 4 + this.rand() * 4; al.A.psi.reset().play(); this.ev('psicarga', al); }
       else if (al.espera > 0) vel = 0;                     // congela um instante quando a luz o encontra
       else if (al.visto) { alvo = al.visto; vel = d < 4 ? 3.0 : 4.1; }
     } else if (al.estado === 'investigar') {
@@ -98,6 +108,7 @@ export class Aliens {
       if (al.goal) { alvo = al.goal; vel = 0.85; if (Math.hypot(al.goal.x - p.x, al.goal.z - p.z) < 0.8) { al.goal = null; al.espera = 2 + this.rand() * 5; } }
     }
     if (al.dorT > 0) { al.dorT -= dt; vel *= 0.3; }
+    vel *= this.manca(al);
     // ---- movimento ----
     let want = al.face;
     if (alvo) {

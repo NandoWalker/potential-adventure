@@ -10,6 +10,7 @@ import { Sound } from './audio.js';
 import { GLTFLoader } from './vendor/jsm/loaders/GLTFLoader.js';
 import { Combate, ARMAS, CAL, blockT } from './combat.js';
 import { Aliens } from './aliens.js';
+import { PARTES, NOMES } from './corpo.js';
 
 window.SV_OK = true;
 const $ = s => document.querySelector(s);
@@ -55,7 +56,7 @@ const camT = player.pos.clone();
 
 // ---------- entrada ----------
 const keys = new Set(); let mouse = null, paused = true, started = false, tatico = false, mouseL = false, mouseR = false;
-const ndc = new THREE.Vector2(), ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), aim = new THREE.Vector3();
+const aimPt = new THREE.Vector3(), ndc = new THREE.Vector2(), ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), aim = new THREE.Vector3();
 addEventListener('keydown', e => {
   if (e.code === 'Tab') e.preventDefault();
   if (e.repeat) { keys.add(e.code); return; }
@@ -107,7 +108,7 @@ let tmax = 1;
 // inventário em grade (tela cheia): o mundo continua correndo
 const INV = makeInv(loot, {
   prot: () => [['Física', 0], ['Frio', 0], ['Radiação', 0], ['Psi', 0]],   // ainda nenhum equipamento protege
-  cond: () => `Vida <b>${Math.round(Math.max(0, player.hp))}</b>${player.sangra ? ` · <span class="sg">sangrando${player.sangra > 1 ? ' ×' + player.sangra : ''}</span>` : ''}${player.cura > 0.5 ? ' · recuperando' : ''}`,
+  cond: () => PARTES.map(k => { const P = player.corpo[k], f = P.hp / P.max; return `<span class="pt${f <= 0 ? ' z' : f < 0.5 ? ' b' : ''}">${NOMES[k]} <b>${Math.ceil(P.hp)}</b>/${P.max}<i><s style="width:${f * 100}%"></s></i></span>`; }).join('') + (player.sangra ? `<span class="sg">sangrando${player.sangra > 1 ? ' ×' + player.sangra : ''}</span>` : ''),
   change: () => { syncArmas(); renderHud(); },
   use: k => { if (tatico) { combate.ordem.push({ tipo: 'usar', item: k }); renderOrdens(); } else if (combate.usar(k)) fecharInv(); },
   read: n => { $('#nt').textContent = NOTAS[n]; $('#note').hidden = false; },
@@ -225,8 +226,8 @@ combate.onEvent = (tp, d) => {
 };
 aliens.onEvent = (tp, al) => {
   const dd = dist(al.pos.x, al.pos.z);
-  if (tp === 'psi') { player.dano(9, false); player.psi = 1; sound.alien('psi', dd); sound.dor(); }
-  else if (tp === 'golpe') { const sg = Math.random() < 0.45; player.dano(16, sg); sound.alien('golpe', dd); sound.dor(); if (sg) toast('Você está sangrando. [H] enfaixa.', 'mau'); }
+  if (tp === 'psi') { player.dano(6, false, 'cab'); player.psi = 1; sound.alien('psi', dd); sound.dor(); }
+  else if (tp === 'golpe') { const sg = Math.random() < 0.45, r = Math.random(); player.dano(16 * aliens.forca(al), sg, r < 0.6 ? 'tor' : r < 0.8 ? 'be' : 'bd'); sound.alien('golpe', dd); sound.dor(); if (sg) toast('Você está sangrando. [H] enfaixa.', 'mau'); }
   else if (tp === 'morte') { sound.alien('morte', dd); W.loot.push({ id: W.loot.length, kind: 'corpo', x: al.pos.x, z: al.pos.z, y: al.pos.y, inside: al.interior, searched: false, items: null }); }
   else sound.alien(tp, dd);
   renderHud();
@@ -269,7 +270,7 @@ const ACAO = { recarga: 'recarregando…', destravar: 'destravando…', conferir
 const USO = { bandagem: 'enfaixando…', iodo: 'desinfetando…' };
 function renderHud() {
   const hp = Math.max(0, player.hp), hb = $('#hbar'); hb.style.width = hp + '%'; hb.classList.toggle('baixa', hp < 30);
-  const st = []; if (player.sangra) st.push(`<span class="sg">sangrando${player.sangra > 1 ? ' ×' + player.sangra : ''}</span>`); if (player.psi > 0.2) st.push('<span class="ps">atordoado</span>'); if (player.cura > 0.5) st.push('<span class="cu">recuperando</span>');
+  const st = []; if (player.sangra) st.push(`<span class="sg">sangrando${player.sangra > 1 ? ' ×' + player.sangra : ''}</span>`); if (player.fratura()) st.push('<span class="sg">perna fraturada</span>'); if (player.bracoFerido()) st.push('<span class="sg">braço inutilizado</span>'); if (player.tontura()) st.push('<span class="ps">tontura</span>'); if (player.psi > 0.2) st.push('<span class="ps">atordoado</span>'); if (player.cura > 0.5) st.push('<span class="cu">recuperando</span>');
   const sh = st.join(''); if ($('#stat').innerHTML !== sh) $('#stat').innerHTML = sh;
   const a = player.slot && player.armas[player.slot];
   $('#anome').textContent = player.slot ? ARMAS[player.slot].n : 'Desarmado';
@@ -311,6 +312,7 @@ function hints() {
 // ---------- laço ----------
 const clock = new THREE.Clock(); let t = 0, hudT = 0, saveT = 0, lastLoot = null;
 function surface() { if (player.interior >= 0) return 'madeira'; return W.zonaAt(player.pos.x, player.pos.z) === 'Estrada de Vostok' ? 'asfalto' : 'terra'; }
+player.onZerou = p => toast(p === 'pe' || p === 'pd' ? 'Perna fraturada — não dá para correr.' : 'Braço inutilizado — a mira treme.', 'mau');
 player.onStep = (run, quiet) => { sound.step(run, surface(), quiet); aliens.ouvir(player.pos.x, player.pos.z, (run ? 9 : quiet ? 1.5 : 4) * (player.carga >= 1 ? 1.25 : 1)); };
 function frame() {
   const dt = Math.min(0.05, clock.getDelta()); t += dt;
@@ -322,6 +324,9 @@ function frame() {
     if (mouse) { ndc.set(mouse[0] / innerWidth * 2 - 1, -(mouse[1] / innerHeight) * 2 + 1); ray.setFromCamera(ndc, cam); plane.constant = -(player.pos.y + 1); if (ray.ray.intersectPlane(plane, aim)) inp.aim = aim; }
     if (tatico || player.dead || INV.open) { inp.f = inp.r = 0; inp.run = false; }
     inp.mira = mouseR && !tatico && !INV.open; inp.fogo = mouseL && !tatico && !INV.open; inp.aimPt = inp.aim;
+    // o cursor sobre um cinzento mira a parte do corpo que está embaixo dele (cabeça, tórax, braço, perna)
+    let parteMira = null;
+    if (mouse && player.slot) { const h = aliens.raio(ray.ray.origin, ray.ray.direction, 1000); if (h) { inp.aimPt = aimPt.copy(ray.ray.direction).multiplyScalar(h.t + 0.04).add(ray.ray.origin); parteMira = NOMES[h.p]; } }
     if (inp.fogo && player.slot && !inp.mira) inp.mira = true;   // atirar sem mirar: levanta a arma e atira (pior)
     player.busy = loot.open ? 1 : 0; player.target = loot.open;
     if (sdt > 0) { const n0 = combate.ordem.length; combate.update(sdt, inp); if (n0 !== combate.ordem.length) renderOrdens(); }
@@ -341,9 +346,9 @@ function frame() {
     const mi = $('#mira'), arm = !!player.slot && !tatico && !player.dead && !!mouse && !INV.open;
     mi.hidden = !arm;
     if (arm) { const def = ARMAS[player.slot], firme = clamp(player.mirando / 0.6, 0, 1), mov = clamp(player.speed / 2, 0, 1.6);
-      const sp = def.disp * (1 + mov * 1.4) * (player.crouch ? 0.7 : 1) * lerp(2.2, 1, firme) * (1 + player.recuo * 6) * (1 + player.psi * 2);
+      const sp = combate.disp(def);
       const dd = inp.aim ? Math.hypot(inp.aim.x - player.pos.x, inp.aim.z - player.pos.z) : 5, r = clamp(Math.tan(sp) * dd / (2 * zoom / innerHeight), 5, 160);
-      mi.style.width = mi.style.height = (r * 2) + 'px'; mi.style.margin = `${-r}px 0 0 ${-r}px`; mi.style.transform = `translate(${mouse[0]}px, ${mouse[1]}px)`; mi.classList.toggle('mirando', firme > 0.95); }
+      mi.style.width = mi.style.height = (r * 2) + 'px'; mi.style.margin = `${-r}px 0 0 ${-r}px`; mi.style.transform = `translate(${mouse[0]}px, ${mouse[1]}px)`; mi.classList.toggle('mirando', firme > 0.95); if ((mi.dataset.parte || null) !== parteMira) { if (parteMira) mi.dataset.parte = parteMira; else delete mi.dataset.parte; } }
     if (tatico) marcas();
     $('#dano').style.opacity = Math.min(1, player.flashDano * 0.9 + (player.hp < 30 && !player.dead ? 0.25 + 0.12 * Math.sin(t * 5) : 0));
     document.body.classList.toggle('psi', player.psi > 0.2);

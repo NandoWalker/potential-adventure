@@ -1,6 +1,9 @@
 // SINAL DE VOSTOK — o personagem: modelo animado (Quaternius, CC0), andar relativo à câmera isométrica,
 // mistura de animações pela velocidade, agachar, vasculhar, tronco que acompanha o mouse, colisão, lanterna e silhueta atrás de paredes.
 import * as THREE from 'three';
+import { novoCorpo, ferirParte, total, PARTES } from './corpo.js';
+
+const VIDA = { cab: 35, tor: 85, be: 60, bd: 60, pe: 65, pd: 65 };
 import { clamp, lerp } from './lib.js';
 import { collide, groundY, interiorAt } from './combat.js';
 
@@ -93,19 +96,26 @@ export class Player {
     this._q = new THREE.Quaternion(); this._p = new THREE.Quaternion(); this._v = new THREE.Vector3();
   }
   novaVida() {
-    this.hp = 100; this.sangra = 0; this.cura = 0; this.dead = false; this.morteT = 0; this.psi = 0; this.dorT = 0; this.flashDano = 0;
+    this.corpo = novoCorpo(VIDA); this.sangra = 0; this.sangraEm = []; this.cura = 0; this.dead = false; this.morteT = 0; this.psi = 0; this.dorT = 0; this.flashDano = 0;
     this.armas = { pm: null, akm: null };   // estado das armas equipadas (vem do inventário)
     this.slot = null; this.empunhar = 0; this.acao = null; this.mirando = 0; this.recuo = 0; this.carga = 0;
     if (this.A) { this.A.morte.stop(); this.A.morte.play(); this.A.morte.setEffectiveWeight(0); this.w.morte = 0; }
   }
-  dano(d, sangra) {
+  // vida total (0–100) para a barra; morre quando cabeça ou tórax zeram
+  get hp() { return this.corpo ? total(this.corpo) * 100 : 100; }
+  fratura() { return this.corpo.pe.hp <= 0 || this.corpo.pd.hp <= 0; }
+  bracoFerido() { return this.corpo.be.hp <= 0 || this.corpo.bd.hp <= 0; }
+  tontura() { return this.corpo.cab.hp < this.corpo.cab.max * 0.5; }
+  dano(d, sangra, parte = 'tor') {
     if (this.dead) return;
-    this.hp -= d; this.dorT = 0.4; this.flashDano = 1; this.A.dor.reset().play();
-    if (sangra && this.sangra < 3) this.sangra++;
+    const r = ferirParte(this.corpo, parte, d); this.dorT = 0.4; this.flashDano = 1; this.A.dor.reset().play();
+    if (sangra && this.sangra < 3) { this.sangra++; this.sangraEm.push(parte); }
     if (this.acao && this.acao.tipo !== 'destravar') this.acao = null;   // apanhar interrompe o que estiver fazendo
-    if (this.hp <= 0) this.morrer();
+    if (r.zerou && parte !== 'cab' && parte !== 'tor') this.onZerou && this.onZerou(parte);
+    if (r.morto) this.morrer();
   }
-  morrer() { this.hp = 0; this.dead = true; this.morteT = 0; this.acao = null; this.slot = null; this.lampOn = false; this.A.morte.reset().play(); }
+  estancar() { this.sangra = 0; this.sangraEm = []; }
+  morrer() { this.dead = true; this.morteT = 0; this.acao = null; this.slot = null; this.lampOn = false; this.A.morte.reset().play(); }
   boca() { const g = this.slot && this.guns[this.slot]; return g ? g.userData.boca.getWorldPosition(this._b || (this._b = new THREE.Vector3())) : this.pos.clone().setY(this.pos.y + 1.3); }
   setXray(v) { if (this._x !== v) { this._x = v; for (const x of this.xray) x.visible = v; } }
   toggleLamp() { this.lampOn = !this.lampOn; this.flick = 0.25; }
@@ -119,13 +129,20 @@ export class Player {
     const busy = this.busy > 0;
     if (busy || this.dead) wx = wz = 0;
     // ferimentos: sangramento drena, comida e iodo curam devagar, o pulso psíquico passa
-    if (!this.dead) { this.hp -= this.sangra * 1.1 * dt; const c = Math.min(this.cura, 4 * dt); this.cura -= c; this.hp = Math.min(100, this.hp + c); if (this.hp <= 0) this.morrer(); }
+    if (!this.dead) {
+      for (const p of this.sangraEm) if (ferirParte(this.corpo, p, 1.1 * dt).morto) { this.morrer(); break; }
+      // a cura vai para a parte mais ferida que ainda não zerou (membro zerado precisa de tratamento próprio)
+      let c = Math.min(this.cura, 4 * dt); this.cura -= c;
+      while (c > 1e-4) { let best = null; for (const k of PARTES) { const P = this.corpo[k]; if (P.hp > 0 && P.hp < P.max && (!best || P.hp / P.max < best.hp / best.max)) best = P; } if (!best) break; const m = Math.min(c, best.max - best.hp); best.hp += m; c -= m; }
+      if (this.tontura()) this.psi = Math.max(this.psi, 0.15);
+    }
     this.psi = Math.max(0, this.psi - dt * 0.35); this.flashDano = Math.max(0, this.flashDano - dt * 2.5); this.dorT = Math.max(0, this.dorT - dt);
     this.empunhar = Math.max(0, this.empunhar - dt);
     const mirar = !this.dead && !!this.slot && !this.acao && (inp.mira || !!inp.forcaMira);
-    if (inp.run && wl && this.crouch && this.carga < 2) this.crouch = false; // correr levanta
+    const corre = this.carga < 2 && !this.fratura();   // sobrecarregado ou com a perna fraturada não corre
+    if (inp.run && wl && this.crouch && corre) this.crouch = false; // correr levanta
     // carga: sobrecarregado não corre e anda 20% mais devagar; crítico anda pela metade
-    const top = (this.crouch ? VCROUCH : inp.run && !mirar && this.carga < 2 ? VRUN : VWALK) * (this.carga === 2 ? 0.8 : this.carga === 3 ? 0.5 : 1) * (mirar ? 0.6 : 1) * (this.acao ? 0.55 : 1) * (this.hp < 30 ? 0.8 : 1);
+    const top = (this.crouch ? VCROUCH : inp.run && !mirar && corre ? VRUN : VWALK) * (this.carga === 2 ? 0.8 : this.carga === 3 ? 0.5 : 1) * (this.fratura() ? 0.6 : 1) * (mirar ? 0.6 : 1) * (this.acao ? 0.55 : 1) * (this.hp < 30 ? 0.8 : 1);
     // inércia: arranca e freia com suavidade, mais pesado na corrida
     const acc = wl ? (inp.run ? 5 : 7) : 9;
     const k = 1 - Math.exp(-acc * dt);
