@@ -48,6 +48,7 @@ const P = {
   bolsa: '<path d="M8 8a4 4 0 0 1 8 0"/><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M3 12h18"/>',
   cinto: '<path d="M2 11h20v4H2z"/><rect x="5" y="9" width="5" height="8" rx="1"/><rect x="14" y="9" width="5" height="8" rx="1"/>',
   abafador: '<path d="M5 13a7 7 0 0 1 14 0"/><rect x="3" y="12" width="4.5" height="7" rx="1.5"/><rect x="16.5" y="12" width="4.5" height="7" rx="1.5"/>',
+  pente: '<path d="M8 3h7l-.5 5c-.3 4 .5 8 3 12l-4.5 1.5C10.5 17 9.6 12.5 9.8 8z"/><path d="M8 6h6.7M9.8 10h4.6"/>',
   bilhete: '<path d="M6 3h9l3 3v15H6z"/><path d="M15 3v3h3M9 10h6M9 13h6M9 16h4"/>',
 };
 const MAP = {
@@ -65,6 +66,7 @@ const MAP = {
   c6b2: 'blindado', c6b3: 'blindado', cmilicia: 'blindado', placaaco: 'blindado', ccouro: 'blindado', cceramica: 'blindado',
   chicom: 'colete', cinto: 'cinto', bandoleira: 'cinto', pescador: 'colete', portapentes: 'colete', pochete: 'cinto',
   rd54: 'mochila', paraquedista: 'mochila', turista: 'mochila', sacola: 'bolsa', bolsaombro: 'bolsa', mala: 'bolsa', bornal: 'bolsa', escolar: 'mochila', mochilaradio: 'radio',
+  pm8: 'pente', akm30: 'pente', akm10: 'pente', rpk40: 'pente', r918p: 'municao', r918t: 'municao', r762p: 'municao', r762t: 'municao',
   m918: 'municao', r918: 'municao', r762: 'municao', akm: 'fuzil', pm: 'pistola', ushanka: 'ushanka', colete: 'colete', veshmeshok: 'mochila',
 };
 export const icon = id => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${P[MAP[id]] || P.racao}</svg>`;

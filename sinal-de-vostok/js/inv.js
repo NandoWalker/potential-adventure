@@ -1,6 +1,6 @@
 // SINAL DE VOSTOK — tela de inventário e saque em grade: equipamento, bolsos, colete e mochila de um lado,
 // o recipiente aberto do outro. Arrastar move, R gira durante o arraste, Ctrl/Shift+clique move rápido, botão direito abre ações.
-import { ITENS, KINDS, SLOTS, QUICK, COMIDA, slotAccepts, dims, fits, findSpot, gridAdd, gridRemove, nestBad, itemWeight, mkItem } from './loot.js';
+import { ITENS, KINDS, SLOTS, QUICK, COMIDA, BALA, slotAccepts, dims, fits, findSpot, gridAdd, gridRemove, nestBad, itemWeight, mkItem } from './loot.js';
 import { icon } from './icons.js';
 
 const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
@@ -13,6 +13,9 @@ const USA0 = { bandagem: 'Enfaixar', atadura: 'Enfaixar', iodo: 'Desinfetar', al
   antibiotico: 'Tomar', analgin: 'Tomar', iodeto: 'Tomar', calmante: 'Tomar', vitaminas: 'Tomar', promedol: 'Injetar', antirrad: 'Injetar', estimulante: 'Injetar', colirio: 'Pingar' };
 const USA = new Proxy(USA0, { get: (o, k) => o[k] || (COMIDA[k] ? 'Comer' : ITENS[k] && ITENS[k].med ? 'Usar' : undefined) });
 let CELL = 40;
+const SABE = s => s === '?' ? '?' : s;
+const AC = { carregar: '+', descarregar: '−', conferirp: '…' };
+const TIPO = k => k.endsWith('p') ? 'perfurante' : k.endsWith('t') ? 'traçante' : 'comum';
 // silhueta do personagem (fundo do painel de equipamento)
 const SIL = '<svg viewBox="0 0 100 220" fill="currentColor"><circle cx="50" cy="20" r="14"/><path d="M33 40h34q12 2 14 14l6 62q1 6-5 7t-7-5l-6-50-1 58 4 84q0 8-8 8t-9-8l-5-74-5 74q-1 8-9 8t-8-8l4-84-1-58-6 50q-1 6-7 5t-5-7l6-62q2-12 14-14z"/></svg>';
 
@@ -31,7 +34,9 @@ export function makeInv(loot, hooks) {
       if (d.st > 1 && it.n > 1) html += `<b class="n">${it.n}</b>`;
       if (it.ch) html += `<b class="n">${it.ch}/${d.ch}</b>`;
       if (d.prot && d.prot.dur) html += `<b class="n">${Math.round(it.dur ?? d.prot.dur)}/${d.prot.dur}</b>`;
-      if (d.arma && it.a) html += `<b class="n${it.a.travada ? ' lo' : ''}">${it.a.travada ? 'travada' : it.a.sabe}</b>`;
+      if (d.arma && it.a) html += `<b class="n${it.a.travada || !it.a.pente ? ' lo' : ''}">${it.a.travada ? 'travada' : it.a.pente ? SABE(it.a.pente.sabe) : 'sem pente'}</b>`;
+      if (d.pente) { const ac = hooks.acao(); if (ac && ac.pe === it) el.classList.add('acting'); html += `<b class="n${ac && ac.pe === it ? ' ac' : ''}">${ac && ac.pe === it ? AC[ac.tipo] : SABE(it.sabe)}</b>`; }
+      if (BALA[it.k] && (BALA[it.k].tr || BALA[it.k].pen >= 0.45)) el.classList.add(BALA[it.k].tr ? 'bt' : 'bp');
       if (it.g) html += `<b class="n">${it.g.items.length ? kg(itemWeight(it) - d.p) + ' kg' : 'vazia'}</b>`;
       el.innerHTML = html + `<em class="nm">${esc(d.n)}</em>`;
       return el;
@@ -120,6 +125,10 @@ export function makeInv(loot, hooks) {
       const g = this.grids[gid], it = f.it; if (!g || !this.canHold(gid, it)) return false;
       const d = ITENS[it.k], [w, h] = r ? [d.h, d.w] : [d.w, d.h];
       const over = g.items.find(e => e.it !== it && x < e.x + dims(e.it)[0] && x + w > e.x && y < e.y + dims(e.it)[1] && y + h > e.y);
+      // balas soltas sobre um pente: carrega, uma por vez
+      if (over && !over.it.hidden && ITENS[over.it.k].pente && BALA[it.k] && f.g) return hooks.carregar(over.it, it, f.g);
+      // pente sobre a arma: encaixa (o pente que estava nela vai para onde este estava)
+      if (over && !over.it.hidden && over.it.a && ITENS[it.k].pente) return this.inserir(f, over.it);
       // empilhar sobre item igual
       if (over && !over.it.hidden && over.it.k === it.k && d.st > 1 && over.it.n < d.st) { const m = Math.min(it.n, d.st - over.it.n); over.it.n += m; it.n -= m; if (!it.n) this.detach(f); return true; }
       // soltar sobre uma mochila/colete: entra nele
@@ -127,8 +136,17 @@ export function makeInv(loot, hooks) {
       if (!fits(g, x, y, w, h, it)) return false;
       this.detach(f); it.r = r; g.items.push({ it, x, y }); return true;
     },
+    inserir(f, arma) {
+      const P = ITENS[f.it.k].pente; if (!P || ITENS[arma.k].arma !== P.arma) { hooks.toast('Esse pente não serve nessa arma.'); return false; }
+      if (arma.a.pente === f.it) return false;
+      const old = arma.a.pente, pos = f.e && { g: f.g, x: f.e.x, y: f.e.y };
+      this.detach(f); arma.a.pente = f.it; f.it.r = 0;
+      if (old) { const [w, h] = dims(old); if (pos && fits(pos.g, pos.x, pos.y, w, h)) pos.g.items.push({ it: old, x: pos.x, y: pos.y }); else if (!this.place(old)) hooks.drop({ it: old }, () => {}); }
+      return true;
+    },
     equip(f, s) {
-      const it = f.it; if (!this.slotAccepts(s, it)) return false;
+      const it = f.it; if (ITENS[it.k].pente && loot.eq[s] && loot.eq[s].a) return this.inserir(f, loot.eq[s]);
+      if (!this.slotAccepts(s, it)) return false;
       const old = loot.eq[s];
       if (old) { // troca: o antigo vai para onde estava o novo, ou para qualquer espaço
         if (f.slot) return false;
@@ -196,7 +214,7 @@ export function makeInv(loot, hooks) {
       this.clearPreview();
       const t = this.target(e), D = this.drag; if (!t) return;
       if (t.parte) { const c = this.meu(D.f) && !hooks.podeUsar(D.f.it.k, t.parte) ? 'alvo-ok' : 'alvo-no'; $$(`#inv-saude [data-parte="${t.parte}"]`).forEach(x => x.classList.add(c)); return; }
-      if (t.slot) { t.el.classList.add(this.slotAccepts(t.slot, D.f.it) ? 'ok' : 'no'); return; }
+      if (t.slot) { const ar = loot.eq[t.slot], P = ITENS[D.f.it.k].pente; t.el.classList.add((P && ar && ar.a ? ITENS[ar.k].arma === P.arma : this.slotAccepts(t.slot, D.f.it)) ? 'ok' : 'no'); return; }
       if (t.gid) { const g = this.grids[t.gid], d = ITENS[D.f.it.k], [w, h] = D.r ? [d.h, d.w] : [d.w, d.h], ok = g && this.canHold(t.gid, D.f.it) && fits(g, t.x, t.y, w, h, D.f.it);
         const p = document.createElement('div'); p.className = 'pv ' + (ok ? 'ok' : 'no'); p.style.cssText = `left:${t.x * CELL}px;top:${t.y * CELL}px;width:${w * CELL}px;height:${h * CELL}px`; t.el.appendChild(p); }
     },
@@ -225,6 +243,12 @@ export function makeInv(loot, hooks) {
       if (f.slot) A.push(['unequip', 'Desequipar']);
       if (it.g && !f.slot) A.push(['openc', 'Abrir']);
       if (d.caixa && meu) A.push(['openbox', 'Abrir a caixa']);
+      if (d.pente && !it.hidden) {
+        const tipos = [...new Set(loot.carryGrids().flatMap(g => g.items.map(e => e.it.k)).filter(k => BALA[k] && ITENS[k].cal === d.pente.cal))];
+        if (it.m.length < d.pente.cap) for (const k of tipos) A.push(['load:' + k, 'Carregar: ' + TIPO(k)]);
+        A.push(['unload', 'Descarregar']); A.push(['checkm', 'Conferir']);
+      }
+      if (d.arma && it.a && it.a.pente) A.push(['unmag', 'Tirar o pente']);
       if (d.st > 1 && it.n > 1) A.push(['split', 'Dividir']);
       if (f.gid === 'other') A.push(['take', 'Pegar']);
       else A.push(['drop', 'Largar no chão']);
@@ -234,8 +258,12 @@ export function makeInv(loot, hooks) {
     },
     menuAct(a) {
       const f = this.menu; this.closeMenu(); if (!f) return; const it = f.it, d = ITENS[it.k];
+      if (a.startsWith('load:')) { const k = a.slice(5); for (const g of loot.carryGrids()) { const e = g.items.find(e => e.it.k === k); if (e) { hooks.carregar(it, e.it, g); break; } } return; }
       switch (a) {
         case 'use': hooks.use(it.k); break;
+        case 'unload': hooks.descarregar(it); return;
+        case 'checkm': hooks.conferirPente(it); return;
+        case 'unmag': { const pe = it.a.pente; it.a.pente = null; if (!this.place(pe)) { it.a.pente = pe; hooks.toast('Sem espaço para o pente.'); } break; }
         case 'read': hooks.read(it.nota); return;
         case 'equip': this.equip(f, d.slot); break;
         case 'quick': this.equip(f, QUICK.find(q => !loot.eq[q])); break;
@@ -255,7 +283,9 @@ export function makeInv(loot, hooks) {
       if (it.hidden) t.innerHTML = 'Ainda não vasculhado…';
       else {
         const L = [`<b>${esc(d.n)}${it.n > 1 ? ' ×' + it.n : ''}</b>`, `<span class="mut">${kg(itemWeight(it))} kg${d.v ? ` · ≈ ${d.v * it.n} ₽` : ''}</span>`];
-        if (d.arma && it.a) L.push(`pente: ${it.a.travada ? 'travada' : it.a.sabe}`);
+        if (d.arma && it.a) L.push(it.a.travada ? 'travada' : it.a.pente ? `${esc(ITENS[it.a.pente.k].n)}: ${it.a.pente.sabe === '?' ? 'não conferido' : it.a.pente.sabe}` : 'sem pente');
+        if (d.pente) L.push(`${d.pente.cap} balas ${d.pente.cal === 'm918' ? '9×18' : '7,62×39'} · ${it.sabe === '?' ? 'não conferido' : it.sabe}`, '<span class="mut">solte balas sobre ele para carregar</span>');
+        if (BALA[it.k]) L.push(`bala ${TIPO(it.k)}${BALA[it.k].tr ? ' · risco de luz no tiro' : ''}`);
         if (d.caixa) L.push(`${d.caixa} cartuchos`);
         if (d.grid) L.push(`espaço ${d.grid[0]}×${d.grid[1]}`);
         if (d.raro) L.push('<span class="raro">não é deste mundo</span>');

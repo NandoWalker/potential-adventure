@@ -111,6 +111,7 @@ const INV = makeInv(loot, {
   change: () => { syncArmas(); renderHud(); },
   use: k => { if (combate.usar(k) && INV.aba !== 'saude') fecharInv(); },
   useOn: (k, parte) => combate.usar(k, parte),
+  carregar: (pe, src, g) => combate.carregar(pe, src, g), descarregar: pe => combate.descarregar(pe), conferirPente: pe => combate.conferirPente(pe), acao: () => player.acao,
   podeUsar: (k, parte) => ITENS[k] && ITENS[k].med ? saude.podeUsar(k, parte) : 'Isso não é remédio.',
   saude: () => { const a = player.acao && player.acao.tipo === 'usar' ? player.acao : null; return saude.painel(a && { txt: `${(USO[a.item] || 'tomando…').replace('…', '')} — ${ITENS[a.item].n}${a.parte ? ' · ' + NOMES[a.parte].toLowerCase() : ''}`, k: 1 - a.t / a.total }); },
   read: n => { $('#nt').textContent = NOTAS[n]; $('#note').hidden = false; },
@@ -223,6 +224,7 @@ combate.onEvent = (tp, d) => {
   else if (tp === 'aviso') toast(d);
   else if (tp === 'pente') toast('Pente: ' + d + '.');
   else if (tp === 'inv') INV.render();
+  else if (tp === 'larga') { largar(d); sound.click(true); }
   else if (tp === 'saque') sound.click(false);
   renderHud();
 };
@@ -240,7 +242,7 @@ aliens.onEvent = (tp, al) => {
   else sound.alien(tp, dd);
   renderHud();
 };
-const ACAO = { recarga: 'recarregando…', destravar: 'destravando…', conferir: 'conferindo o pente…' };
+const ACAO = { recarga: 'trocando o pente…', destravar: 'destravando…', conferir: 'conferindo o pente…', carregar: 'carregando o pente…', descarregar: 'descarregando o pente…', conferirp: 'conferindo o pente…' };
 const USO = { bandagem: 'enfaixando…', atadura: 'enfaixando…', iodo: 'desinfetando…', alcool: 'desinfetando…', garrote: 'apertando o garrote…', garrotemil: 'apertando o garrote…', gaze: 'tamponando…', talamad: 'imobilizando…', talaalu: 'imobilizando…', kitcir: 'operando…', kitvet: 'operando…', sutura: 'suturando…', enfermaria: 'tratando…', esparadrapo: 'tratando…', ai2: 'abrindo o AI-2…' };
 function renderHud() {
   const hp = Math.max(0, player.hp), hb = $('#hbar'); hb.style.width = hp + '%'; hb.classList.toggle('baixa', hp < 30);
@@ -249,8 +251,8 @@ function renderHud() {
   const a = player.slot && player.armas[player.slot];
   $('#anome').textContent = player.slot ? ARMAS[player.slot].n : 'Desarmado';
   const pe = $('#apente'); pe.classList.toggle('trav', !!(a && a.travada));
-  pe.textContent = !a ? (player.armas.akm ? '[1] pistola · [2] AKM' : '[1] saca a pistola') : a.travada ? 'travada — [R]' : `pente: ${a.sabe || '?'}`;
-  $('#ares').textContent = a ? `${combate.reserva(ARMAS[player.slot].cal)} balas ${CAL[ARMAS[player.slot].cal]} com você` : '';
+  pe.textContent = !a ? (player.armas.akm ? '[1] pistola · [2] AKM' : '[1] saca a pistola') : a.travada ? 'travada — [R]' : a.pente ? `pente: ${a.pente.sabe === '?' ? 'não conferido' : a.pente.sabe}` : 'sem pente — [R]';
+  $('#ares').textContent = a ? (n => `${n ? n + (n > 1 ? ' pentes prontos' : ' pente pronto') : 'nenhum pente pronto'} · ${combate.soltas(ARMAS[player.slot].cal)} balas ${CAL[ARMAS[player.slot].cal]} soltas`)(combate.prontos(player.slot).length) : '';
   $('#peso').textContent = `Carga ${kg(loot.weight())} / ${loot.cap} kg${['', ' · pesado', ' · sobrecarregado', ' · crítico'][player.carga]}`;
   document.body.classList.toggle('armado', !!player.slot && !paused);
 }

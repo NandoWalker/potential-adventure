@@ -107,6 +107,8 @@ body.inv #hud, body.inv #prompt { visibility: hidden; }
 .cat-raro { background: rgba(74,58,104,.66); color: #d8c6ff; } .cat-nota { background: rgba(92,86,64,.6); color: #e3d6a8; }
 .pv { position: absolute; pointer-events: none; z-index: 5; } .pv.ok { background: rgba(110,160,80,.28); outline: 1px solid #7c9a58; } .pv.no { background: rgba(170,60,40,.3); outline: 1px solid var(--red); }
 .busca { height: 2px; background: #252622; margin: 0 0 6px; } .busca i { display: block; height: 100%; width: 0; background: var(--amb); }
+.it.bp::after, .it.bt::after { content: ""; position: absolute; left: 0; top: 0; width: 0; height: 0; border-style: solid; border-width: 9px 9px 0 0; } .it.bp::after { border-color: #9aa0a8 transparent transparent transparent; } .it.bt::after { border-color: #d0503c transparent transparent transparent; }
+.it .n.ac { color: #c9a45a; font-size: 14px; } .it.acting { border-color: #c9a45a; animation: pul 0.9s infinite; }
 #inv-menu { position: fixed; z-index: 100; background: #151614; border: 1px solid #4c4b40; display: flex; flex-direction: column; min-width: 170px; box-shadow: 0 6px 18px rgba(0,0,0,.6); }
 #inv-menu button { border: 0; text-align: left; font-size: 13px; padding: 7px 12px; background: none; letter-spacing: 0; }
 #inv-menu button:hover { background: #2a2b24; }

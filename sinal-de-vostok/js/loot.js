@@ -39,6 +39,15 @@ export const ITENS = {
   municao: { n: 'Caixa de 7,62×39', p: 0.5, v: 60, w: 1, h: 1, st: 1, cat: 'municao', cal: 'municao', caixa: 20 },
   r918: { n: 'Cartuchos 9×18', p: 0.012, v: 2, w: 1, h: 1, st: 50, cat: 'municao', cal: 'm918' },
   r762: { n: 'Cartuchos 7,62×39', p: 0.016, v: 3, w: 1, h: 1, st: 60, cat: 'municao', cal: 'municao' },
+  r918p: { n: 'Cartuchos 9×18 perfurantes', p: 0.012, v: 5, w: 1, h: 1, st: 50, cat: 'municao', cal: 'm918' },
+  r918t: { n: 'Cartuchos 9×18 traçantes', p: 0.012, v: 4, w: 1, h: 1, st: 50, cat: 'municao', cal: 'm918' },
+  r762p: { n: 'Cartuchos 7,62×39 perfurantes', p: 0.016, v: 7, w: 1, h: 1, st: 60, cat: 'municao', cal: 'municao' },
+  r762t: { n: 'Cartuchos 7,62×39 traçantes', p: 0.016, v: 5, w: 1, h: 1, st: 60, cat: 'municao', cal: 'municao' },
+  // pentes: arma em que entram e capacidade; as balas ficam dentro, a última que entra é a primeira que sai
+  pm8: { n: 'Pente de Makarov (8)', p: 0.09, v: 20, w: 1, h: 1, st: 1, cat: 'municao', pente: { arma: 'pm', cap: 8, cal: 'm918' } },
+  akm30: { n: 'Pente de AK (30)', p: 0.33, v: 45, w: 1, h: 2, st: 1, cat: 'municao', pente: { arma: 'akm', cap: 30, cal: 'municao' } },
+  akm10: { n: 'Pente curto de AK (10)', p: 0.2, v: 30, w: 1, h: 1, st: 1, cat: 'municao', pente: { arma: 'akm', cap: 10, cal: 'municao' } },
+  rpk40: { n: 'Pente de RPK (40)', p: 0.42, v: 90, w: 1, h: 2, st: 1, cat: 'municao', pente: { arma: 'akm', cap: 40, cal: 'municao' } },
   // armas e equipamento
   akm: { n: 'Fuzil AKM', p: 3.6, v: 600, w: 5, h: 2, st: 1, cat: 'arma', slot: 'prim', arma: 'akm' },
   pm: { n: 'Pistola Makarov PM', p: 0.8, v: 180, w: 2, h: 1, st: 1, cat: 'arma', slot: 'sec', arma: 'pm' },
@@ -125,7 +134,15 @@ export const ITENS = {
   escolar: { n: 'Mochila escolar', p: 0.5, v: 15, w: 2, h: 3, st: 1, cat: 'equip', slot: 'pack', grid: [3, 4] },
   mochilaradio: { n: 'Mochila de rádio militar', p: 4.0, v: 260, w: 3, h: 3, st: 1, cat: 'equip', slot: 'pack', grid: [4, 4] },
 };
-export const SOLTA = { m918: 'r918', municao: 'r762' };      // calibre → cartuchos soltos
+export const SOLTA = { m918: 'r918', municao: 'r762' };      // calibre → cartuchos soltos comuns
+// tipos de bala: dano relativo, penetração de proteção (0–1) e traçante
+export const BALA = { r918: { dano: 1, pen: 0.1 }, r918p: { dano: 0.85, pen: 0.45 }, r918t: { dano: 0.95, pen: 0.15, tr: 1 }, r762: { dano: 1, pen: 0.3 }, r762p: { dano: 0.9, pen: 0.7 }, r762t: { dano: 0.95, pen: 0.35, tr: 1 } };
+export const PENTE = { pm: 'pm8', akm: 'akm30' };              // pente de fábrica de cada arma
+// estimativa do pente, como quem confere no peso e na janela
+export function estimativa(n, cap) {
+  if (n <= 0) return 'vazio'; const f = n / cap;
+  return f > 0.85 ? 'cheio' : f > 0.55 ? 'quase cheio' : f > 0.3 ? 'pela metade' : f > 0.12 ? 'menos da metade' : 'quase vazio';
+}
 // slots do personagem (silhueta) e atalhos rápidos (teclas 4–7: remédio e comida)
 export const SLOTS = { hat: 'Cabeça', face: 'Rosto', coat: 'Casaco', armor: 'Colete balístico', rig: 'Colete de carga', pack: 'Mochila', hands: 'Luvas', legs: 'Calça', feet: 'Botas', prim: 'Arma principal', back: 'Segunda arma', sec: 'Pistola', melee: 'Faca' };
 export const QUICK = ['q0', 'q1', 'q2', 'q3'];
@@ -145,14 +162,14 @@ export const KINDS = {
   teste3: { n: 'Baú de teste — coletes e mochilas', t: 'nada', g: [16, 14] }, teste4: { n: 'Baú de teste — diversos', t: 'nada', g: [16, 14] },
 };
 const TAB = {
-  casa: [['pao', 3], ['kasha', 3], ['tushonka', 2], ['vodka', 2], ['cha', 2], ['papirosy', 3], ['fosforos', 4], ['velas', 3], ['rublos', 3], ['relogio', 1], ['cassete', 2], ['iodo', 1], ['bandagem', 1], ['m918', 1], ['bilhete', 3], ['atadura', 1], ['analgin', 1], ['alcool', 1], ['esparadrapo', 1], ['vitaminas', 1], ['calmante', 1], ['colirio', 1], ['gorro', 1], ['cachecol', 1], ['luvasla', 1], ['telogreika', 1], ['calcaacol', 1], ['valenki', 1], ['chapeu', 1], ['bone', 1], ['agasalho', 1], ['escolar', 1], ['bolsaombro', 1], ['mala', 1], ['sacola', 1]],
+  casa: [['pao', 3], ['kasha', 3], ['tushonka', 2], ['vodka', 2], ['cha', 2], ['papirosy', 3], ['fosforos', 4], ['velas', 3], ['rublos', 3], ['relogio', 1], ['cassete', 2], ['iodo', 1], ['bandagem', 1], ['m918', 1], ['bilhete', 3], ['atadura', 1], ['analgin', 1], ['alcool', 1], ['esparadrapo', 1], ['vitaminas', 1], ['calmante', 1], ['colirio', 1], ['gorro', 1], ['cachecol', 1], ['luvasla', 1], ['telogreika', 1], ['calcaacol', 1], ['valenki', 1], ['chapeu', 1], ['bone', 1], ['agasalho', 1], ['escolar', 1], ['bolsaombro', 1], ['mala', 1], ['sacola', 1], ['pm8', 0.3]],
   comida: [['pao', 2], ['kasha', 4], ['tushonka', 3], ['vodka', 2], ['cha', 2], ['vitaminas', 0.5]],
   loja: [['kasha', 4], ['tushonka', 3], ['cha', 3], ['papirosy', 4], ['fosforos', 4], ['velas', 3], ['pilhas', 2], ['vodka', 3], ['rublos', 1]],
   ferramentas: [['chave', 3], ['fita', 3], ['parafusos', 4], ['fio', 2], ['lampada', 2], ['querosene', 2], ['pilhas', 1], ['respirador', 1], ['oculossolda', 1], ['abafador', 1], ['luvasla', 1], ['botasborracha', 1], ['garrote', 1], ['talamad', 1], ['mineiro', 0.7], ['placaaco', 0.5], ['avental', 0.3], ['cinto', 1], ['pochete', 1]],
-  carro: [['querosene', 2], ['chave', 2], ['fita', 2], ['cassete', 3], ['mapa', 1], ['vodka', 1], ['rublos', 1], ['dolares', 1], ['moto', 0.7], ['jaqueta', 0.7], ['capachuva', 1], ['balaclava', 1], ['oculosesqui', 1], ['kitvet', 0.4], ['turista', 0.5], ['pescador', 0.7], ['ccouro', 0.4]],
-  militar: [['municao', 4], ['m918', 3], ['racao', 3], ['mascara', 2], ['bandagem', 3], ['dosimetro', 1], ['mapa', 1], ['akm', 1], ['colete', 1], ['bilhete', 2], ['garrotemil', 1], ['gaze', 1], ['talaalu', 1], ['kitcir', 0.5], ['ai2', 1], ['promedol', 1], ['antirrad', 1], ['estimulante', 1], ['iodeto', 1], ['antibiotico', 1], ['ssh68', 1], ['ssh40', 0.5], ['tanquista', 0.5], ['gp5', 1], ['pmk', 0.5], ['sobretudo', 1], ['klmk', 1], ['l1', 0.5], ['calcaex', 1], ['botasex', 1], ['luvastat', 0.5], ['c6b2', 0.7], ['c6b3', 0.3], ['cceramica', 0.2], ['chicom', 1], ['bandoleira', 1], ['portapentes', 1], ['rd54', 0.7], ['paraquedista', 0.3], ['mochilaradio', 0.3]],
+  carro: [['querosene', 2], ['chave', 2], ['fita', 2], ['cassete', 3], ['mapa', 1], ['vodka', 1], ['rublos', 1], ['dolares', 1], ['moto', 0.7], ['jaqueta', 0.7], ['capachuva', 1], ['balaclava', 1], ['oculosesqui', 1], ['kitvet', 0.4], ['turista', 0.5], ['pescador', 0.7], ['ccouro', 0.4], ['pm8', 0.4]],
+  militar: [['municao', 4], ['m918', 3], ['racao', 3], ['mascara', 2], ['bandagem', 3], ['dosimetro', 1], ['mapa', 1], ['akm', 1], ['colete', 1], ['bilhete', 2], ['garrotemil', 1], ['gaze', 1], ['talaalu', 1], ['kitcir', 0.5], ['ai2', 1], ['promedol', 1], ['antirrad', 1], ['estimulante', 1], ['iodeto', 1], ['antibiotico', 1], ['ssh68', 1], ['ssh40', 0.5], ['tanquista', 0.5], ['gp5', 1], ['pmk', 0.5], ['sobretudo', 1], ['klmk', 1], ['l1', 0.5], ['calcaex', 1], ['botasex', 1], ['luvastat', 0.5], ['c6b2', 0.7], ['c6b3', 0.3], ['cceramica', 0.2], ['chicom', 1], ['bandoleira', 1], ['portapentes', 1], ['rd54', 0.7], ['paraquedista', 0.3], ['mochilaradio', 0.3], ['akm30', 2], ['akm10', 0.5], ['rpk40', 0.3], ['pm8', 1], ['r762p', 0.6], ['r762t', 0.6], ['r918p', 0.4], ['r918t', 0.4]],
   lixo: [['lampada', 2], ['parafusos', 2], ['fio', 1], ['cassete', 2], ['papirosy', 1], ['bilhete', 1]],
-  mochila: [['tushonka', 2], ['papirosy', 2], ['pilhas', 2], ['bandagem', 2], ['m918', 2], ['mapa', 1], ['rublos', 2], ['radio', 1], ['veshmeshok', 1], ['bilhete', 3], ['atadura', 1], ['analgin', 1], ['sutura', 0.7], ['iodeto', 0.7], ['gorro', 1], ['luvasla', 1], ['bornal', 0.7], ['turista', 0.5], ['pescador', 0.5], ['cmilicia', 0.3]],
+  mochila: [['tushonka', 2], ['papirosy', 2], ['pilhas', 2], ['bandagem', 2], ['m918', 2], ['mapa', 1], ['rublos', 2], ['radio', 1], ['veshmeshok', 1], ['bilhete', 3], ['atadura', 1], ['analgin', 1], ['sutura', 0.7], ['iodeto', 0.7], ['gorro', 1], ['luvasla', 1], ['bornal', 0.7], ['turista', 0.5], ['pescador', 0.5], ['cmilicia', 0.3], ['pm8', 0.6], ['akm30', 0.3], ['r918t', 0.3]],
   estranho: [['fragmento', 3], ['tecido', 2], ['dosimetro', 1], ['capuz', 0.5], ['mascaracarvao', 0.5], ['antirrad', 0.5]],
   nada: [],
 };
@@ -172,6 +189,7 @@ export function mkItem(k, n = 1) {
   const it = { u: 'i' + uidN++, k, n: Math.min(n, d.st), r: 0 };
   if (d.grid) it.g = newGrid(d.grid[0], d.grid[1]);
   if (d.ch) it.ch = d.ch;
+  if (d.pente) { it.m = []; it.sabe = 'vazio'; it.gasto = 0; }
   return it;
 }
 export const dims = it => { const d = ITENS[it.k]; return it.r ? [d.h, d.w] : [d.w, d.h]; };
@@ -195,7 +213,7 @@ export function gridAdd(g, it) {
 export const gridRemove = (g, it) => { const i = g.items.findIndex(e => e.it === it); if (i >= 0) g.items.splice(i, 1); return i >= 0; };
 // contêiner com coisas dentro não entra em outro contêiner
 export const nestBad = it => !!(it.g && it.g.items.length);
-export function itemWeight(it) { let w = ITENS[it.k].p * it.n; if (it.g) for (const e of it.g.items) w += itemWeight(e.it); return w; }
+export function itemWeight(it) { let w = ITENS[it.k].p * it.n; if (it.g) for (const e of it.g.items) w += itemWeight(e.it); if (it.m) for (const b of it.m) w += ITENS[b].p; if (it.a && it.a.pente) w += itemWeight(it.a.pente); return w; }
 
 export class Loot {
   constructor(W) {
@@ -205,12 +223,21 @@ export class Loot {
   // equipamento de quem entra na zona
   kit() {
     this.eq = this.vazio(); Object.assign(this.eq, { hat: mkItem('ushanka'), pack: mkItem('veshmeshok'), sec: mkItem('pm') });
-    this.eq.sec.a = { mag: 8, travada: false, desgaste: 0.15, sabe: 'cheio' };
-    this.pockets = newGrid(4, 1); gridAdd(this.pockets, mkItem('r918', 16));
+    const pe = this.encher(mkItem('pm8'), 8, 'r918'); pe.sabe = 'cheio'; pe.gasto = 0.1;
+    this.eq.sec.a = { pente: pe, travada: false, desgaste: 0.15 };
+    this.pockets = newGrid(4, 1); gridAdd(this.pockets, mkItem('r918', 16)); gridAdd(this.pockets, mkItem('pm8'));
   }
-  arma(it) { // estado de uma arma achada: pente desconhecido
-    it.a = { mag: 12 + Math.floor(this.rand() * 18), travada: false, desgaste: 0.35, sabe: '?' }; if (it.k === 'pm') it.a.mag = 3 + Math.floor(this.rand() * 6);
+  arma(it) { // estado de uma arma achada: com o pente de fábrica, carga desconhecida
+    it.a = { pente: this.penteAchado(mkItem(PENTE[it.k])), travada: false, desgaste: 0.35 };
     return it;
+  }
+  // põe n balas do tipo k no pente
+  encher(pe, n, k) { const c = ITENS[pe.k].pente.cap; for (let i = 0; i < n && pe.m.length < c; i++) pe.m.push(k); return pe; }
+  // pente achado: carga aleatória, quase sempre bala comum, às vezes misturada; você não sabe quanto tem
+  penteAchado(pe) {
+    const P = ITENS[pe.k].pente, comum = SOLTA[P.cal], n = Math.floor(this.rand() * (P.cap + 1));
+    for (let i = 0; i < n; i++) { const r = this.rand(); pe.m.push(r < 0.08 ? comum + 'p' : r < 0.14 ? comum + 't' : comum); }
+    pe.sabe = '?'; pe.gasto = 0.1 + this.rand() * 0.5; return pe;
   }
   vazio() { const e = {}; for (const s of [...Object.keys(SLOTS), ...QUICK]) e[s] = null; return e; }
   // grades que você carrega, na ordem em que se procura espaço
@@ -235,7 +262,7 @@ export class Loot {
     const K = KINDS['teste' + n], g = newGrid(K.g[0], K.g[1]), fora = [];
     const grupo = d => d.med || d.cat === 'comida' ? 1 : ['hat', 'face', 'coat', 'legs', 'hands', 'feet'].includes(d.slot) ? 2 : ['armor', 'rig', 'pack'].includes(d.slot) ? 3 : 4;
     const ks = Object.keys(ITENS).filter(k => k !== 'bilhete' && grupo(ITENS[k]) === n).sort((a, b) => ITENS[b].w * ITENS[b].h - ITENS[a].w * ITENS[a].h);
-    for (const k of ks) { const it = mkItem(k); if (ITENS[k].arma) { this.arma(it); it.a.mag = k === 'pm' ? 8 : 30; it.a.sabe = 'cheio'; it.a.desgaste = 0.1; } if (gridAdd(g, it)) fora.push(k); }
+    for (const k of ks) { const it = mkItem(k); if (ITENS[k].arma) { it.a = { pente: this.encher(mkItem(PENTE[k]), 99, SOLTA[ITENS[k].arma === 'pm' ? 'm918' : 'municao']), travada: false, desgaste: 0.1 }; it.a.pente.sabe = 'cheio'; } if (gridAdd(g, it)) fora.push(k); }
     if (fora.length) console.warn('baú de teste sem espaço para', fora);
     return g;
   }
@@ -256,7 +283,7 @@ export class Loot {
     for (let i = 0; i < n; i++) {
       let x = this.rand() * tot, id = t[0][0]; for (const [k, w] of t) { x -= w; if (x <= 0) { id = k; break; } }
       if (id === 'bilhete' && this.notes >= NOTAS.length) continue;
-      const it = mkItem(id); if (id === 'bilhete') it.nota = this.notes++; if (ITENS[id].arma) this.arma(it);
+      const it = mkItem(id); if (id === 'bilhete') it.nota = this.notes++; if (ITENS[id].arma) this.arma(it); if (ITENS[id].pente) this.penteAchado(it);
       if (ITENS[id].st > 1) it.n = 1 + Math.floor(this.rand() * Math.min(4, ITENS[id].st));
       it.hidden = true; if (gridAdd(g, it) && id === 'bilhete') this.notes--;
     }
