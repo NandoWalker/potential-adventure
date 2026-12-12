@@ -130,13 +130,6 @@ body.armado canvas#c { cursor: none; }
 #dano { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, transparent 45%, rgba(120,10,0,.55) 100%); opacity: 0; }
 body.psi canvas#c { animation: psi 1.6s ease-in-out infinite; }
 @keyframes psi { 0%,100% { filter: saturate(.74) contrast(1.1) hue-rotate(0deg) blur(0) } 50% { filter: saturate(.5) contrast(1.25) hue-rotate(28deg) blur(1.2px) } }
-#tatico { position: fixed; inset: 0; pointer-events: none; }
-#tatico .tag { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); padding: 4px 14px; font-size: 12px; letter-spacing: .3em; color: var(--amb); border: 1px solid rgba(201,164,90,.5); background: rgba(10,10,10,.6); }
-#tatico ol { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); margin: 0; padding: 6px 12px 6px 30px; min-width: 260px; font-size: 12.5px; background: rgba(10,10,10,.6); border: 1px solid var(--bd); }
-#tatico ol:empty::before { content: "Clique num cinzento para mirar e atirar · R recarrega · H enfaixa · 1/2 arma · Espaço retoma"; display: block; margin-left: -18px; color: var(--mut); font-size: 11.5px; }
-body.tatico canvas#c { filter: saturate(.25) contrast(1.15) brightness(.9); }
-.marca { position: fixed; left: 0; top: 0; transform: translate(-50%, -100%); padding: 2px 7px; font: 11px/1.3 ui-monospace, Consolas, monospace; color: #e9dcc0; background: rgba(10,10,10,.7); border: 1px solid #6b5a3a; white-space: nowrap; pointer-events: none; }
-.marca.alvo { border-color: var(--red); color: #ffcfc4; }
 #morte { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 50%, rgba(20,0,0,.4), rgba(5,0,0,.92)); animation: tin 1.6s ease-out; }
 #morte h2 { margin: 0 0 6px; font-size: 26px; letter-spacing: .3em; text-transform: uppercase; font-weight: 600; color: #d9cbb8; } #morte p { color: #a59c8c; margin: 0 0 18px; }
 #fail { position: fixed; inset: 0; display: none; place-items: center; padding: 20px; text-align: center; background: var(--bg); }
@@ -156,7 +149,6 @@ body.tatico canvas#c { filter: saturate(.25) contrast(1.15) brightness(.9); }
 </div>
 <div id="mira" hidden></div>
 <div id="dano"></div>
-<div id="tatico" hidden><div class="tag">PAUSA TÁTICA</div><ol id="ordens"></ol><div id="marcas"></div></div>
 <div id="morte" hidden><div style="text-align:center"><h2>Você morreu</h2><p>Tudo o que carregava ficou onde você caiu.</p><button class="pri" id="bvolta">Voltar à zona</button></div></div>
 <div id="prompt" class="off"><svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle id="pring" cx="18" cy="18" r="15"/></svg><kbd>F</kbd><span></span></div>
 <div id="inv" hidden>
@@ -188,7 +180,6 @@ body.tatico canvas#c { filter: saturate(.25) contrast(1.15) brightness(.9); }
       <tr><td>Mouse</td><td>Virar o personagem</td></tr>
       <tr><td><kbd>1</kbd> <kbd>2</kbd> · botão direito · esquerdo</td><td>Pistola, fuzil · mirar · atirar</td></tr>
       <tr><td><kbd>R</kbd> · <kbd>V</kbd> · <kbd>H</kbd> · <kbd>4</kbd>–<kbd>7</kbd></td><td>Recarregar ou destravar · conferir o pente · enfaixar · acesso rápido</td></tr>
-      <tr><td><kbd>Espaço</kbd></td><td>Pausa tática: o tempo para, você dá ordens</td></tr>
       <tr><td><kbd>F</kbd></td><td>Vasculhar / abrir</td></tr>
       <tr><td><kbd>Tab</kbd> · <kbd>L</kbd></td><td>Inventário · lanterna</td></tr>
       <tr><td><kbd>Q</kbd> <kbd>E</kbd> (segurar) · roda do mouse</td><td>Girar a câmera · aproximar</td></tr>

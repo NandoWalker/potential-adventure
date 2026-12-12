@@ -138,7 +138,7 @@ export class Player {
     }
     this.psi = Math.max(0, this.psi - dt * 0.35); this.flashDano = Math.max(0, this.flashDano - dt * 2.5); this.dorT = Math.max(0, this.dorT - dt);
     this.empunhar = Math.max(0, this.empunhar - dt);
-    const mirar = !this.dead && !!this.slot && !this.acao && (inp.mira || !!inp.forcaMira);
+    const mirar = !this.dead && !!this.slot && !this.acao && inp.mira;
     const corre = this.carga < 2 && !this.fratura();   // sobrecarregado ou com a perna fraturada não corre
     if (inp.run && wl && this.crouch && corre) this.crouch = false; // correr levanta
     // carga: sobrecarregado não corre e anda 20% mais devagar; crítico anda pela metade
@@ -161,7 +161,6 @@ export class Player {
 
     // direção: o corpo segue o movimento; parado, vira para o mouse; vasculhando, encara o objeto
     let aimYaw = null;
-    if (inp.forcaMira) inp.aim = inp.forcaMira;
     if (inp.aim) { const dx = inp.aim.x - p.x, dz = inp.aim.z - p.z; if (dx * dx + dz * dz > 0.3) aimYaw = Math.atan2(dx, dz); }
     let want = this.face, rate = 9;
     if (busy && this.target) { want = Math.atan2(this.target.x - p.x, this.target.z - p.z); rate = 7; }

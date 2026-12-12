@@ -75,7 +75,7 @@ export function estimativa(n, cap) {
 export class Combate {
   constructor(scene, W, player, loot) {
     this.scene = scene; this.W = W; this.player = player; this.loot = loot; this.aliens = null;
-    this.cd = 0; this.ordem = []; this.onEvent = null;
+    this.cd = 0; this.onEvent = null;
     // traçantes: segmentos com cor aditiva que se apagam
     const N = 24; this.tr = []; const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 6), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 6), 3));
@@ -190,17 +190,8 @@ export class Combate {
     const pl = this.player;
     this.cd = Math.max(0, this.cd - dt);
     pl.recuo = Math.max(0, pl.recuo - dt * 1.6);
-    const ordTiro = this.ordem.length > 0 && this.ordem[0].tipo === 'tiro';
-    pl.mirando = (inp.mira || ordTiro) && pl.slot && !pl.acao ? pl.mirando + dt : 0;
-    // ordens da pausa tática: executadas em sequência
-    if (this.ordem.length && !pl.acao && pl.empunhar <= 0.05 && this.cd <= 0) {
-      const o = this.ordem[0];
-      if (o.tipo === 'tiro') {
-        if (o.alvo.dead || !pl.slot) this.ordem.shift();
-        else { inp.forcaMira = o.alvo.pos; if (pl.mirando > 0.25 || pl.slot === 'akm') { this.atirar(o.alvo.pos.clone().setY(o.alvo.pos.y + 1)); if (--o.n <= 0) this.ordem.shift(); } }
-      } else { this.ordem.shift(); if (o.tipo === 'recarga') this.recarregar(); else if (o.tipo === 'usar') this.usar(o.item); else if (o.tipo === 'sacar') this.sacar(o.id, true); }
-    }
-    if (inp.fogo && inp.aimPt && !this.ordem.length) { const def = pl.slot && ARMAS[pl.slot]; if (def && (def.auto || !this._segura)) this.atirar(inp.aimPt); }
+    pl.mirando = inp.mira && pl.slot && !pl.acao ? pl.mirando + dt : 0;
+    if (inp.fogo && inp.aimPt) { const def = pl.slot && ARMAS[pl.slot]; if (def && (def.auto || !this._segura)) this.atirar(inp.aimPt); }
     this._segura = !!inp.fogo;
     if (pl.acao) { pl.acao.t -= dt; if (pl.acao.t <= 0) { const ac = pl.acao; pl.acao = null; this.concluir(ac); } }
     // efeitos

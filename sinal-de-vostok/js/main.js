@@ -1,4 +1,4 @@
-// SINAL DE VOSTOK — etapa 2: mapa, personagem, dia e noite, saque, combate com os cinzentos e pausa tática.
+// SINAL DE VOSTOK — etapa 2: mapa, personagem, dia e noite, saque, combate com os cinzentos e combate por parte do corpo.
 import * as THREE from 'three';
 import { store, clamp, lerp } from './lib.js';
 import { buildWorld } from './world.js';
@@ -8,7 +8,7 @@ import { Loot, ITENS, KINDS, NOTAS, gridAdd } from './loot.js';
 import { makeInv } from './inv.js';
 import { Sound } from './audio.js';
 import { GLTFLoader } from './vendor/jsm/loaders/GLTFLoader.js';
-import { Combate, ARMAS, CAL, blockT } from './combat.js';
+import { Combate, ARMAS, CAL } from './combat.js';
 import { Aliens } from './aliens.js';
 import { PARTES, NOMES } from './corpo.js';
 
@@ -55,7 +55,7 @@ const sound = new Sound(); sound.on = store.get('som', true);
 const camT = player.pos.clone();
 
 // ---------- entrada ----------
-const keys = new Set(); let mouse = null, paused = true, started = false, tatico = false, mouseL = false, mouseR = false;
+const keys = new Set(); let mouse = null, paused = true, started = false, mouseL = false, mouseR = false;
 const aimPt = new THREE.Vector3(), ndc = new THREE.Vector2(), ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), aim = new THREE.Vector3();
 addEventListener('keydown', e => {
   if (e.code === 'Tab') e.preventDefault();
@@ -66,18 +66,15 @@ addEventListener('keydown', e => {
   if (!$('#note').hidden) { if (e.code === 'KeyF' || e.code === 'Enter') $('#note').hidden = true; return; }
   // com o inventário aberto, só Tab/F fecham (R gira o item arrastado)
   if (INV.open) { if (e.code === 'Tab' || e.code === 'KeyF') fecharInv(); return; }
-  if (e.code === 'Space') { e.preventDefault(); setTatico(!tatico); return; }
-  // na pausa tática, as ações viram ordens que correm quando o tempo volta
-  const ordem = o => { combate.ordem.push(o); renderOrdens(); };
+  if (e.code === 'Space') e.preventDefault();
   switch (e.code) {
-    case 'Digit1': if (tatico) ordem({ tipo: 'sacar', id: 'pm' }); else combate.sacar('pm'); return;
-    case 'Digit2': if (tatico) ordem({ tipo: 'sacar', id: 'akm' }); else combate.sacar('akm'); return;
-    case 'KeyR': if (tatico) ordem({ tipo: 'recarga' }); else combate.recarregar(); return;
-    case 'KeyV': if (!tatico) combate.conferir(); return;
-    case 'Digit4': case 'Digit5': case 'Digit6': case 'Digit7': { const it = loot.eq['q' + (+e.code.slice(5) - 4)]; if (!it) return; if (tatico) ordem({ tipo: 'usar', item: it.k }); else combate.usar(it.k); return; }
-    case 'KeyH': if (tatico) ordem({ tipo: 'usar', item: 'bandagem' }); else combate.usar('bandagem'); return;
+    case 'Digit1': combate.sacar('pm'); return;
+    case 'Digit2': combate.sacar('akm'); return;
+    case 'KeyR': combate.recarregar(); return;
+    case 'KeyV': combate.conferir(); return;
+    case 'Digit4': case 'Digit5': case 'Digit6': case 'Digit7': { const it = loot.eq['q' + (+e.code.slice(5) - 4)]; if (it) combate.usar(it.k); return; }
+    case 'KeyH': combate.usar('bandagem'); return;
   }
-  if (tatico) return;
   switch (e.code) {
     case 'KeyF': { const L = loot.near(player.pos, player.interior); if (L) { loot.start(L); sound.rustle(); abrirInv(L); } break; }
     case 'Tab': abrirInv(null); break;
@@ -93,7 +90,6 @@ cv.addEventListener('pointermove', e => { mouse = [e.clientX, e.clientY]; });
 // mousedown/mouseup por botão: com um botão já apertado, o segundo não gera pointerdown
 cv.addEventListener('mousedown', e => {
   if (paused || player.dead) return;
-  if (tatico && e.button === 0) { escolherAlvo(e.clientX, e.clientY); return; }
   if (e.button === 0) mouseL = true; if (e.button === 2) mouseR = true;
 });
 addEventListener('mouseup', e => { if (e.button === 0) mouseL = false; if (e.button === 2) mouseR = false; });
@@ -110,7 +106,7 @@ const INV = makeInv(loot, {
   prot: () => [['Física', 0], ['Frio', 0], ['Radiação', 0], ['Psi', 0]],   // ainda nenhum equipamento protege
   cond: () => PARTES.map(k => { const P = player.corpo[k], f = P.hp / P.max; return `<span class="pt${f <= 0 ? ' z' : f < 0.5 ? ' b' : ''}">${NOMES[k]} <b>${Math.ceil(P.hp)}</b>/${P.max}<i><s style="width:${f * 100}%"></s></i></span>`; }).join('') + (player.sangra ? `<span class="sg">sangrando${player.sangra > 1 ? ' ×' + player.sangra : ''}</span>` : ''),
   change: () => { syncArmas(); renderHud(); },
-  use: k => { if (tatico) { combate.ordem.push({ tipo: 'usar', item: k }); renderOrdens(); } else if (combate.usar(k)) fecharInv(); },
+  use: k => { if (combate.usar(k)) fecharInv(); },
   read: n => { $('#nt').textContent = NOTAS[n]; $('#note').hidden = false; },
   drop: (f, detach) => { detach(); largar(f.it); return true; },
   sound: ok => { if (ok) sound.click(false); },
@@ -209,7 +205,7 @@ function prompt(L, html, prog = 0) {
   $('#pring').style.strokeDashoffset = (94.25 * (1 - prog)).toFixed(1);
 }
 
-// ---------- combate: eventos, pausa tática, morte ----------
+// ---------- combate: eventos, morte ----------
 const dist = (x, z) => Math.hypot(x - player.pos.x, z - player.pos.z);
 combate.onEvent = (tp, d) => {
   if (tp === 'tiro') { sound.tiro(d.id); aliens.ouvir(d.x, d.z, d.r); }
@@ -232,40 +228,6 @@ aliens.onEvent = (tp, al) => {
   else sound.alien(tp, dd);
   renderHud();
 };
-function setTatico(v) {
-  tatico = v; document.body.classList.toggle('tatico', v); $('#tatico').hidden = !v; mouseL = mouseR = false;
-  if (!v) $('#marcas').innerHTML = ''; renderOrdens();
-}
-function visiveis() { return aliens.list.filter(al => !al.dead && dist(al.pos.x, al.pos.z) < 32 && blockT(W, player.pos.x, player.pos.z, al.pos.x, al.pos.z) > 0.999); }
-function chance(al) {
-  const def = player.slot ? ARMAS[player.slot] : ARMAS.pm, d = dist(al.pos.x, al.pos.z), sp = def.disp * (player.crouch ? 0.7 : 1) * (1 + player.psi * 2);
-  return Math.round(clamp(0.68 / Math.max(0.01, d * sp * 1.6), 0.04, 0.95) * 100);
-}
-function escolherAlvo(x, y) {
-  let best = null, bd = 46;
-  for (const al of visiveis()) { const [sx, sy] = toScreen(al.pos, 1.0); const d = Math.hypot(sx - x, sy - y); if (d < bd) { bd = d; best = al; } }
-  if (!best) return;
-  // arma que estará na mão quando a ordem chegar (contando as ordens de sacar já na fila)
-  let arma = player.slot; for (const o of combate.ordem) if (o.tipo === 'sacar') arma = o.id;
-  if (!arma) { arma = player.armas.akm ? 'akm' : 'pm'; combate.ordem.push({ tipo: 'sacar', id: arma }); }
-  const n = arma === 'akm' ? 3 : 1, last = combate.ordem[combate.ordem.length - 1];
-  if (last && last.tipo === 'tiro' && last.alvo === best) last.n += n;
-  else combate.ordem.push({ tipo: 'tiro', alvo: best, n });
-  renderOrdens();
-}
-function renderOrdens() {
-  const ol = $('#ordens'); ol.innerHTML = '';
-  for (const o of combate.ordem) { const li = document.createElement('li');
-    li.textContent = o.tipo === 'tiro' ? `Atirar ×${o.n} no cinzento (${Math.round(dist(o.alvo.pos.x, o.alvo.pos.z))} m)` : o.tipo === 'recarga' ? 'Recarregar / destravar' : o.tipo === 'usar' ? `Usar: ${ITENS[o.item].n.toLowerCase()}` : `Empunhar ${o.id === 'akm' ? 'o AKM' : 'a pistola'}`;
-    ol.appendChild(li); }
-}
-function marcas() {
-  const box = $('#marcas'), vs = visiveis(); while (box.children.length < vs.length) { const d = document.createElement('div'); d.className = 'marca'; box.appendChild(d); }
-  [...box.children].forEach((d, i) => { const al = vs[i]; if (!al) { d.hidden = true; return; } d.hidden = false;
-    const [x, y] = toScreen(al.pos, 1.75); d.style.left = x + 'px'; d.style.top = y + 'px';
-    const alvo = combate.ordem.some(o => o.alvo === al); d.classList.toggle('alvo', alvo);
-    d.textContent = `${Math.round(dist(al.pos.x, al.pos.z))} m · ${chance(al)}%${al.estado === 'cacar' ? ' · caçando' : al.estado === 'investigar' ? ' · desconfiado' : ''}`; });
-}
 const ACAO = { recarga: 'recarregando…', destravar: 'destravando…', conferir: 'conferindo o pente…' };
 const USO = { bandagem: 'enfaixando…', iodo: 'desinfetando…' };
 function renderHud() {
@@ -285,7 +247,7 @@ function morte(dt) {
   if (!player.dead) { mortoT = 0; return; }
   mortoT += dt;
   if (mortoT > 2.4 && $('#morte').hidden) {
-    $('#morte').hidden = false; setTatico(false); combate.ordem.length = 0;
+    $('#morte').hidden = false;
     // o que carregava fica no chão, num monte que dá para revistar depois
     fecharInv(); const items = loot.dump();
     if (items.length) loot.pile('restos', player.pos, player.interior, items);
@@ -302,7 +264,7 @@ let hintT = 0;
 function hints() {
   const out = [];
   if (!seen.move) out.push('<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> para andar · mouse para virar</span>');
-  if (seen.move && !player.slot && !seen.arma) out.push('<span><kbd>1</kbd> saca a pistola · botão direito mira · <kbd>Espaço</kbd> pausa tática</span>');
+  if (seen.move && !player.slot && !seen.arma) out.push('<span><kbd>1</kbd> saca a pistola · botão direito mira · esquerdo atira</span>');
   if (player.slot) seen.arma = true;
   if (atmos.night > 0.6 && !player.lampOn && !seen.lamp) out.push('<span><kbd>L</kbd> liga a lanterna</span>');
   if (!seen.loot && started) out.push('<span>Procure armários, caixotes e porta-malas. <kbd>F</kbd> vasculha · <kbd>Tab</kbd> inventário</span>');
@@ -316,20 +278,20 @@ player.onZerou = p => toast(p === 'pe' || p === 'pd' ? 'Perna fraturada — não
 player.onStep = (run, quiet) => { sound.step(run, surface(), quiet); aliens.ouvir(player.pos.x, player.pos.z, (run ? 9 : quiet ? 1.5 : 4) * (player.carga >= 1 ? 1.25 : 1)); };
 function frame() {
   const dt = Math.min(0.05, clock.getDelta()); t += dt;
-  const sdt = paused || tatico ? 0 : dt;   // pausa tática: o mundo para, a câmera não
+  const sdt = paused ? 0 : dt;
   if (!paused) {
     const k = c => keys.has(c);
     const inp = { f: (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0), r: (k('KeyD') || k('ArrowRight') ? 1 : 0) - (k('KeyA') || k('ArrowLeft') ? 1 : 0), run: k('ShiftLeft') || k('ShiftRight'), aim: null };
     if (inp.f || inp.r) seen.move = true;
     if (mouse) { ndc.set(mouse[0] / innerWidth * 2 - 1, -(mouse[1] / innerHeight) * 2 + 1); ray.setFromCamera(ndc, cam); plane.constant = -(player.pos.y + 1); if (ray.ray.intersectPlane(plane, aim)) inp.aim = aim; }
-    if (tatico || player.dead || INV.open) { inp.f = inp.r = 0; inp.run = false; }
-    inp.mira = mouseR && !tatico && !INV.open; inp.fogo = mouseL && !tatico && !INV.open; inp.aimPt = inp.aim;
+    if (player.dead || INV.open) { inp.f = inp.r = 0; inp.run = false; }
+    inp.mira = mouseR && !INV.open; inp.fogo = mouseL && !INV.open; inp.aimPt = inp.aim;
     // o cursor sobre um cinzento mira a parte do corpo que está embaixo dele (cabeça, tórax, braço, perna)
     let parteMira = null;
     if (mouse && player.slot) { const h = aliens.raio(ray.ray.origin, ray.ray.direction, 1000); if (h) { inp.aimPt = aimPt.copy(ray.ray.direction).multiplyScalar(h.t + 0.04).add(ray.ray.origin); parteMira = NOMES[h.p]; } }
     if (inp.fogo && player.slot && !inp.mira) inp.mira = true;   // atirar sem mirar: levanta a arma e atira (pior)
     player.busy = loot.open ? 1 : 0; player.target = loot.open;
-    if (sdt > 0) { const n0 = combate.ordem.length; combate.update(sdt, inp); if (n0 !== combate.ordem.length) renderOrdens(); }
+    if (sdt > 0) combate.update(sdt, inp);
     player.update(sdt, inp, cam, t);
     aliens.update(sdt, player, atmos.night);
     morte(dt);
@@ -343,17 +305,16 @@ function frame() {
     else prompt(player.dead ? null : near, near ? `<b>${near.searched ? 'abrir' : 'vasculhar'}</b> ${KINDS[near.kind].n}` : '', 0);
     player.ring.material.opacity = near ? 0.35 : 0;
     // mira: o círculo mostra a dispersão real
-    const mi = $('#mira'), arm = !!player.slot && !tatico && !player.dead && !!mouse && !INV.open;
+    const mi = $('#mira'), arm = !!player.slot && !player.dead && !!mouse && !INV.open;
     mi.hidden = !arm;
     if (arm) { const def = ARMAS[player.slot], firme = clamp(player.mirando / 0.6, 0, 1), mov = clamp(player.speed / 2, 0, 1.6);
       const sp = combate.disp(def);
       const dd = inp.aim ? Math.hypot(inp.aim.x - player.pos.x, inp.aim.z - player.pos.z) : 5, r = clamp(Math.tan(sp) * dd / (2 * zoom / innerHeight), 5, 160);
       mi.style.width = mi.style.height = (r * 2) + 'px'; mi.style.margin = `${-r}px 0 0 ${-r}px`; mi.style.transform = `translate(${mouse[0]}px, ${mouse[1]}px)`; mi.classList.toggle('mirando', firme > 0.95); if ((mi.dataset.parte || null) !== parteMira) { if (parteMira) mi.dataset.parte = parteMira; else delete mi.dataset.parte; } }
-    if (tatico) marcas();
     $('#dano').style.opacity = Math.min(1, player.flashDano * 0.9 + (player.hp < 30 && !player.dead ? 0.25 + 0.12 * Math.sin(t * 5) : 0));
     document.body.classList.toggle('psi', player.psi > 0.2);
   } else { prompt(null); $('#mira').hidden = true; }
-  atmos.update(dt, player.pos, cam, zoom, paused || tatico ? 0 : (keys.has('KeyT') ? 40 : 1));
+  atmos.update(dt, player.pos, cam, zoom, paused ? 0 : (keys.has('KeyT') ? 40 : 1));
   updateCamera(dt); occlusion(dt);
   hudT -= dt;
   if (hudT < 0) {
@@ -376,4 +337,4 @@ $('#load').textContent = `Pronto. Qualidade ${QN[qk].toLowerCase()}.`; $('#bplay
 requestAnimationFrame(frame);
 
 // para testes e depuração
-window.SV = { W, atmos, player, loot, combate, aliens, INV, tatico: v => setTatico(v), cam, scene, renderer, setHour: h => { atmos.hour = h; }, tp: (x, z) => { player.pos.set(x, W.height(x, z), z); camT.copy(player.pos); }, weather: w => { atmos.setWeather(w); atmos.mix = { limpo: [0, 0, 0], nublado: [1, 0, 0.2], chuva: [1, 1, 0.45], neblina: [0.6, 0, 1] }[w].slice(); atmos.wet = w === 'chuva' ? 1 : 0; }, start: () => $('#bplay').click(), get zoom() { return zoomT; }, set zoom(v) { zoomT = zoom = v; } };
+window.SV = { W, atmos, player, loot, combate, aliens, INV, cam, scene, renderer, setHour: h => { atmos.hour = h; }, tp: (x, z) => { player.pos.set(x, W.height(x, z), z); camT.copy(player.pos); }, weather: w => { atmos.setWeather(w); atmos.mix = { limpo: [0, 0, 0], nublado: [1, 0, 0.2], chuva: [1, 1, 0.45], neblina: [0.6, 0, 1] }[w].slice(); atmos.wet = w === 'chuva' ? 1 : 0; }, start: () => $('#bplay').click(), get zoom() { return zoomT; }, set zoom(v) { zoomT = zoom = v; } };
