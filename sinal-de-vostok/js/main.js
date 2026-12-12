@@ -60,7 +60,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Tab') e.preventDefault();
   if (e.repeat) { keys.add(e.code); return; }
   keys.add(e.code);
-  if (e.code === 'Escape') { if (!$('#note').hidden) $('#note').hidden = true; else if (INV.open) fecharInv(); else setPaused(!paused); return; }
+  if (e.code === 'Escape') { if (!$('#note').hidden) $('#note').hidden = true; else if (INV.menu) INV.closeMenu(); else if (INV.open) fecharInv(); else setPaused(!paused); return; }
   if (paused || player.dead) return;
   if (!$('#note').hidden) { if (e.code === 'KeyF' || e.code === 'Enter') $('#note').hidden = true; return; }
   // com o inventário aberto, só Tab/F fecham (R gira o item arrastado)
@@ -73,6 +73,7 @@ addEventListener('keydown', e => {
     case 'Digit2': if (tatico) ordem({ tipo: 'sacar', id: 'akm' }); else combate.sacar('akm'); return;
     case 'KeyR': if (tatico) ordem({ tipo: 'recarga' }); else combate.recarregar(); return;
     case 'KeyV': if (!tatico) combate.conferir(); return;
+    case 'Digit4': case 'Digit5': case 'Digit6': case 'Digit7': { const it = loot.eq['q' + (+e.code.slice(5) - 4)]; if (!it) return; if (tatico) ordem({ tipo: 'usar', item: it.k }); else combate.usar(it.k); return; }
     case 'KeyH': if (tatico) ordem({ tipo: 'usar', item: 'bandagem' }); else combate.usar('bandagem'); return;
   }
   if (tatico) return;
@@ -105,6 +106,7 @@ const kg = v => v.toFixed(1).replace('.', ',');
 let tmax = 1;
 // inventário em grade (tela cheia): o mundo continua correndo
 const INV = makeInv(loot, {
+  prot: () => [['Física', 0], ['Frio', 0], ['Radiação', 0], ['Psi', 0]],   // ainda nenhum equipamento protege
   cond: () => `Vida <b>${Math.round(Math.max(0, player.hp))}</b>${player.sangra ? ` · <span class="sg">sangrando${player.sangra > 1 ? ' ×' + player.sangra : ''}</span>` : ''}${player.cura > 0.5 ? ' · recuperando' : ''}`,
   change: () => { syncArmas(); renderHud(); },
   use: k => { if (tatico) { combate.ordem.push({ tipo: 'usar', item: k }); renderOrdens(); } else if (combate.usar(k)) fecharInv(); },

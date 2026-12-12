@@ -47,7 +47,11 @@ export const ITENS = {
   veshmeshok: { n: 'Mochila de lona', p: 0.9, v: 60, w: 3, h: 3, st: 1, cat: 'equip', slot: 'pack', grid: [5, 4] },
 };
 export const SOLTA = { m918: 'r918', municao: 'r762' };      // calibre → cartuchos soltos
-export const SLOTS = [['hat', 'Gorro'], ['rig', 'Colete de carga'], ['pack', 'Mochila'], ['prim', 'Arma principal'], ['sec', 'Pistola']];
+// slots do personagem (silhueta) e atalhos rápidos (teclas 4–7: remédio e comida)
+export const SLOTS = { hat: 'Cabeça', face: 'Rosto', coat: 'Casaco', armor: 'Colete balístico', rig: 'Colete de carga', pack: 'Mochila', prim: 'Arma principal', back: 'Segunda arma', sec: 'Pistola', melee: 'Faca' };
+export const QUICK = ['q0', 'q1', 'q2', 'q3'];
+export const ATALHO = new Set(['bandagem', 'iodo', 'tushonka', 'kasha', 'racao', 'pao']);
+export const slotAccepts = (s, it) => { const d = ITENS[it.k]; return QUICK.includes(s) ? ATALHO.has(it.k) : d.slot === s || (s === 'back' && d.slot === 'prim'); };
 
 // recipientes do mapa: grade de cada um
 export const KINDS = {
@@ -116,7 +120,7 @@ export class Loot {
   }
   // equipamento de quem entra na zona
   kit() {
-    this.eq = { hat: mkItem('ushanka'), rig: null, pack: mkItem('veshmeshok'), prim: null, sec: mkItem('pm') };
+    this.eq = this.vazio(); Object.assign(this.eq, { hat: mkItem('ushanka'), pack: mkItem('veshmeshok'), sec: mkItem('pm') });
     this.eq.sec.a = { mag: 8, travada: false, desgaste: 0.15, sabe: 'cheio' };
     this.pockets = newGrid(4, 1); gridAdd(this.pockets, mkItem('r918', 16));
   }
@@ -124,19 +128,20 @@ export class Loot {
     it.a = { mag: 12 + Math.floor(this.rand() * 18), travada: false, desgaste: 0.35, sabe: '?' }; if (it.k === 'pm') it.a.mag = 3 + Math.floor(this.rand() * 6);
     return it;
   }
+  vazio() { const e = {}; for (const s of [...Object.keys(SLOTS), ...QUICK]) e[s] = null; return e; }
   // grades que você carrega, na ordem em que se procura espaço
   carryGrids() { const r = [this.pockets]; for (const s of ['rig', 'pack']) if (this.eq[s] && this.eq[s].g) r.push(this.eq[s].g); return r; }
   weight() { let w = 0; for (const s in this.eq) if (this.eq[s]) w += itemWeight(this.eq[s]); for (const e of this.pockets.items) w += itemWeight(e.it); return w; }
   band() { const r = this.weight() / this.cap; return r <= 0.75 ? 0 : r <= 1 ? 1 : r <= 1.35 ? 2 : 3; }
-  count(k) { let n = 0; for (const g of this.carryGrids()) for (const e of g.items) if (e.it.k === k) n += e.it.n; return n; }
+  count(k) { let n = 0; for (const q of QUICK) if (this.eq[q] && this.eq[q].k === k) n += this.eq[q].n; for (const g of this.carryGrids()) for (const e of g.items) if (e.it.k === k) n += e.it.n; return n; }
   find(k) { for (const g of this.carryGrids()) for (const e of g.items) if (e.it.k === k) return { g, it: e.it, e }; return null; }
   // gasta n unidades; devolve quantas faltaram
-  take(k, n) { for (const g of this.carryGrids()) for (const e of [...g.items].sort((a, b) => a.it.n - b.it.n)) { if (!n) return 0; if (e.it.k !== k) continue; const m = Math.min(n, e.it.n); e.it.n -= m; n -= m; if (!e.it.n) gridRemove(g, e.it); } return n; }
+  take(k, n) { for (const q of QUICK) { const it = this.eq[q]; if (n && it && it.k === k) { const m = Math.min(n, it.n); it.n -= m; n -= m; if (!it.n) this.eq[q] = null; } } for (const g of this.carryGrids()) for (const e of [...g.items].sort((a, b) => a.it.n - b.it.n)) { if (!n) return 0; if (e.it.k !== k) continue; const m = Math.min(n, e.it.n); e.it.n -= m; n -= m; if (!e.it.n) gridRemove(g, e.it); } return n; }
   carryAdd(it) { let left = it.n; if (nestBad(it)) return left; for (const g of this.carryGrids()) { left = gridAdd(g, it); if (!left) return 0; } return left; }
   // tudo o que você carrega, num monte (ao morrer)
   dump() {
     const out = []; for (const s in this.eq) if (this.eq[s]) out.push(this.eq[s]);
-    for (const e of this.pockets.items) out.push(e.it); this.eq = { hat: null, rig: null, pack: null, prim: null, sec: null }; this.pockets = newGrid(4, 1);
+    for (const e of this.pockets.items) out.push(e.it); this.eq = this.vazio(); this.pockets = newGrid(4, 1);
     return out;
   }
   // ---- recipientes do mapa ----

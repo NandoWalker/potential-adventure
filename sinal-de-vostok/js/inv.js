@@ -1,6 +1,6 @@
 // SINAL DE VOSTOK — tela de inventário e saque em grade: equipamento, bolsos, colete e mochila de um lado,
 // o recipiente aberto do outro. Arrastar move, R gira durante o arraste, Ctrl/Shift+clique move rápido, botão direito abre ações.
-import { ITENS, KINDS, SLOTS, dims, fits, findSpot, gridAdd, gridRemove, nestBad, itemWeight, mkItem } from './loot.js';
+import { ITENS, KINDS, SLOTS, QUICK, slotAccepts, dims, fits, findSpot, gridAdd, gridRemove, nestBad, itemWeight, mkItem } from './loot.js';
 import { icon } from './icons.js';
 
 const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
@@ -9,7 +9,9 @@ const kg = v => v.toFixed(1).replace('.', ',');
 const BAND = [['Leve', ''], ['Pesado', 'y'], ['Sobrecarregado', 'o'], ['Crítico', 'r']];
 const EFEITO = ['', 'passos mais altos', 'não corre, anda mais devagar', 'muito lento, vasculha devagar'];
 const USA = { bandagem: 'Enfaixar', iodo: 'Desinfetar', tushonka: 'Comer', kasha: 'Comer', racao: 'Comer', pao: 'Comer' };
-let CELL = 44;
+let CELL = 40;
+// silhueta do personagem (fundo do painel de equipamento)
+const SIL = '<svg viewBox="0 0 100 220" fill="currentColor"><circle cx="50" cy="20" r="14"/><path d="M33 40h34q12 2 14 14l6 62q1 6-5 7t-7-5l-6-50-1 58 4 84q0 8-8 8t-9-8l-5-74-5 74q-1 8-9 8t-8-8l4-84-1-58-6 50q-1 6-7 5t-5-7l6-62q2-12 14-14z"/></svg>';
 
 export function makeInv(loot, hooks) {
   const I = {
@@ -51,31 +53,36 @@ export function makeInv(loot, hooks) {
       if (!this.open) return;
       if (this.drag) { this.dirty = true; return; }
       this.dirty = false; this.grids = {};
-      CELL = innerWidth >= 1760 ? 48 : innerWidth >= 1460 ? 44 : innerWidth >= 1200 ? 40 : 34; document.documentElement.style.setProperty('--cell', CELL + 'px');
-      const w = loot.weight(), cap = loot.cap, bd = loot.band();
-      $('#inv-stats').innerHTML = `Peso <b class="w${BAND[bd][1]}">${kg(w)} / ${cap} kg · ${BAND[bd][0].toLowerCase()}</b>${bd ? ` <span class="mut">${EFEITO[bd]}</span>` : ''}`;
-      // personagem
-      const eq = $('#inv-eq'); eq.innerHTML = ''; eq.appendChild(this.h3('Personagem'));
-      const sg = document.createElement('div'); sg.className = 'slots'; for (const [s, l] of SLOTS) sg.appendChild(this.slotEl(s, l)); eq.appendChild(sg);
-      eq.appendChild(this.h3('Bolsos')); eq.appendChild(this.gridEl('pockets', loot.pockets));
-      eq.appendChild(this.h3('Condição')); const cd = document.createElement('div'); cd.className = 'cond'; cd.innerHTML = hooks.cond(); eq.appendChild(cd);
-      // o que carrega
+      CELL = innerHeight < 820 || innerWidth < 1300 ? 34 : innerWidth >= 1760 && innerHeight >= 980 ? 46 : 40; document.documentElement.style.setProperty('--cell', CELL + 'px');
+      // СНАРЯЖЕНИЕ: silhueta com os slots em volta, armas, atalhos e proteções
+      const eq = $('#inv-eq'); eq.innerHTML = '';
+      const doll = document.createElement('div'); doll.className = 'doll';
+      for (const s of ['hat', 'face', 'coat', 'armor', 'rig', 'pack']) doll.appendChild(this.slotEl(s, SLOTS[s]));
+      const sil = document.createElement('div'); sil.className = 'sil'; sil.innerHTML = SIL; doll.appendChild(sil); eq.appendChild(doll);
+      const ar = document.createElement('div'); ar.className = 'armas'; for (const s of ['prim', 'back', 'sec', 'melee']) ar.appendChild(this.slotEl(s, SLOTS[s])); eq.appendChild(ar);
+      eq.appendChild(this.h3('Acesso rápido <small>teclas 4–7 · remédio e comida</small>'));
+      const qs = document.createElement('div'); qs.className = 'quick'; QUICK.forEach((s, i) => qs.appendChild(this.slotEl(s, String(i + 4)))); eq.appendChild(qs);
+      const pr = document.createElement('div'); pr.className = 'prot'; pr.innerHTML = hooks.prot().map(([n, v]) => `<div><span>${n}</span><i><b style="width:${Math.round(v * 100)}%"></b></i></div>`).join(''); eq.appendChild(pr);
+      // ИНВЕНТАРЬ: bolsos, colete e mochila
       const cw = $('#inv-carry'); cw.innerHTML = '';
-      for (const [s, l] of [['rig', 'Colete de carga'], ['pack', 'Mochila']]) {
-        const it = loot.eq[s]; cw.appendChild(this.h3(it ? `${l} <small>${esc(ITENS[it.k].n)}</small>` : `${l} <small>nenhum</small>`));
+      cw.appendChild(this.h3('Bolsos')); cw.appendChild(this.gridEl('pockets', loot.pockets));
+      for (const s of ['rig', 'pack']) {
+        const it = loot.eq[s]; cw.appendChild(this.h3(it ? `${SLOTS[s]} <small>${esc(ITENS[it.k].n)}</small>` : `${SLOTS[s]} <small>nenhum</small>`));
         if (it && it.g) cw.appendChild(this.gridEl(s, it.g));
       }
-      // recipiente aberto e contêineres abertos de dentro dele
+      // ТРОФЕИ: recipiente aberto e contêineres abertos de dentro dele
       const ot = $('#inv-other'); ot.innerHTML = '';
       if (this.other) {
         const L = this.other, n = loot.hiddenLeft(L);
         ot.appendChild(this.h3(`${esc(KINDS[L.kind].n)} <small>${n ? `vasculhando… ${n} ${n > 1 ? 'itens' : 'item'}` : L.grid.items.length ? '' : 'vazio'}</small>`));
         if (n) { const b = document.createElement('div'); b.className = 'busca'; b.innerHTML = '<i id="inv-busca"></i>'; ot.appendChild(b); }
         ot.appendChild(this.gridEl('other', L.grid));
-      }
+      } else if (!this.extra.length) ot.innerHTML = '<p class="nada">Nenhum recipiente aberto.<br><kbd>F</kbd> perto de um armário, caixote ou corpo.</p>';
       this.extra = this.extra.filter(x => this.locate(x.it));
       for (const x of this.extra) { ot.appendChild(this.h3(`${esc(ITENS[x.it.k].n)} <button class="mini" data-close="${x.it.u}">×</button>`)); ot.appendChild(this.gridEl('c:' + x.it.u, x.it.g)); }
-      $('#inv-title').textContent = this.other ? 'Saque' : 'Inventário';
+      // rodapé: peso e vida
+      const w = loot.weight(), cap = loot.cap, bd = loot.band();
+      $('#inv-foot').innerHTML = `<div class="peso"><span>Peso <b class="w${BAND[bd][1]}">${kg(w)}</b> / ${cap} kg${bd ? ` · <em class="w${BAND[bd][1]}">${BAND[bd][0].toLowerCase()}: ${EFEITO[bd]}</em>` : ''}</span><i><b class="w${BAND[bd][1]}" style="width:${Math.min(100, w / (cap * 1.35) * 100)}%"></b><s style="left:${100 / 1.35 * 0.75}%"></s><s style="left:${100 / 1.35}%"></s></i></div><div class="vida">${hooks.cond()}</div>`;
     },
     // onde um item está (para saber se um contêiner aberto ainda existe)
     locate(it) {
@@ -95,7 +102,8 @@ export function makeInv(loot, hooks) {
       if ((gid === 'rig' || gid === 'pack') && loot.eq[gid] === it) return false;
       return true;
     },
-    slotAccepts(s, it) { return ITENS[it.k].slot === s; },
+    slotAccepts(s, it) { return slotAccepts(s, it); },
+    freeSlot(it) { const d = ITENS[it.k]; if (!d.slot) return null; if (!loot.eq[d.slot]) return d.slot; return d.slot === 'prim' && !loot.eq.back ? 'back' : null; },
     moveTo(f, gid, x, y, r) {
       const g = this.grids[gid], it = f.it; if (!g || !this.canHold(gid, it)) return false;
       const d = ITENS[it.k], [w, h] = r ? [d.h, d.w] : [d.w, d.h];
@@ -128,11 +136,11 @@ export function makeInv(loot, hooks) {
     quick(f) {
       const it = f.it, d = ITENS[it.k];
       if (f.gid === 'other' || (f.gid && f.gid.startsWith('c:') && this.other)) {
-        if (d.slot && !loot.eq[d.slot]) { this.detach(f); loot.eq[d.slot] = it; it.r = 0; return true; }
+        const fs = this.freeSlot(it); if (fs) { this.detach(f); loot.eq[fs] = it; it.r = 0; return true; }
         return this.toCarry(f);
       }
       if (this.other) return this.toGrid(f, this.other.grid);
-      if (d.slot && !f.slot && !loot.eq[d.slot]) { this.detach(f); loot.eq[d.slot] = it; it.r = 0; return true; }
+      const fs = !f.slot && this.freeSlot(it); if (fs) { this.detach(f); loot.eq[fs] = it; it.r = 0; return true; }
       return false;
     },
     toGrid(f, g) { const it = f.it, n0 = it.n; this.detach(f); const left = gridAdd(g, it); if (!left) return true; it.n = left; if (f.slot) loot.eq[f.slot] = it; else f.g.items.push(f.e); return left !== n0; },
@@ -167,7 +175,7 @@ export function makeInv(loot, hooks) {
       const D = this.drag; D.gh.style.display = 'none'; const el = document.elementFromPoint(e.clientX, e.clientY); D.gh.style.display = '';
       if (!el) return null;
       const sl = el.closest('[data-slot]'); if (sl) return { slot: sl.dataset.slot, el: sl };
-      const ge = el.closest('.grid'); if (!ge) return { out: !el.closest('.inv-col, .ihead') };
+      const ge = el.closest('.grid'); if (!ge) return { out: !el.closest('.ipanel, .itabs, .ifoot, .ihelp') };
       const r = ge.getBoundingClientRect(); return { gid: ge.dataset.gid, el: ge, x: Math.round((e.clientX - (D.cx ?? D.ox) - r.left) / CELL), y: Math.round((e.clientY - (D.cy ?? D.oy) - r.top) / CELL) };
     },
     clearPreview() { $$('.grid .pv').forEach(x => x.remove()); $$('.slot.ok, .slot.no').forEach(x => x.classList.remove('ok', 'no')); },
@@ -195,6 +203,7 @@ export function makeInv(loot, hooks) {
       const f = this.findIt(el.dataset.u); if (!f || f.it.hidden) return;
       const it = f.it, d = ITENS[it.k], A = [], meu = f.gid !== 'other' && !(f.gid || '').startsWith('c:') || (f.gid || '').startsWith('c:') && !this.other;
       if (USA[it.k] && meu) A.push(['use', USA[it.k]]);
+      if (USA[it.k] && !f.slot && QUICK.some(q => !loot.eq[q])) A.push(['quick', 'Pôr no acesso rápido']);
       if (d.nota) A.push(['read', 'Ler']);
       if (d.slot && !f.slot && this.slotAccepts(d.slot, it)) A.push(['equip', 'Equipar']);
       if (f.slot) A.push(['unequip', 'Desequipar']);
@@ -213,6 +222,7 @@ export function makeInv(loot, hooks) {
         case 'use': hooks.use(it.k); break;
         case 'read': hooks.read(it.nota); return;
         case 'equip': this.equip(f, d.slot); break;
+        case 'quick': this.equip(f, QUICK.find(q => !loot.eq[q])); break;
         case 'unequip': { loot.eq[f.slot] = null; if (!this.place(it)) { loot.eq[f.slot] = it; hooks.toast('Sem espaço para desequipar.'); } break; }
         case 'openc': if (!this.extra.find(x => x.it === it)) this.extra.push({ it }); break;
         case 'openbox': { const g = f.g, n = d.caixa, sol = mkItem(d.cal === 'm918' ? 'r918' : 'r762', n); gridRemove(g, it); const left = gridAdd(g, sol); if (left) { sol.n = left; if (loot.carryAdd(sol)) { gridRemove(g, sol); g.items.push(f.e); hooks.toast('Sem espaço para os cartuchos.'); } } break; }
