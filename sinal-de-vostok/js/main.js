@@ -107,7 +107,7 @@ let tmax = 1;
 // inventário em grade (tela cheia): o mundo continua correndo
 const INV = makeInv(loot, {
   prot: () => saude.barras(),
-  cond: () => PARTES.map(k => { const P = player.corpo[k], f = P.hp / P.max; return `<span class="pt${f <= 0 ? ' z' : f < 0.5 ? ' b' : ''}">${NOMES[k]} <b>${Math.ceil(P.hp)}</b>/${P.max}<i><s style="width:${f * 100}%"></s></i></span>`; }).join('') + (player.sangra ? `<span class="sg">sangrando${player.sangra > 1 ? ' ×' + player.sangra : ''}</span>` : ''),
+  cond: () => PARTES.map(k => { const P = player.corpo[k], f = P.hp / P.max; return `<span class="pt${f <= 0 ? ' z' : f < 0.5 ? ' b' : ''}">${NOMES[k]}<i><s style="width:${f * 100}%"></s></i></span>`; }).join('') + saude.status().filter(([c]) => c !== 'cu').map(([c, t]) => `<span class="${c === 'sg' ? 'sg' : 'wy'}">${t}</span>`).join(' · '),
   change: () => { syncArmas(); renderHud(); },
   use: k => { if (combate.usar(k)) fecharInv(); },
   read: n => { $('#nt').textContent = NOTAS[n]; $('#note').hidden = false; },
