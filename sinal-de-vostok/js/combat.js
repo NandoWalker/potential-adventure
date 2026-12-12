@@ -130,12 +130,12 @@ export class Combate {
     const pl = this.player, a = pl.slot && pl.armas[pl.slot]; if (!a || pl.dead || pl.acao) return;
     pl.acao = { tipo: 'conferir', t: 0.9, total: 0.9 }; this.ev('conferir');
   }
-  usar(id) {
+  usar(id, parte) {
     const pl = this.player; if (pl.dead || pl.acao) return false;
     const m = ITENS[id] && ITENS[id].med, c = COMIDA[id]; if (!m && !c) return false;
     if (!this.loot.count(id)) { this.ev('aviso', 'Você não tem isso.'); return false; }
-    if (m) { const nao = this.saude.podeUsar(id); if (nao) { this.ev('aviso', nao); return false; } }
-    const t = (m || c).t; pl.acao = { tipo: 'usar', item: id, t, total: t }; this.ev('usar', id); return true;
+    if (m) { const nao = this.saude.podeUsar(id, parte); if (nao) { this.ev('aviso', nao); return false; } } else if (parte) { this.ev('aviso', 'Isso não é remédio.'); return false; }
+    const t = (m || c).t; pl.acao = { tipo: 'usar', item: id, parte, t, total: t }; this.ev('usar', id); return true;
   }
   concluir(ac) {
     const pl = this.player, a = pl.slot && pl.armas[pl.slot];
@@ -145,7 +145,7 @@ export class Combate {
     else if (ac.tipo === 'usar') {
       if (!this.loot.gastar(ac.item)) return;
       if (COMIDA[ac.item]) { pl.cura += COMIDA[ac.item].cura; this.ev('aviso', 'Você come depressa, de pé.'); }
-      else { const r = this.saude.aplicar(ac.item); this.ev('aviso', r[0].toUpperCase() + r.slice(1) + '.'); }
+      else { const r = this.saude.aplicar(ac.item, ac.parte); this.ev('aviso', r[0].toUpperCase() + r.slice(1) + '.'); }
       this.ev('inv');
     }
   }

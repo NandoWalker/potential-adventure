@@ -1,7 +1,7 @@
 // SINAL DE VOSTOK — saúde: sangramento leve e forte, dor, infecção, torção, fratura com tala, frio, radiação,
 // proteção física e psi do que você veste, e o efeito de cada remédio.
 import { ITENS } from './loot.js';
-import { PARTES, BRACO, ferirParte } from './corpo.js';
+import { PARTES, NOMES, BRACO, PERNA, ferirParte } from './corpo.js';
 import { clamp } from './lib.js';
 
 const VESTE = ['hat', 'face', 'coat', 'armor', 'legs', 'hands', 'feet', 'rig', 'pack'];
@@ -15,7 +15,7 @@ export class Saude {
     this.feridas = [];        // ferimentos ainda não desinfetados: segundos até infeccionar
     this.infec = false; this.torcao = false; this.talas = {}; this.garrote = {};
     this.dorT = 0;            // dor recente dos golpes (some sozinha)
-    this.t = { analg: 0, promedol: 0, iodeto: 0, nausea: 0, estim: 0, cansaco: 0, calm: 0, vitam: 0, rebote: 0 };
+    this.tMax = {}; this.t = { analg: 0, promedol: 0, iodeto: 0, nausea: 0, estim: 0, cansaco: 0, calm: 0, vitam: 0, rebote: 0 };
     this.calor = 100; this.rad = 0; this.radRate = 0;
   }
   // ---- o que você veste ----
@@ -94,46 +94,121 @@ export class Saude {
     const cap = this.capVida(); for (const p of PARTES) { const P = pl.corpo[p]; P.hp = Math.min(P.hp, P.max * cap); }
     pl.capK = cap;
   }
+  // efeito com duração: guarda o total para a barra do painel
+  dar(k, v) { this.t[k] = Math.max(this.t[k], v); this.tMax[k] = Math.max(this.t[k], 1); }
   acabou(k) {
-    if (k === 'estim') this.t.cansaco = 60;
-    if (k === 'promedol') { this.t.rebote = 20; this.pl.psi = Math.max(this.pl.psi, 0.4); }
+    if (k === 'estim') this.dar('cansaco', 60);
+    if (k === 'promedol') { this.dar('rebote', 20); this.pl.psi = Math.max(this.pl.psi, 0.4); }
   }
-  // ---- usar um remédio: devolve a mensagem ou null se não serve agora ----
-  podeUsar(k) {
-    const m = ITENS[k].med, pl = this.pl; if (!m) return null;
-    const leves = pl.sangraEm.length, fortes = this.forte.length, membroForte = this.forte.some(p => p !== 'tor' && p !== 'cab');
-    if (m.forteMembro && !membroForte) return 'Não há sangramento forte num braço ou perna.';
-    if (m.forte && !fortes && !leves && !Object.keys(this.garrote).length) return 'Não há sangramento.';
-    if (m.tala && !['pe', 'pd', 'be', 'bd'].some(p => pl.corpo[p].hp <= 0 && !(this.talas[p] >= m.tala))) return 'Não há fratura para imobilizar.';
-    if (m.cirurgia && !PARTES.some(p => pl.corpo[p].hp <= 0)) return 'Nenhum membro precisa de cirurgia.';
+  // ---- usar um remédio, no corpo todo ou numa parte: devolve '' se serve, ou o motivo de não servir ----
+  podeUsar(k, parte) {
+    const m = ITENS[k].med, pl = this.pl; if (!m) return 'Isso não é remédio.';
+    const membro = p => p !== 'tor' && p !== 'cab', aqui = parte ? ' aqui' : '';
+    const leves = parte ? pl.sangraEm.filter(p => p === parte).length : pl.sangraEm.length;
+    const fortes = parte ? +this.forte.includes(parte) : this.forte.length;
+    const garr = parte ? !!this.garrote[parte] : !!Object.keys(this.garrote).length;
+    const fraturado = p => ['pe', 'pd', 'be', 'bd'].includes(p) && pl.corpo[p].hp <= 0 && !(this.talas[p] >= m.tala);
+    if (m.forteMembro && !(parte ? membro(parte) && fortes : this.forte.some(membro))) return parte && !membro(parte) ? 'Garrote só num braço ou perna.' : 'Não há sangramento forte' + (parte ? aqui : ' num braço ou perna') + '.';
+    if (m.forte && !fortes && !leves && !garr) return 'Não há sangramento' + aqui + '.';
+    if (m.tala && !(parte ? fraturado(parte) : ['pe', 'pd', 'be', 'bd'].some(fraturado))) return 'Não há fratura para imobilizar' + aqui + '.';
+    if (m.cirurgia && !(parte ? pl.corpo[parte].hp <= 0 : PARTES.some(p => pl.corpo[p].hp <= 0))) return parte ? 'Essa parte não precisa de cirurgia.' : 'Nenhum membro precisa de cirurgia.';
     if (m.antibio && !this.infec) return 'Não há infecção.';
-    if (m.sutura && !leves) return 'Não há corte para suturar.';
+    if (m.sutura && !leves) return 'Não há corte para suturar' + aqui + '.';
     if (m.desinf && !m.cura && !this.feridas.length && !this.infec) return 'Não há ferida para desinfetar.';
-    if (m.leve && !m.forte && !m.analg && !m.torcao && !leves) return fortes ? 'Isso não segura um sangramento forte.' : 'Não há sangramento.';
-    if (m.torcao && !this.torcao && !leves) return 'Não há torção nem sangramento.';
+    if (m.leve && !m.forte && !m.analg && !m.torcao && !leves) return fortes ? 'Isso não segura um sangramento forte.' : 'Não há sangramento' + aqui + '.';
+    if (m.torcao && !leves && !(this.torcao && (!parte || parte === 'pe' || parte === 'pd'))) return 'Não há torção nem sangramento' + aqui + '.';
+    // só cura (esparadrapo, enfermaria) numa parte: precisa estar ferida e não zerada
+    if (parte && m.cura && Object.keys(m).every(x => x === 't' || x === 'cura')) {
+      const P = pl.corpo[parte]; if (P.hp <= 0) return 'Essa parte precisa de cirurgia.'; if (P.hp >= P.max * (pl.capK ?? 1) - 0.5) return 'Essa parte não está ferida.';
+    }
     return '';
   }
-  aplicar(k) {
-    const m = ITENS[k].med, pl = this.pl, msg = [];
-    if (m.leve && pl.sangraEm.length) { pl.estancar(); msg.push('sangramento estancado'); }
-    if (m.forte && (this.forte.length || Object.keys(this.garrote).length)) { this.forte = []; this.garrote = {}; msg.push('sangramento forte contido'); }
-    if (m.forteMembro) { const p = this.forte.find(p => p !== 'tor' && p !== 'cab'); if (p) { this.forte = this.forte.filter(x => x !== p); if (m.garrote) this.garrote[p] = 1; msg.push(BRACO(p) ? 'garrote no braço' : 'garrote na perna'); } }
-    if (m.torcao && this.torcao) { this.torcao = false; msg.push('tornozelo enfaixado'); }
-    if (m.tala) { const p = ['pe', 'pd', 'be', 'bd'].find(p => pl.corpo[p].hp <= 0 && !(this.talas[p] >= m.tala)); if (p) { this.talas[p] = m.tala; msg.push('membro imobilizado'); } }
-    if (m.cirurgia) { const p = PARTES.find(p => pl.corpo[p].hp <= 0); if (p) { pl.corpo[p].hp = pl.corpo[p].max * 0.3; delete this.talas[p]; delete this.garrote[p]; this.forte = this.forte.filter(x => x !== p); if (m.sujo && Math.random() < 0.5) this.feridas.push(40); msg.push('cirurgia feita'); } }
+  aplicar(k, parte) {
+    const m = ITENS[k].med, pl = this.pl, msg = [], membro = p => p !== 'tor' && p !== 'cab';
+    if (m.leve && pl.sangraEm.length) {
+      if (parte) { if (pl.sangraEm.includes(parte)) { pl.sangraEm = pl.sangraEm.filter(p => p !== parte); pl.sangra = pl.sangraEm.length; msg.push('sangramento estancado'); } }
+      else { pl.estancar(); msg.push('sangramento estancado'); }
+    }
+    if (m.forte) {
+      if (parte) { if (this.forte.includes(parte) || this.garrote[parte]) { this.forte = this.forte.filter(p => p !== parte); delete this.garrote[parte]; msg.push('sangramento forte contido'); } }
+      else if (this.forte.length || Object.keys(this.garrote).length) { this.forte = []; this.garrote = {}; msg.push('sangramento forte contido'); }
+    }
+    if (m.forteMembro) { const p = parte || this.forte.find(membro); if (p && this.forte.includes(p)) { this.forte = this.forte.filter(x => x !== p); if (m.garrote) this.garrote[p] = 1; msg.push(BRACO(p) ? 'garrote no braço' : 'garrote na perna'); } }
+    if (m.torcao && this.torcao && (!parte || parte === 'pe' || parte === 'pd')) { this.torcao = false; msg.push('tornozelo enfaixado'); }
+    if (m.tala) { const p = parte || ['pe', 'pd', 'be', 'bd'].find(p => pl.corpo[p].hp <= 0 && !(this.talas[p] >= m.tala)); if (p) { this.talas[p] = m.tala; msg.push('membro imobilizado'); } }
+    if (m.cirurgia) { const p = parte || PARTES.find(p => pl.corpo[p].hp <= 0); if (p && pl.corpo[p].hp <= 0) { pl.corpo[p].hp = pl.corpo[p].max * 0.3; delete this.talas[p]; delete this.garrote[p]; this.forte = this.forte.filter(x => x !== p); if (m.sujo && Math.random() < 0.5) this.feridas.push(40); msg.push('cirurgia feita'); } }
     if (m.desinf) { if (this.feridas.length) msg.push('ferida desinfetada'); this.feridas = []; }
     if (m.antibio && this.infec) { this.infec = false; msg.push('infecção tratada'); }
-    if (m.sutura && pl.sangraEm.length) { const p = pl.sangraEm.pop(); pl.sangra = pl.sangraEm.length; pl.corpo[p].hp = Math.min(pl.corpo[p].max, pl.corpo[p].hp + 10); msg.push('corte suturado'); }
-    if (m.cura) pl.cura += m.cura;
-    if (m.analg) { this.t.analg = Math.max(this.t.analg, m.analg); msg.push('a dor passa'); }
-    if (m.promedol) this.t.promedol = m.promedol;
-    if (m.iodeto) this.t.iodeto = Math.max(this.t.iodeto, m.iodeto);
-    if (m.antirrad) { this.rad = Math.max(0, this.rad - m.antirrad); this.t.nausea = 30; msg.push('náusea'); }
-    if (m.estim) { this.t.estim = m.estim; this.t.cansaco = 0; }
-    if (m.calm) this.t.calm = m.calm;
-    if (m.vitam) this.t.vitam = m.vitam;
+    if (m.sutura && pl.sangraEm.length) { const i = parte ? pl.sangraEm.lastIndexOf(parte) : pl.sangraEm.length - 1; if (i >= 0) { const p = pl.sangraEm.splice(i, 1)[0]; pl.sangra = pl.sangraEm.length; pl.corpo[p].hp = Math.min(pl.corpo[p].max, pl.corpo[p].hp + 10); msg.push('corte suturado'); } }
+    if (m.cura) {   // numa parte: cura ali na hora; o que sobra vai para a cura lenta
+      let c = m.cura; const P = parte && pl.corpo[parte];
+      if (P && P.hp > 0) { const d = Math.max(0, Math.min(c, P.max * (pl.capK ?? 1) - P.hp)); P.hp += d; c -= d; }
+      pl.cura += c;
+    }
+    if (m.analg) { this.dar('analg', m.analg); msg.push('a dor passa'); }
+    if (m.promedol) this.dar('promedol', m.promedol);
+    if (m.iodeto) this.dar('iodeto', m.iodeto);
+    if (m.antirrad) { this.rad = Math.max(0, this.rad - m.antirrad); this.dar('nausea', 30); msg.push('náusea'); }
+    if (m.estim) { this.dar('estim', m.estim); this.t.cansaco = 0; }
+    if (m.calm) this.dar('calm', m.calm);
+    if (m.vitam) this.dar('vitam', m.vitam);
     if (m.colirio) pl.psi = 0;
     return msg.length ? msg.join(', ') : 'feito';
+  }
+  // ---- aba Saúde do menu: corpo por partes (só barras) e estados ----
+  painel(acao) {
+    const pl = this.pl, C = pl.corpo, cap = pl.capK ?? 1;
+    const est = p => { const f = C[p].hp / C[p].max; return f <= 0 ? 3 : f < 0.4 ? 2 : f < 0.75 ? 1 : 0; };
+    const bar = (v, c = '') => `<i class="sb${c ? ' ' + c : ''}"><b style="width:${Math.round(clamp(v, 0, 1) * 100)}%"></b></i>`;
+    const tags = p => {
+      const T = [], nl = pl.sangraEm.filter(x => x === p).length;
+      if (this.forte.includes(p) && !this.garrote[p]) T.push(['sg', 'sangramento forte']);
+      if (nl) T.push(['sg', 'sangrando' + (nl > 1 ? ' ×' + nl : '')]);
+      if (this.garrote[p]) T.push(['am', 'garrote']);
+      if (C[p].hp <= 0) T.push(['sg', PERNA(p) ? (this.talas[p] ? 'fratura na tala' + (this.talas[p] > 1 ? ' (alumínio)' : '') : 'fraturada') : BRACO(p) ? (this.talas[p] ? 'braço na tala' : 'inutilizado') : 'crítico']);
+      if (C[p].hp <= 0) T.push(['mut', 'precisa de cirurgia']);
+      if (this.torcao && PERNA(p) && p === 'pe') T.push(['am', 'torção']);
+      return T;
+    };
+    // silhueta em partes separadas
+    const SH = {
+      cab: '<circle cx="60" cy="21" r="15"/>',
+      tor: '<path d="M43 41h34q9 2 10 12l-3 70H36l-3-70q1-10 10-12z"/>',
+      be: '<path d="M36 44q-9 3-11 14l-9 58q-1 7 5 8t8-6l10-50z"/>',
+      bd: '<path d="M84 44q9 3 11 14l9 58q1 7-5 8t-8-6l-10-50z"/>',
+      pe: '<path d="M38 128h20l-3 92q0 7-8 7t-8-7z"/>',
+      pd: '<path d="M62 128h20l-1 92q0 7-8 7t-8-7z"/>',
+    };
+    const AN = { cab: [60, 21], tor: [60, 84], be: [20, 92], bd: [100, 92], pe: [47, 176], pd: [73, 176] };
+    const gota = (x, y, k, c) => `<path class="${c}" transform="translate(${x} ${y}) scale(${k})" d="M0-6C3-2 4.5 0 4.5 2.5a4.5 4.5 0 0 1-9 0C-4.5 0-3-2 0-6z"/>`;
+    let marks = '';
+    for (const p of PARTES) {
+      const [x, y] = AN[p]; let dx = 0; const put = s => { marks += s(x + dx, y); dx += 9; };
+      if (this.forte.includes(p) && !this.garrote[p]) put((a, b) => gota(a, b, 1.5, 'gf'));
+      if (pl.sangraEm.includes(p)) put((a, b) => gota(a, b, 1, 'gl'));
+      if (this.garrote[p]) put((a, b) => `<path class="mg" d="M${a - 6} ${b}h12M${a} ${b - 4}v8"/>`);
+      if (C[p].hp <= 0 && !this.talas[p] && p !== 'tor' && p !== 'cab') put((a, b) => `<path class="mo" d="M${a - 5} ${b - 6}l4 5-3 2 4 5"/>`);
+      if (this.talas[p]) put((a, b) => `<rect class="mt" x="${a - 3}" y="${b - 7}" width="6" height="14"/>`);
+    }
+    const svg = `<svg viewBox="0 0 120 232">${PARTES.map(p => `<g class="pc e${est(p)}" data-parte="${p}">${SH[p]}</g>`).join('')}<g class="mk">${marks}</g></svg>`;
+    const lista = PARTES.map(p => { const f = C[p].hp / C[p].max;
+      return `<div class="sp e${est(p)}" data-parte="${p}"><span class="nm">${NOMES[p]}</span>${bar(f, 'e' + est(p))}${cap < 1 ? `<s class="capr" style="left:${Math.round(cap * 100)}%"></s>` : ''}<span class="tg">${tags(p).map(([c, t]) => `<em class="${c}">${t}</em>`).join('')}</span></div>`; }).join('');
+    // estados gerais
+    const G = [];
+    G.push(['Calor corporal', bar(this.calor / 100, this.calor < 15 ? 'r' : this.calor < 40 ? 'fr' : ''), this.calor < 15 ? 'congelando' : this.calor < 40 ? 'com frio' : '']);
+    G.push(['Dose de radiação', bar(this.rad / 120, 'rd'), this.radRate > 0.05 ? 'exposto agora' : this.rad > 0 ? `vida máxima −${Math.round((1 - cap) * 100)}%` : '']);
+    G.push(['Dor', bar(this.dor(), 'r'), this.t.analg > 0 ? 'abafada pelo analgésico' : '']);
+    if (this.infec) G.push(['Infecção', bar(1, 'r'), 'cura pela metade · antibiótico']);
+    else if (this.feridas.length) G.push(['Ferida suja', bar(Math.min(...this.feridas) / 90, 'y'), 'desinfete antes que infeccione']);
+    const EF = { analg: 'Analgésico', promedol: 'Promedol', iodeto: 'Iodeto de potássio', nausea: 'Náusea', estim: 'Estimulante', cansaco: 'Cansaço', calm: 'Calmante', vitam: 'Vitaminas', rebote: 'Rebote do promedol' };
+    const ef = Object.keys(EF).filter(k => this.t[k] > 0).map(k => [EF[k], bar(this.t[k] / (this.tMax[k] || this.t[k]), ['nausea', 'cansaco', 'rebote'].includes(k) ? 'y' : 'g'), '']);
+    const linhas = L => L.map(([n, b, x]) => `<div class="sg-l"><span class="nm">${n}</span>${b}<span class="tx">${x}</span></div>`).join('');
+    const ac = acao ? `<div class="sd-ac"><span>${acao.txt}</span>${bar(acao.k, 'g')}</div>` : '';
+    return `<div class="sd"><div class="sd-corpo">${svg}</div><div class="sd-lista">${lista}</div></div>${ac}
+      <h3>Estado</h3>${linhas(G)}
+      <h3>Efeitos ativos</h3>${ef.length ? linhas(ef) : '<p class="mut">nenhum</p>'}
+      <h3>Proteção</h3><div class="prot">${this.barras().map(([n, v]) => `<div><span>${n}</span><i><b style="width:${Math.round(v * 100)}%"></b></i></div>`).join('')}</div>
+      <p class="sd-dica">Arraste um remédio do inventário até uma parte do corpo para aplicar nela.</p>`;
   }
   // ---- estados para a tela ----
   status() {

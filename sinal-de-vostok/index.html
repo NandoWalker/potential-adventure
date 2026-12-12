@@ -39,7 +39,25 @@ body.inv #hud, body.inv #prompt { visibility: hidden; }
 .itabs { display: flex; align-items: stretch; gap: 2px; padding: 0 18px; border-bottom: 1px solid #2c2d28; background: linear-gradient(#141513, #0d0e0d); }
 .itabs span { padding: 9px 18px 7px; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: #5f5e55; border-bottom: 2px solid transparent; }
 .itabs span.on { color: #e4dcc4; border-color: var(--amb); background: linear-gradient(transparent, rgba(201,164,90,.08)); }
-.itabs span.off { cursor: default; } .itabs .x { margin: 5px 0 5px auto; }
+.itabs span[data-aba] { cursor: pointer; } .itabs span[data-aba]:not(.on):hover { color: #a9a593; } .itabs span.off { cursor: default; }
+.ipanel[hidden] { display: none; }
+#p-saude .inv-col { width: calc(var(--cell) * 13 + 30px); max-width: 640px; }
+.sd { display: grid; grid-template-columns: 150px 1fr; gap: 14px; margin-top: 8px; align-items: center; }
+.sd-corpo svg { width: 100%; display: block; }
+.sd .pc { stroke: #0c0d0c; stroke-width: 1.2; transition: fill .3s; cursor: default; }
+.sd .pc.e0 { fill: #5f6a48; } .sd .pc.e1 { fill: #9a8540; } .sd .pc.e2 { fill: #9a4e34; } .sd .pc.e3 { fill: #1f1614; stroke: #9a3328; stroke-dasharray: 3 2; }
+.sd .pc.alvo-ok { fill: #c9a45a; } .sd .pc.alvo-no { fill: #4a2a24; }
+.sd .mk { pointer-events: none; } .sd .mk .gl { fill: #d0533f; } .sd .mk .gf { fill: #ff3b2b; animation: pul 0.8s infinite; } .sd .mk .mg { stroke: #e0c47a; stroke-width: 2.4; fill: none; } .sd .mk .mo { stroke: #f0e2c0; stroke-width: 1.8; fill: none; } .sd .mk .mt { fill: none; stroke: #c9a45a; stroke-width: 1.6; }
+.sp { position: relative; padding: 4px 8px; margin-bottom: 3px; border: 1px solid #2a2b25; background: #151613; }
+.sp.alvo-ok { border-color: #c9a45a; background: #2a2618; } .sp.alvo-no { border-color: #6a2b22; }
+.sp .nm, .sg-l .nm { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #a9a593; }
+.sp .capr { position: absolute; top: 22px; width: 2px; height: 6px; margin-left: 8px; background: #d8d06a; }
+.sb { display: block; height: 4px; margin: 3px 0 2px; background: #242520; } .sb b { display: block; height: 100%; background: #9aa57a; }
+.sb.e1 b, .sb.y b { background: #c9a45a; } .sb.e2 b, .sb.r b { background: #d0603f; } .sb.e3 { background: #4a201b; } .sb.fr b { background: #7fb0d4; } .sb.rd b { background: #d8d06a; } .sb.g b { background: #b9d39a; }
+.sp .tg em, .sg-l .tx { font-style: normal; font-size: 11px; margin-right: 8px; } .sp .tg .sg { color: #e0705f; } .sp .tg .am { color: #d8c27a; } .sp .tg .mut, .mut { color: #6d6c60; }
+.sg-l { display: grid; grid-template-columns: 140px 1fr 190px; column-gap: 12px; align-items: center; margin-bottom: 7px; } .sg-l .sb { margin: 0; } .sg-l .tx { color: #8a8776; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sd-ac { margin: 10px 0 0; padding: 6px 8px; border: 1px solid #4a4a3e; font-size: 12px; color: #e4dcc4; }
+.sd-dica { margin-top: 14px; font-size: 11.5px; color: #6d6c60; } .itabs .x { margin: 5px 0 5px auto; }
 .ibody { flex: 1; min-height: 0; display: flex; justify-content: center; gap: 14px; padding: 14px 18px 10px; }
 /* painéis com moldura de metal gasto */
 .ipanel { display: flex; flex-direction: column; min-height: 0; background: linear-gradient(180deg, #1a1b19, #121311); border: 1px solid #3b3c35; box-shadow: inset 0 0 0 3px #161714, inset 0 0 0 4px #2c2d27, 0 10px 30px rgba(0,0,0,.6); }
@@ -152,10 +170,11 @@ body.psi canvas#c { animation: psi 1.6s ease-in-out infinite; }
 <div id="morte" hidden><div style="text-align:center"><h2>Você morreu</h2><p>Tudo o que carregava ficou onde você caiu.</p><button class="pri" id="bvolta">Voltar à zona</button></div></div>
 <div id="prompt" class="off"><svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle id="pring" cx="18" cy="18" r="15"/></svg><kbd>F</kbd><span></span></div>
 <div id="inv" hidden>
-  <nav class="itabs"><span class="on">Equipamento</span><span class="off">Saúde</span><span class="off">Habilidades</span><button class="x" id="inv-x">Fechar <kbd>Tab</kbd></button></nav>
+  <nav class="itabs"><span class="on" data-aba="eq">Equipamento</span><span data-aba="saude">Saúde</span><span class="off">Habilidades</span><button class="x" id="inv-x">Fechar <kbd>Tab</kbd></button></nav>
   <div class="ibody">
     <section class="ipanel" id="p-other"><header><b>ТРОФЕИ</b><em>Recipiente</em></header><div class="inv-col" id="inv-other"></div></section>
     <section class="ipanel" id="p-eq"><header><b>СНАРЯЖЕНИЕ</b><em>Equipamento</em></header><div class="inv-col" id="inv-eq"></div></section>
+    <section class="ipanel" id="p-saude" hidden><header><b>ЗДОРОВЬЕ</b><em>Saúde</em></header><div class="inv-col" id="inv-saude"></div></section>
     <section class="ipanel" id="p-carry"><header><b>ИНВЕНТАРЬ</b><em>Inventário</em></header><div class="inv-col" id="inv-carry"></div></section>
   </div>
   <div class="ifoot" id="inv-foot"></div>

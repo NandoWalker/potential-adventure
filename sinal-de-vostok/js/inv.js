@@ -18,7 +18,7 @@ const SIL = '<svg viewBox="0 0 100 220" fill="currentColor"><circle cx="50" cy="
 
 export function makeInv(loot, hooks) {
   const I = {
-    open: false, other: null, extra: [], drag: null, menu: null, grids: {},
+    open: false, aba: 'eq', other: null, extra: [], drag: null, menu: null, grids: {},
     sub: '',
     itemEl(it, gid, x, y) {
       const d = ITENS[it.k], [w, h] = dims(it), el = document.createElement('div');
@@ -48,6 +48,8 @@ export function makeInv(loot, hooks) {
       if (it) { const ie = this.itemEl(it, 'slot:' + s, 0, 0); ie.style.cssText = 'left:0;top:0;width:100%;height:100%;margin:0'; const ic = ie.querySelector('.ic'); if (ic) { ic.style.transform = ''; ic.style.width = ic.style.height = Math.min(el.offsetHeight || CELL * 1.6, CELL * 1.6) * 0.7 + 'px'; } el.appendChild(ie); }
       return el;
     },
+    renderSaude() { if (this.open && this.aba === 'saude' && !this.drag) $('#inv-saude').innerHTML = hooks.saude(); },
+    trocaAba(a) { if (this.aba === a) return; this.aba = a; this.closeMenu(); this.render(); },
     findIt(u) {
       for (const gid in this.grids) { const g = this.grids[gid], e = g.items.find(e => e.it.u === u); if (e) return { gid, g, e, it: e.it }; }
       for (const s in loot.eq) if (loot.eq[s] && loot.eq[s].u === u) return { slot: s, it: loot.eq[s] };
@@ -58,6 +60,9 @@ export function makeInv(loot, hooks) {
       if (!this.open) return;
       if (this.drag) { this.dirty = true; return; }
       this.dirty = false; this.grids = {};
+      const sd = this.aba === 'saude'; $('#p-other').hidden = $('#p-eq').hidden = sd; $('#p-saude').hidden = !sd;
+      $$('.itabs [data-aba]').forEach(t => t.classList.toggle('on', t.dataset.aba === this.aba));
+      if (sd) this.renderSaude();
       CELL = innerHeight < 820 || innerWidth < 1300 ? 34 : innerWidth >= 1760 && innerHeight >= 980 ? 46 : 40; document.documentElement.style.setProperty('--cell', CELL + 'px');
       // СНАРЯЖЕНИЕ: silhueta com os slots em volta, armas, atalhos e proteções
       const eq = $('#inv-eq'); eq.innerHTML = '';
@@ -96,7 +101,7 @@ export function makeInv(loot, hooks) {
       if (walk(loot.pockets) || (this.other && walk(this.other.grid))) return true;
       return Object.values(loot.eq).some(e => e && e.g && walk(e.g));
     },
-    show(L) { document.body.classList.add('inv'); this.open = true; this.other = L || null; this.extra = []; $('#inv').hidden = false; this.render(); },
+    show(L) { if (L) this.aba = 'eq'; document.body.classList.add('inv'); this.open = true; this.other = L || null; this.extra = []; $('#inv').hidden = false; this.render(); },
     hide() { if (!this.open) return; document.body.classList.remove('inv'); this.open = false; this.cancelDrag(); this.closeMenu(); $('#inv').hidden = true; $('#inv-tip').hidden = true; this.other = null; },
     changed() { this.render(); hooks.change(); },
     // ---- mover ----
@@ -181,14 +186,16 @@ export function makeInv(loot, hooks) {
     target(e) {
       const D = this.drag; D.gh.style.display = 'none'; const el = document.elementFromPoint(e.clientX, e.clientY); D.gh.style.display = '';
       if (!el) return null;
+      const pt = el.closest('[data-parte]'); if (pt) return { parte: pt.dataset.parte, el: pt };
       const sl = el.closest('[data-slot]'); if (sl) return { slot: sl.dataset.slot, el: sl };
       const ge = el.closest('.grid'); if (!ge) return { out: !el.closest('.ipanel, .itabs, .ifoot, .ihelp') };
       const r = ge.getBoundingClientRect(); return { gid: ge.dataset.gid, el: ge, x: Math.round((e.clientX - (D.cx ?? D.ox) - r.left) / CELL), y: Math.round((e.clientY - (D.cy ?? D.oy) - r.top) / CELL) };
     },
-    clearPreview() { $$('.grid .pv').forEach(x => x.remove()); $$('.slot.ok, .slot.no').forEach(x => x.classList.remove('ok', 'no')); },
+    clearPreview() { $$('.alvo-ok, .alvo-no').forEach(x => x.classList.remove('alvo-ok', 'alvo-no')); $$('.grid .pv').forEach(x => x.remove()); $$('.slot.ok, .slot.no').forEach(x => x.classList.remove('ok', 'no')); },
     preview(e) {
       this.clearPreview();
       const t = this.target(e), D = this.drag; if (!t) return;
+      if (t.parte) { const c = this.meu(D.f) && !hooks.podeUsar(D.f.it.k, t.parte) ? 'alvo-ok' : 'alvo-no'; $$(`#inv-saude [data-parte="${t.parte}"]`).forEach(x => x.classList.add(c)); return; }
       if (t.slot) { t.el.classList.add(this.slotAccepts(t.slot, D.f.it) ? 'ok' : 'no'); return; }
       if (t.gid) { const g = this.grids[t.gid], d = ITENS[D.f.it.k], [w, h] = D.r ? [d.h, d.w] : [d.w, d.h], ok = g && this.canHold(t.gid, D.f.it) && fits(g, t.x, t.y, w, h, D.f.it);
         const p = document.createElement('div'); p.className = 'pv ' + (ok ? 'ok' : 'no'); p.style.cssText = `left:${t.x * CELL}px;top:${t.y * CELL}px;width:${w * CELL}px;height:${h * CELL}px`; t.el.appendChild(p); }
@@ -198,6 +205,7 @@ export function makeInv(loot, hooks) {
       const t = D.moved ? this.target(e) || {} : {}; let ok = false;
       this.drag = null; D.gh.remove(); D.el.classList.remove('dragging'); this.clearPreview();
       if (!D.moved) { if (e.ctrlKey || e.shiftKey) { hooks.sound(this.quick(D.f)); this.changed(); } else if (this.dirty) this.render(); return; }
+      if (t.parte) { ok = this.meu(D.f) && hooks.useOn(D.f.it.k, t.parte); hooks.sound(ok); if (this.dirty) this.render(); else this.renderSaude(); return; }
       if (t.slot) ok = this.equip(D.f, t.slot);
       else if (t.gid) ok = this.moveTo(D.f, t.gid, t.x, t.y, D.r);
       else if (t.out) ok = hooks.drop(D.f, () => this.detach(D.f));
@@ -205,10 +213,11 @@ export function makeInv(loot, hooks) {
     },
     cancelDrag() { const D = this.drag; if (D) { D.gh.remove(); D.el.classList.remove('dragging'); this.drag = null; this.clearPreview(); if (this.dirty) this.render(); } },
     // ---- menu de ações ----
+    meu(f) { return f.gid !== 'other' && !(f.gid || '').startsWith('c:') || (f.gid || '').startsWith('c:') && !this.other; },
     closeMenu() { $('#inv-menu').hidden = true; this.menu = null; },
     openMenu(e, el) {
       const f = this.findIt(el.dataset.u); if (!f || f.it.hidden) return;
-      const it = f.it, d = ITENS[it.k], A = [], meu = f.gid !== 'other' && !(f.gid || '').startsWith('c:') || (f.gid || '').startsWith('c:') && !this.other;
+      const it = f.it, d = ITENS[it.k], A = [], meu = this.meu(f);
       if (USA[it.k] && meu) A.push(['use', USA[it.k]]);
       if (USA[it.k] && !f.slot && QUICK.some(q => !loot.eq[q])) A.push(['quick', 'Pôr no acesso rápido']);
       if (d.nota) A.push(['read', 'Ler']);
@@ -270,6 +279,7 @@ export function makeInv(loot, hooks) {
   document.addEventListener('contextmenu', e => { if (e.target.closest('#inv, #inv-menu')) e.preventDefault(); });
   document.addEventListener('click', e => {
     const m = e.target.closest('[data-m]'); if (m) { I.menuAct(m.dataset.m); return; }
+    const ab = e.target.closest('.itabs [data-aba]'); if (ab) { I.trocaAba(ab.dataset.aba); return; }
     const c = e.target.closest('[data-close]'); if (c) { I.extra = I.extra.filter(x => x.it.u !== c.dataset.close); I.render(); }
   });
   addEventListener('keydown', e => { if (I.drag && I.drag.moved && e.code === 'KeyR') { I.drag.r ^= 1; I.moveDrag({ clientX: I.lastX, clientY: I.lastY }); } });

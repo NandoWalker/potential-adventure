@@ -109,7 +109,10 @@ const INV = makeInv(loot, {
   prot: () => saude.barras(),
   cond: () => PARTES.map(k => { const P = player.corpo[k], f = P.hp / P.max; return `<span class="pt${f <= 0 ? ' z' : f < 0.5 ? ' b' : ''}">${NOMES[k]}<i><s style="width:${f * 100}%"></s></i></span>`; }).join('') + saude.status().filter(([c]) => c !== 'cu').map(([c, t]) => `<span class="${c === 'sg' ? 'sg' : 'wy'}">${t}</span>`).join(' · '),
   change: () => { syncArmas(); renderHud(); },
-  use: k => { if (combate.usar(k)) fecharInv(); },
+  use: k => { if (combate.usar(k) && INV.aba !== 'saude') fecharInv(); },
+  useOn: (k, parte) => combate.usar(k, parte),
+  podeUsar: (k, parte) => ITENS[k] && ITENS[k].med ? saude.podeUsar(k, parte) : 'Isso não é remédio.',
+  saude: () => { const a = player.acao && player.acao.tipo === 'usar' ? player.acao : null; return saude.painel(a && { txt: `${(USO[a.item] || 'tomando…').replace('…', '')} — ${ITENS[a.item].n}${a.parte ? ' · ' + NOMES[a.parte].toLowerCase() : ''}`, k: 1 - a.t / a.total }); },
   read: n => { $('#nt').textContent = NOTAS[n]; $('#note').hidden = false; },
   drop: (f, detach) => { detach(); largar(f.it); return true; },
   sound: ok => { if (ok) sound.click(false); },
@@ -251,7 +254,7 @@ function renderHud() {
   $('#peso').textContent = `Carga ${kg(loot.weight())} / ${loot.cap} kg${['', ' · pesado', ' · sobrecarregado', ' · crítico'][player.carga]}`;
   document.body.classList.toggle('armado', !!player.slot && !paused);
 }
-let beat = 0, mortoT = 0;
+let beat = 0, mortoT = 0, sdT = 0;
 function morte(dt) {
   if (!player.dead) { mortoT = 0; return; }
   mortoT += dt;
@@ -303,6 +306,7 @@ function frame() {
     if (sdt > 0) combate.update(sdt, inp);
     player.update(sdt, inp, cam, t);
     if (sdt > 0) saude.update(sdt, { aviso: m => toast(m, 'mau'), correndo: player.speed > 3.6 });
+    if (INV.open && INV.aba === 'saude') { sdT -= dt; if (sdT < 0) { sdT = 0.3; INV.renderSaude(); } }
     sound.setSurdo(saude.tem('surdo'));
     aliens.update(sdt, player, atmos.night);
     morte(dt);
